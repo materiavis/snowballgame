@@ -26,6 +26,37 @@ return T.suite("src/shared/Config/WorldRules", function(test)
 		end
 	end)
 
+	-- #149: exactly the ADR 0009 entries, so a drift in either table fails here.
+	test("tag kinds and positive attributes are exactly the ADR 0009 entries", function()
+		local expected = {
+			Obstacle = "Part",
+			ScalePlate = "Part",
+			ZoneStart = "Point",
+			FindPoint = "Point",
+			ScaleAnchor = "Point",
+			UpgradeStand = "Group",
+			EggStation = "Group",
+			Barrier = "Group",
+			WorldGate = "Group",
+		}
+		for tag, kind in expected do
+			T.equal(Rules.TagKinds[tag], kind, `TagKinds.{tag}`)
+		end
+		for tag, kind in Rules.TagKinds do
+			T.equal(expected[tag], kind, `TagKinds.{tag} is not in ADR 0009`)
+		end
+		T.equal(#Rules.PositiveAttributes, 1, "PositiveAttributes count")
+		T.equal(Rules.PositiveAttributes[1].Tag, "Obstacle")
+		T.equal(Rules.PositiveAttributes[1].Attribute, "KnockOverSize")
+		T.isTrue(Rules.TagKinds[Rules.StartTag] == "Point", "StartTag is a Point")
+	end)
+
+	test("no limits are set yet", function()
+		T.isTrue(next(Rules.Counts) == nil, "Counts")
+		T.isTrue(next(Rules.Shares) == nil, "Shares")
+		T.isTrue(next(Rules.Worlds) == nil, "Worlds")
+	end)
+
 	test("limits name tags with a kind and stay in range", function()
 		local function checkLimits(counts: { [string]: any }?, shares: { any }?, label: string)
 			for tag, range in counts or {} do
