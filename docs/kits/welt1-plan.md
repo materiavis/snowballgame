@@ -35,6 +35,9 @@ Quellen:
    weder, ob `Obstacle` auf einem BasePart sitzt, noch ob `KnockOverSize` positiv ist. Der
    asset-builder darf die Welt-Regeln nicht ändern (Regel 13). **Entschieden (F12, Marco,
    26.11.):** Vor Runde 2 von Batch 1 trägt ein kleiner `chore` die Tags aus ADR 0009 ein.
+   **Erledigt 29.11.:** #149 ist mit PR #157 gemergt. `TagKinds` enthält die ADR-0009-Tags,
+   `PositiveAttributes` verlangt ein positives `KnockOverSize` auf `Obstacle`; der Kit-Check
+   prüft beides.
 3. **Mesh-Boden passt nicht zum Kit-Check.** Schneehügel, Wechte, Eisrand und Gletscherspalte
    brauchen als Mesh eine Kollision auf dem Mesh (Hull oder Precise), weil eine Box keinen Hang
    abbildet. Der Kit-Check verlangt aber `CanCollide` aus auf jedem MeshPart. Erst wenn der
@@ -278,7 +281,7 @@ Zonen-Check ein.
 Noch offen:
 - F1 (Terrain) bleibt beim Test auf Jans Handy, Batch 6 ist BLOCKED.
 - Die Look-Referenz in Notion muss die Teileliste aus 4.1 und F7 (Deko im Laufweg) übernehmen (Creative/Product).
-- Vor Runde 2 von Batch 1 muss der F12-chore #149 gemergt sein, sonst stoppt Runde 2.
+- ~~Vor Runde 2 von Batch 1 muss der F12-chore #149 gemergt sein, sonst stoppt Runde 2.~~ Erledigt: #149 mit PR #157 gemergt (29.11.).
 - Offene Grössen (Alphütte, Liftmast, Gipfelkreuz, Welten-Tor, Stationen) stehen als OPEN in den Asset tasks.
 
 ## 11. Protokoll: ungeplante Eingriffe von Menschen
