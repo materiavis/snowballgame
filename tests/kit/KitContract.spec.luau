@@ -276,6 +276,70 @@ return T.suite("tests/kit/KitContract", function(test)
 		T.isTrue(notObject)
 	end)
 
+	-- #149: this game's ADR 0009 tags, checked with Config.WorldRules itself, not invented rules.
+	local function gameKit(): any
+		local folder = Instance.new("Folder")
+		folder.Name = "GameKit"
+		local rock = Instance.new("Model")
+		rock.Name = "Rock_1"
+		local foot = invisible("Foot", rock, Vector3.new(2, 2, 2), Vector3.new(0, 1, 0))
+		foot:AddTag("Obstacle")
+		foot:SetAttribute("KnockOverSize", 4)
+		mesh("Look", rock, 111)
+		rock.PrimaryPart = foot
+		rock.Parent = folder
+		return folder
+	end
+
+	local function gameProblemsOf(kit: any): { string }
+		return KitContract.check(kit, GameRules :: any, UPLOADS)
+	end
+
+	local function expectGameProblem(kit: any, pattern: string)
+		local problems = gameProblemsOf(kit)
+		T.isTrue(
+			hasProblem(problems, pattern),
+			`expected a problem matching "{pattern}", got: {table.concat(problems, " | ")}`
+		)
+	end
+
+	test("game rules: an Obstacle on an invisible foot with a positive KnockOverSize passes", function()
+		local problems = gameProblemsOf(goodKit())
+		T.equal(#problems, 0, table.concat(problems, " | "))
+		problems = gameProblemsOf(gameKit())
+		T.equal(#problems, 0, table.concat(problems, " | "))
+		local withoutSize = gameKit()
+		withoutSize.Rock_1.Foot:SetAttribute("KnockOverSize", nil)
+		problems = gameProblemsOf(withoutSize)
+		T.equal(#problems, 0, table.concat(problems, " | "))
+	end)
+
+	test("game rules: Obstacle must sit on a BasePart", function()
+		local onModel = gameKit()
+		onModel.Rock_1.Foot:RemoveTag("Obstacle")
+		onModel.Rock_1:AddTag("Obstacle")
+		expectGameProblem(onModel, "Rock_1: Obstacle must be a BasePart, is Model")
+		local onAttachment = gameKit()
+		onAttachment.Rock_1.Foot:RemoveTag("Obstacle")
+		local point = Instance.new("Attachment")
+		point.Name = "Point"
+		point:AddTag("Obstacle")
+		point.Parent = onAttachment.Rock_1.Foot
+		expectGameProblem(onAttachment, "Obstacle must be a BasePart, is Attachment")
+	end)
+
+	test("game rules: KnockOverSize must be positive", function()
+		local zero = gameKit()
+		zero.Rock_1.Foot:SetAttribute("KnockOverSize", 0)
+		expectGameProblem(zero, "Rock_1%.Foot: KnockOverSize must be a positive number, is 0")
+		local negative = gameKit()
+		negative.Rock_1.Foot:SetAttribute("KnockOverSize", -3)
+		expectGameProblem(negative, "KnockOverSize must be a positive number, is %-3")
+		local text = gameKit()
+		text.Rock_1.Foot:SetAttribute("KnockOverSize", "big")
+		expectGameProblem(text, "KnockOverSize must be a positive number")
+	end)
+
 	test("every kit in world/kits follows this game's world rules and upload list", function()
 		local dir = "world/kits"
 		if not fs.isDir(dir) then
