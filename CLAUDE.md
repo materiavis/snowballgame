@@ -34,9 +34,16 @@ Anything about *how*, for example:
 - order of batches and tasks, splitting work into issues
 - starting values for anything that gets tuned during playtesting
 
+### Style, look and quality
+
+- Style and look are defined in the GDD (Notion). Follow it; do not ask
+  about them again and do not invent a style of your own.
+- The quality level of UI and visuals is decided by the `ui-engineer`
+  agent, within the style of the GDD.
+
 ### What you don't decide yourself
 
-- style, look, story and game feel: send these to Marco or ChatGPT, in
+- story and game feel: send these to Marco or ChatGPT, in
   plain language, with one suggestion per question
 - earlier decisions by an owner: never override them silently. If a technical
   reason speaks against one (e.g. an owner left a config value empty on
