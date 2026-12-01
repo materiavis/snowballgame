@@ -79,7 +79,10 @@ NEEDS HUMAN REVIEW is limited to five categories:
 - `marked [human]`: the issue marks the AC with `[human]`
 - `feel or look`: a subjective judgment (how it feels, whether it looks right);
   anything measurable, also visual, is tested by the playtester
-- `device`: a real device or the Studio Device Emulator
+- `device`: a check on Jan's test phone (iPhone, the reference device), done by
+  Jan, usually with the milestone's mobile check issue (label `mobile`). No test
+  on several phone sizes; the Studio Device Emulator is no stand-in. Layout
+  measured in the Studio viewport is evidence but does not make `device` PASS
 - `gamepad`: controller input, which has no MCP tool
 - `multiple clients`: several real clients at once
 

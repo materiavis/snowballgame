@@ -51,7 +51,7 @@ Fehlt etwas davon: nicht testen und mit `PLAYTEST RESULT: ERROR · input: <was f
 Die Kategorien für NEEDS HUMAN REVIEW:
 - `marked [human]`: Das AC ist im Issue mit `[human]` markiert.
 - `feel or look`: ein subjektives Urteil, z. B. „fühlt sich schwer an“ oder „sieht gut aus“. Messbares prüfst du selbst, auch wenn es um die Optik geht, z. B. ob ein Label sichtbar oder abgeschnitten ist (Screenshot und `AbsoluteSize`).
-- `device`: ein echtes Gerät oder der Device Emulator von Studio
+- `device`: ein Check auf Jans Test-Handy (iPhone, das Referenzgerät), gemacht von Jan, meist zusammen mit dem Mobile-Check-Issue des Milestones (Label `mobile`). Es gibt keinen Test auf mehreren Handygrössen. Der Device Emulator von Studio ersetzt den Check nicht. Du darfst das Layout im Studio-Viewport messen und als Evidence melden, der `device`-Teil wird dadurch aber nicht PASS.
 - `gamepad`: Controller-Input. Dafür gibt es kein MCP-Tool.
 - `multiple clients`: mehrere echte Clients gleichzeitig
 

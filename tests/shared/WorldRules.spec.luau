@@ -15,10 +15,46 @@ return T.suite("src/shared/Config/WorldRules", function(test)
 		T.isTrue(Rules.MaxZoneNumber >= 1 and Rules.MaxZoneNumber % 1 == 0, "MaxZoneNumber")
 	end)
 
+	test("the knock-over share lies inside a zone's ball growth (40 % to 100 %)", function()
+		T.isTrue(type(Rules.KnockOverShare) == "number", "KnockOverShare is a number")
+		T.isTrue(Rules.KnockOverShare > 0.4 and Rules.KnockOverShare <= 1, `KnockOverShare = {Rules.KnockOverShare}`)
+	end)
+
 	test("every tag kind is Point, Part or Group", function()
 		for tag, kind in Rules.TagKinds do
 			T.isTrue(KINDS[kind] ~= nil, `TagKinds.{tag} = {kind}`)
 		end
+	end)
+
+	-- #149: exactly the ADR 0009 entries, so a drift in either table fails here.
+	test("tag kinds and positive attributes are exactly the ADR 0009 entries", function()
+		local expected = {
+			Obstacle = "Part",
+			ScalePlate = "Part",
+			ZoneStart = "Point",
+			FindPoint = "Point",
+			ScaleAnchor = "Point",
+			UpgradeStand = "Group",
+			EggStation = "Group",
+			Barrier = "Group",
+			WorldGate = "Group",
+		}
+		for tag, kind in expected do
+			T.equal(Rules.TagKinds[tag], kind, `TagKinds.{tag}`)
+		end
+		for tag, kind in Rules.TagKinds do
+			T.equal(expected[tag], kind, `TagKinds.{tag} is not in ADR 0009`)
+		end
+		T.equal(#Rules.PositiveAttributes, 1, "PositiveAttributes count")
+		T.equal(Rules.PositiveAttributes[1].Tag, "Obstacle")
+		T.equal(Rules.PositiveAttributes[1].Attribute, "KnockOverSize")
+		T.isTrue(Rules.TagKinds[Rules.StartTag] == "Point", "StartTag is a Point")
+	end)
+
+	test("no limits are set yet", function()
+		T.isTrue(next(Rules.Counts) == nil, "Counts")
+		T.isTrue(next(Rules.Shares) == nil, "Shares")
+		T.isTrue(next(Rules.Worlds) == nil, "Worlds")
 	end)
 
 	test("limits name tags with a kind and stay in range", function()

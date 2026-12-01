@@ -130,7 +130,10 @@ duplicate/partial-failure handling. Respect existing permission prompts.
 - Prefix an acceptance criterion with `[human]` only if it needs a person by
   nature: `feel or look` (a subjective judgment), `device`, `gamepad` or
   `multiple clients`, as defined in the build skill's
-  [Playtester handoff](../build/references/playtest.md). Everything measurable
+  [Playtester handoff](../build/references/playtest.md). A phone criterion from
+  the concept ("kleines Handy", "small phone", "auf dem Handy") becomes a
+  `device` check on Jan's test phone, not a test on several phone sizes.
+  Everything measurable
   stays with the playtester. Do not create END PLAYTEST issues here; the
   end-playtest skill creates one per milestone on first need.
 - Preserve later features as later/backlog, never as launch work. Use a roadmap
