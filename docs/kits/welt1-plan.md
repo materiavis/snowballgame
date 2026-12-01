@@ -11,7 +11,7 @@ Quellen:
 - Notion «02 - Snow Rush», Kapitel 6.1, 6.2, 7.3, 7.4, 7.6, 11
 - Notion «Welt-1-Look-Referenz (Alpen)»: Baukasten, Technik-Budget, Massstab, offene Fragen
   (Entwurf, Abnahme durch Yowaldy ausstehend)
-- `docs/technical/0009-map-contract.md` (Tags), `src/shared/Config/Ball.luau`
+- `docs/adr/0009-map-contract.md` (Tags), `src/shared/Config/Ball.luau`
   (`KnockOverSizeRatio = 3`, `KnockOverSize` in Studs gegen den sichtbaren Balldurchmesser)
 - `.claude/agents/asset-builder.md` (Regel 6), `tools/kit/KitContract.luau`,
   `tools/world/README.md`, `src/shared/Config/WorldRules.luau`
