@@ -11,7 +11,7 @@ Closes #
 - [ ] `selene src` passes
 - [ ] `rojo build places/<place>.project.json -o build/test.rbxl` succeeds for every affected Place
 - [ ] Playtested in Studio (or explain why not)
-- [ ] `docs/technical/` updated if architecture changed
+- [ ] `docs/adr/` (decisions) or `docs/technical/` (architecture notes) updated if architecture changed
 - [ ] No change to save-data format (or marked **BREAKING** below)
 
 ## Open questions / assumptions

@@ -72,12 +72,9 @@ src/
   places/          -> social, lobby, simulator, arena; each with server/ and client/, mounted per Place
 places/            -> one Rojo project per Place (<place>.project.json). Change when adding a Place or top-level location.
 world/             -> map areas as .rbxmx, mapped per Place
-docs/technical/ -> architecture notes (no decisions)
-docs/kits/<kit>-plan.md    -> for
-  decisions that only affect a task or a plan
-docs/adr/NNNN-<title>.md   -> for
-  decisions that apply beyond a task, meaning they affect several
-  agents, systems or games, or are hard to change later
+docs/technical/    -> architecture notes (no decisions)
+docs/adr/          -> decisions that apply beyond a task (NNNN-<title>.md): they affect several agents, systems or games, or are hard to change later
+docs/kits/         -> one plan per kit (<kit>-plan.md), including decisions that only affect that task or plan
 default.project.json -> alias of places/world1.project.json. Holds no mapping of its own.
 ```
 
@@ -157,7 +154,7 @@ A task is done when:
 3. `rojo build places/<place>.project.json -o build/test.rbxl` succeeds for every affected Place (`lobby`, `world1`, `arena`).
 4. Every acceptance criterion has review/check evidence; relevant runtime behaviour has a Playtester PASS for the current PR head, with per-criterion evidence and no errors from game scripts. Criteria the playtester leaves as NEEDS HUMAN REVIEW are on the milestone's END PLAYTEST list instead; ERROR is never a pass. A tooling/docs-only change may explain why Studio is inapplicable. Unavailable Studio access leaves a feature pending, not passed.
 5. The PR is open, uses the template, links the issue and lists open questions.
-6. Technical docs in `docs/technical/` are updated if architecture changed.
+6. Technical docs are updated if architecture changed: new decisions in `docs/adr/`, architecture notes in `docs/technical/`.
 
 For tooling/docs-only changes, an inapplicable formatting, lint, build or Studio check may be recorded as not applicable with a concrete reason. Feature work requires every applicable check; unavailable tooling is blocked, never a pass or an applicability exception.
 
