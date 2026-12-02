@@ -3,9 +3,8 @@
   "issue": 142,
   "units": "1 unit = 1 stud, Y up, front +Z, origin at the bottom centre",
   "zone": 1,
+  "character": 5.0,
   "ballMaxD": 4.0,
-  "knockOverSize": 0.93,
-  "largeHeight": 6.0,
   "texture": {
     "file": "world1_palette.png",
     "size": [
@@ -24,300 +23,26 @@
   },
   "templates": [
     {
-      "template": "Taennchen_Z01_1",
+      "template": "Taennchen_1",
       "part": "Taennchen",
-      "role": "knock-over obstacle (small fir, stepped cone with snow caps)",
+      "role": "obstacle, fixed (small fir, stepped cone with snow caps)",
+      "kind": "fixed",
       "zone": 1,
       "variant": 1,
       "seed": 14201,
-      "mesh": "glb/Taennchen_Z01_1.glb",
-      "glbSha256": "f2de25f3a8760fa3ba90fbadc537b7b39bc3c3dc254e9803d6b27dd3c5d4b6c8",
+      "mesh": "glb/Taennchen_1.glb",
+      "glbSha256": "41db3541a25483df0c98531769cbae093be1a8585f1e9f277570b0db8e9ae9bf",
       "triangles": 376,
       "budget": 400,
+      "height": 4.0,
       "meshSize": [
-        1.0653,
-        0.93,
-        1.059
+        4.5821,
+        4.0,
+        4.5548
       ],
       "meshCentre": [
         0.0,
-        0.465,
-        0.0
-      ],
-      "scaleMin": null,
-      "scaleMax": null,
-      "boxes": [
-        {
-          "name": "Foot",
-          "primaryPart": true,
-          "size": [
-            0.9055,
-            0.93,
-            0.9001
-          ],
-          "position": [
-            0.0,
-            0.465,
-            0.0
-          ],
-          "tags": [
-            "Obstacle"
-          ],
-          "attributes": {
-            "KnockOverSize": 0.93
-          }
-        }
-      ]
-    },
-    {
-      "template": "Taennchen_Z01_2",
-      "part": "Taennchen",
-      "role": "knock-over obstacle (small fir, stepped cone with snow caps)",
-      "zone": 1,
-      "variant": 2,
-      "seed": 14202,
-      "mesh": "glb/Taennchen_Z01_2.glb",
-      "glbSha256": "c158879355ff9f40ca18be65d9a7dc4511e4c0e43cf426b36b7935c669b758fe",
-      "triangles": 376,
-      "budget": 400,
-      "meshSize": [
-        0.9885,
-        0.93,
-        0.9807
-      ],
-      "meshCentre": [
-        0.0,
-        0.465,
-        0.0
-      ],
-      "scaleMin": null,
-      "scaleMax": null,
-      "boxes": [
-        {
-          "name": "Foot",
-          "primaryPart": true,
-          "size": [
-            0.8403,
-            0.93,
-            0.8336
-          ],
-          "position": [
-            0.0,
-            0.465,
-            0.0
-          ],
-          "tags": [
-            "Obstacle"
-          ],
-          "attributes": {
-            "KnockOverSize": 0.93
-          }
-        }
-      ]
-    },
-    {
-      "template": "SmallRock_Z01_1",
-      "part": "SmallRock",
-      "role": "knock-over obstacle (round boulder with snow cap)",
-      "zone": 1,
-      "variant": 1,
-      "seed": 14211,
-      "mesh": "glb/SmallRock_Z01_1.glb",
-      "glbSha256": "a5d7bda6efa7302f8e9900d01bfac6ed9fc5ce8f58799d7d23736c8a09fc3c02",
-      "triangles": 288,
-      "budget": 400,
-      "meshSize": [
-        1.1837,
-        0.93,
-        0.9171
-      ],
-      "meshCentre": [
-        0.0,
-        0.465,
-        0.0
-      ],
-      "scaleMin": null,
-      "scaleMax": null,
-      "boxes": [
-        {
-          "name": "Foot",
-          "primaryPart": true,
-          "size": [
-            1.0061,
-            0.93,
-            0.7795
-          ],
-          "position": [
-            0.0,
-            0.465,
-            0.0
-          ],
-          "tags": [
-            "Obstacle"
-          ],
-          "attributes": {
-            "KnockOverSize": 0.93
-          }
-        }
-      ]
-    },
-    {
-      "template": "SmallRock_Z01_2",
-      "part": "SmallRock",
-      "role": "knock-over obstacle (round boulder with snow cap)",
-      "zone": 1,
-      "variant": 2,
-      "seed": 14212,
-      "mesh": "glb/SmallRock_Z01_2.glb",
-      "glbSha256": "34461928c8d5486487c6969bc09bdb5870b93d9b77b66b7550f6685132554109",
-      "triangles": 288,
-      "budget": 400,
-      "meshSize": [
-        1.5803,
-        0.93,
-        1.2632
-      ],
-      "meshCentre": [
-        0.0,
-        0.465,
-        0.0
-      ],
-      "scaleMin": null,
-      "scaleMax": null,
-      "boxes": [
-        {
-          "name": "Foot",
-          "primaryPart": true,
-          "size": [
-            1.3432,
-            0.93,
-            1.0737
-          ],
-          "position": [
-            0.0,
-            0.465,
-            0.0
-          ],
-          "tags": [
-            "Obstacle"
-          ],
-          "attributes": {
-            "KnockOverSize": 0.93
-          }
-        }
-      ]
-    },
-    {
-      "template": "Signpost_Z01_1",
-      "part": "Signpost",
-      "role": "knock-over obstacle (wooden signpost, no real names or logos)",
-      "zone": 1,
-      "variant": 1,
-      "seed": 14221,
-      "mesh": "glb/Signpost_Z01_1.glb",
-      "glbSha256": "635cf89f62eb6da03a34f79f754c8ecbd1be67a2642118ee600df304d8190c5c",
-      "triangles": 208,
-      "budget": 400,
-      "meshSize": [
-        0.7893,
-        0.93,
-        0.2423
-      ],
-      "meshCentre": [
-        0.0,
-        0.465,
-        0.0
-      ],
-      "scaleMin": null,
-      "scaleMax": null,
-      "boxes": [
-        {
-          "name": "Foot",
-          "primaryPart": true,
-          "size": [
-            0.7893,
-            0.93,
-            0.2423
-          ],
-          "position": [
-            0.0,
-            0.465,
-            0.0
-          ],
-          "tags": [
-            "Obstacle"
-          ],
-          "attributes": {
-            "KnockOverSize": 0.93
-          }
-        }
-      ]
-    },
-    {
-      "template": "Signpost_Z01_2",
-      "part": "Signpost",
-      "role": "knock-over obstacle (wooden signpost, no real names or logos)",
-      "zone": 1,
-      "variant": 2,
-      "seed": 14228,
-      "mesh": "glb/Signpost_Z01_2.glb",
-      "glbSha256": "30c3b7d5d8d6796bca76d7527faa0e81ba50cec6f073435a68bf423849d07e06",
-      "triangles": 352,
-      "budget": 400,
-      "meshSize": [
-        1.3942,
-        0.93,
-        0.2423
-      ],
-      "meshCentre": [
-        0.0,
-        0.465,
-        0.0
-      ],
-      "scaleMin": null,
-      "scaleMax": null,
-      "boxes": [
-        {
-          "name": "Foot",
-          "primaryPart": true,
-          "size": [
-            1.3942,
-            0.93,
-            0.2423
-          ],
-          "position": [
-            0.0,
-            0.465,
-            0.0
-          ],
-          "tags": [
-            "Obstacle"
-          ],
-          "attributes": {
-            "KnockOverSize": 0.93
-          }
-        }
-      ]
-    },
-    {
-      "template": "LargeFir_1",
-      "part": "LargeFir",
-      "role": "obstacle, fixed (tall stepped fir)",
-      "zone": 1,
-      "variant": 1,
-      "seed": 14231,
-      "mesh": "glb/LargeFir_1.glb",
-      "glbSha256": "fa83e369f86d3fe42f56db08fe280a10f348639daafbfd4441b1c9d2a4af2c96",
-      "triangles": 864,
-      "budget": 1200,
-      "meshSize": [
-        4.0799,
-        6.0,
-        4.0799
-      ],
-      "meshCentre": [
-        0.0,
-        3.0,
+        2.0,
         0.0
       ],
       "scaleMin": 1.0,
@@ -327,13 +52,141 @@
           "name": "Foot",
           "primaryPart": true,
           "size": [
-            3.4679,
-            2.52,
-            3.4679
+            3.8947,
+            1.8,
+            3.8716
           ],
           "position": [
             0.0,
-            1.26,
+            0.9,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            2.3858,
+            2.2,
+            2.386
+          ],
+          "position": [
+            -0.0441,
+            2.9,
+            0.0537
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "Taennchen_2",
+      "part": "Taennchen",
+      "role": "obstacle, fixed (small fir, stepped cone with snow caps)",
+      "kind": "fixed",
+      "zone": 1,
+      "variant": 2,
+      "seed": 14202,
+      "mesh": "glb/Taennchen_2.glb",
+      "glbSha256": "0b72bcfa9532045ac71845d3fcdb506e671a97ec4b9176a385f574e20852857d",
+      "triangles": 376,
+      "budget": 400,
+      "height": 4.0,
+      "meshSize": [
+        4.2518,
+        4.0,
+        4.218
+      ],
+      "meshCentre": [
+        0.0,
+        2.0,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            3.614,
+            1.8,
+            3.5853
+          ],
+          "position": [
+            0.0,
+            0.9,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            2.3159,
+            2.2,
+            2.3312
+          ],
+          "position": [
+            -0.0424,
+            2.9,
+            0.0764
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "LargeFir_1",
+      "part": "LargeFir",
+      "role": "obstacle, fixed (tall stepped fir)",
+      "kind": "fixed",
+      "zone": 1,
+      "variant": 1,
+      "seed": 14231,
+      "mesh": "glb/LargeFir_1.glb",
+      "glbSha256": "f34b630ef5c1bb1631d8b3f30fb16c8efa6f36280563b3df8b72fcdd4c3c2b97",
+      "triangles": 864,
+      "budget": 1200,
+      "height": 7.69,
+      "meshSize": [
+        5.2291,
+        7.69,
+        5.2291
+      ],
+      "meshCentre": [
+        0.0,
+        3.845,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            4.4447,
+            3.2298,
+            4.4447
+          ],
+          "position": [
+            0.0,
+            1.6149,
             0.0
           ],
           "tags": [
@@ -345,14 +198,14 @@
           "name": "Middle",
           "primaryPart": false,
           "size": [
-            2.3537,
-            1.8,
-            2.3537
+            3.0166,
+            2.307,
+            3.0166
           ],
           "position": [
-            -0.0246,
-            3.42,
-            -0.0221
+            -0.0315,
+            4.3833,
+            -0.0283
           ],
           "tags": [
             "Obstacle"
@@ -363,14 +216,14 @@
           "name": "Top",
           "primaryPart": false,
           "size": [
-            1.2899,
-            1.68,
-            1.2899
+            1.6532,
+            2.1532,
+            1.6532
           ],
           "position": [
-            -0.0303,
-            5.16,
-            0.0211
+            -0.0388,
+            6.6134,
+            0.027
           ],
           "tags": [
             "Obstacle"
@@ -383,21 +236,23 @@
       "template": "LargeFir_2",
       "part": "LargeFir",
       "role": "obstacle, fixed (tall stepped fir)",
+      "kind": "fixed",
       "zone": 1,
       "variant": 2,
       "seed": 14232,
       "mesh": "glb/LargeFir_2.glb",
-      "glbSha256": "ffd71c7281ab64213183e5f516301c9972b2618a8992c3b8f959a3bb39f171e8",
+      "glbSha256": "4bd71b6ccd96d3aa593eb81cdb9a6b7e56e447679938ebcdd78be277a013870c",
       "triangles": 704,
       "budget": 1200,
+      "height": 7.69,
       "meshSize": [
-        3.8057,
-        6.0,
-        3.8057
+        4.8777,
+        7.69,
+        4.8777
       ],
       "meshCentre": [
         0.0,
-        3.0,
+        3.845,
         0.0
       ],
       "scaleMin": 1.0,
@@ -407,13 +262,13 @@
           "name": "Foot",
           "primaryPart": true,
           "size": [
-            3.2349,
-            2.52,
-            3.2349
+            4.146,
+            3.2298,
+            4.146
           ],
           "position": [
             0.0,
-            1.26,
+            1.6149,
             0.0
           ],
           "tags": [
@@ -425,14 +280,14 @@
           "name": "Middle",
           "primaryPart": false,
           "size": [
-            2.0653,
-            1.8,
-            2.1291
+            2.647,
+            2.307,
+            2.7287
           ],
           "position": [
-            0.0331,
-            3.42,
-            -0.0067
+            0.0424,
+            4.3833,
+            -0.0086
           ],
           "tags": [
             "Obstacle"
@@ -443,14 +298,142 @@
           "name": "Top",
           "primaryPart": false,
           "size": [
-            0.9856,
-            1.68,
-            0.9856
+            1.2632,
+            2.1532,
+            1.2632
           ],
           "position": [
-            -0.0265,
-            5.16,
-            -0.0121
+            -0.034,
+            6.6134,
+            -0.0156
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "SmallRock_1",
+      "part": "SmallRock",
+      "role": "obstacle, fixed (round boulder with snow cap)",
+      "kind": "fixed",
+      "zone": 1,
+      "variant": 1,
+      "seed": 14211,
+      "mesh": "glb/SmallRock_1.glb",
+      "glbSha256": "d5da79b28666a5d62f485c2da92af5daaa6d17aaae12a730781703279ec279a3",
+      "triangles": 288,
+      "budget": 400,
+      "height": 2.0,
+      "meshSize": [
+        2.5455,
+        2.0,
+        1.9723
+      ],
+      "meshCentre": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.1637,
+            1.1,
+            1.6765
+          ],
+          "position": [
+            0.0,
+            0.55,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            1.4852,
+            0.9,
+            1.3002
+          ],
+          "position": [
+            0.0865,
+            1.55,
+            -0.0924
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "SmallRock_2",
+      "part": "SmallRock",
+      "role": "obstacle, fixed (round boulder with snow cap)",
+      "kind": "fixed",
+      "zone": 1,
+      "variant": 2,
+      "seed": 14212,
+      "mesh": "glb/SmallRock_2.glb",
+      "glbSha256": "dd7dd11f5b7d5b17101a44f31a629652767583886a8fee75c04a9ce333994aa5",
+      "triangles": 288,
+      "budget": 400,
+      "height": 2.0,
+      "meshSize": [
+        3.3984,
+        2.0,
+        2.7166
+      ],
+      "meshCentre": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.8887,
+            1.1,
+            2.3091
+          ],
+          "position": [
+            0.0,
+            0.55,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            2.1573,
+            0.9,
+            1.7064
+          ],
+          "position": [
+            0.0007,
+            1.55,
+            -0.0322
           ],
           "tags": [
             "Obstacle"
@@ -463,21 +446,23 @@
       "template": "RockBlock_1",
       "part": "RockBlock",
       "role": "obstacle, fixed (big round rock)",
+      "kind": "fixed",
       "zone": 1,
       "variant": 1,
       "seed": 14241,
       "mesh": "glb/RockBlock_1.glb",
-      "glbSha256": "5aa7ab0d117c167c58f930a0e629f87ef878904daf9638f515144f3694628451",
+      "glbSha256": "8d5bde1b37eebaf332ceb28ead8da638289acaea1e7257cd91217fb729a76018",
       "triangles": 576,
       "budget": 1200,
+      "height": 5.76,
       "meshSize": [
-        9.1542,
-        6.0,
-        6.1442
+        8.7881,
+        5.76,
+        5.8984
       ],
       "meshCentre": [
         0.0,
-        3.0,
+        2.88,
         0.0
       ],
       "scaleMin": 1.0,
@@ -487,13 +472,13 @@
           "name": "Foot",
           "primaryPart": true,
           "size": [
-            6.9344,
-            3.3,
-            5.2226
+            6.657,
+            3.168,
+            5.0137
           ],
           "position": [
-            0.4981,
-            1.65,
+            0.4781,
+            1.584,
             0.0
           ],
           "tags": [
@@ -505,14 +490,14 @@
           "name": "Top",
           "primaryPart": false,
           "size": [
-            5.4403,
-            2.7,
-            4.3812
+            5.2227,
+            2.592,
+            4.206
           ],
           "position": [
-            0.5361,
-            4.65,
-            -0.286
+            0.5147,
+            4.464,
+            -0.2746
           ],
           "tags": [
             "Obstacle"
@@ -523,14 +508,14 @@
           "name": "Side",
           "primaryPart": false,
           "size": [
-            3.372,
-            2.4175,
-            3.03
+            3.2371,
+            2.3208,
+            2.9088
           ],
           "position": [
-            -2.5936,
-            1.2087,
-            -0.9066
+            -2.4898,
+            1.1604,
+            -0.8704
           ],
           "tags": [
             "Obstacle"
@@ -543,21 +528,23 @@
       "template": "RockBlock_2",
       "part": "RockBlock",
       "role": "obstacle, fixed (big round rock)",
+      "kind": "fixed",
       "zone": 1,
       "variant": 2,
       "seed": 14245,
       "mesh": "glb/RockBlock_2.glb",
-      "glbSha256": "4e46515df168b9352b7d0165e5999d046908ac03432694fb3692b1b63f6e3c1a",
+      "glbSha256": "073faddced8ad489f91fc043874105c599642fd7b402dc6ef4b516523c45ddfb",
       "triangles": 384,
       "budget": 1200,
+      "height": 5.76,
       "meshSize": [
-        7.1054,
-        6.0,
-        6.6734
+        6.8211,
+        5.76,
+        6.4065
       ],
       "meshCentre": [
         0.0,
-        3.0,
+        2.88,
         0.0
       ],
       "scaleMin": 1.0,
@@ -567,13 +554,13 @@
           "name": "Foot",
           "primaryPart": true,
           "size": [
-            6.0396,
-            3.3,
-            5.6724
+            5.798,
+            3.168,
+            5.4455
           ],
           "position": [
             0.0,
-            1.65,
+            1.584,
             0.0
           ],
           "tags": [
@@ -585,19 +572,373 @@
           "name": "Top",
           "primaryPart": false,
           "size": [
-            4.8417,
-            2.7,
-            4.54
+            4.648,
+            2.592,
+            4.3584
           ],
           "position": [
-            -0.0984,
-            4.65,
-            0.0616
+            -0.0945,
+            4.464,
+            0.0591
           ],
           "tags": [
             "Obstacle"
           ],
           "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "Signpost_1",
+      "part": "Signpost",
+      "role": "obstacle, fixed (wooden signpost, no real names or logos)",
+      "kind": "fixed",
+      "zone": 1,
+      "variant": 1,
+      "seed": 14223,
+      "mesh": "glb/Signpost_1.glb",
+      "glbSha256": "06cce7f0a0c4ed5d010f0867e16d3793fabeb8dc06065c84d3610daa6bebfc81",
+      "triangles": 208,
+      "budget": 400,
+      "height": 4.0,
+      "meshSize": [
+        2.1096,
+        4.0,
+        0.6334
+      ],
+      "meshCentre": [
+        0.0,
+        2.0,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            0.4,
+            4.0,
+            0.4
+          ],
+          "position": [
+            0.8053,
+            2.0,
+            -0.0673
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Signs",
+          "primaryPart": false,
+          "size": [
+            1.8995,
+            0.5377,
+            0.248
+          ],
+          "position": [
+            -0.105,
+            3.5294,
+            0.1927
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ],
+      "post": {
+        "from": 0.0,
+        "to": 2.5
+      },
+      "sign": {
+        "length": 1.7,
+        "height": 0.4,
+        "depth": 0.2
+      },
+      "signs": [
+        {
+          "bottom": 3.2606,
+          "top": 3.7983
+        }
+      ]
+    },
+    {
+      "template": "Signpost_2",
+      "part": "Signpost",
+      "role": "obstacle, fixed (wooden signpost, no real names or logos)",
+      "kind": "fixed",
+      "zone": 1,
+      "variant": 2,
+      "seed": 14224,
+      "mesh": "glb/Signpost_2.glb",
+      "glbSha256": "f3f1ec90ed6b058cbf33f5eb3b91eca06938b3a285e28056889514542685a328",
+      "triangles": 352,
+      "budget": 400,
+      "height": 4.0,
+      "meshSize": [
+        3.7213,
+        4.0,
+        0.6334
+      ],
+      "meshCentre": [
+        0.0,
+        2.0,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            0.4,
+            4.0,
+            0.4
+          ],
+          "position": [
+            0.0,
+            2.0,
+            -0.0673
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Signs",
+          "primaryPart": false,
+          "size": [
+            3.7213,
+            1.1412,
+            0.248
+          ],
+          "position": [
+            0.0,
+            3.2467,
+            0.1927
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ],
+      "post": {
+        "from": 0.0,
+        "to": 2.5
+      },
+      "sign": {
+        "length": 1.7,
+        "height": 0.4,
+        "depth": 0.2
+      },
+      "signs": [
+        {
+          "bottom": 3.2918,
+          "top": 3.8173
+        },
+        {
+          "bottom": 2.676,
+          "top": 3.1749
+        }
+      ]
+    },
+    {
+      "template": "Pebble_Z01_1",
+      "part": "Pebble",
+      "role": "knock-over obstacle (small stones, a little cluster with snow)",
+      "kind": "knock-over",
+      "zone": 1,
+      "variant": 1,
+      "seed": 14251,
+      "mesh": "glb/Pebble_Z01_1.glb",
+      "glbSha256": "d6e68e0177bf828a1edc5d25ec1166419b991323c705f7e137f658e53dc00086",
+      "triangles": 168,
+      "budget": 200,
+      "height": 0.93,
+      "meshSize": [
+        1.534,
+        0.93,
+        1.0632
+      ],
+      "meshCentre": [
+        0.0,
+        0.465,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.3039,
+            0.93,
+            0.9037
+          ],
+          "position": [
+            0.0,
+            0.465,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 0.93
+          }
+        }
+      ]
+    },
+    {
+      "template": "Pebble_Z01_2",
+      "part": "Pebble",
+      "role": "knock-over obstacle (small stones, a little cluster with snow)",
+      "kind": "knock-over",
+      "zone": 1,
+      "variant": 2,
+      "seed": 14252,
+      "mesh": "glb/Pebble_Z01_2.glb",
+      "glbSha256": "e9ca4fc77ccf9cb26bba3699c56f88aa95b0ad359cd0d8f92f495d452edfc9c9",
+      "triangles": 168,
+      "budget": 200,
+      "height": 0.93,
+      "meshSize": [
+        1.549,
+        0.93,
+        1.1178
+      ],
+      "meshCentre": [
+        0.0,
+        0.465,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.3166,
+            0.93,
+            0.9502
+          ],
+          "position": [
+            0.0,
+            0.465,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 0.93
+          }
+        }
+      ]
+    },
+    {
+      "template": "PineCone_Z01_1",
+      "part": "PineCone",
+      "role": "knock-over obstacle (pine cone lying in the snow)",
+      "kind": "knock-over",
+      "zone": 1,
+      "variant": 1,
+      "seed": 14261,
+      "mesh": "glb/PineCone_Z01_1.glb",
+      "glbSha256": "c91ad9de8a372b3b76c881684a727b2fb9d8fbbf9a4081b87e20c260f23f0786",
+      "triangles": 192,
+      "budget": 200,
+      "height": 0.5,
+      "meshSize": [
+        0.9683,
+        0.5,
+        0.5002
+      ],
+      "meshCentre": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            0.823,
+            0.5,
+            0.4252
+          ],
+          "position": [
+            0.0,
+            0.25,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "template": "PineCone_Z01_2",
+      "part": "PineCone",
+      "role": "knock-over obstacle (pine cone lying in the snow)",
+      "kind": "knock-over",
+      "zone": 1,
+      "variant": 2,
+      "seed": 14262,
+      "mesh": "glb/PineCone_Z01_2.glb",
+      "glbSha256": "b058cc5c5d58876818c234ffa36a3fa3fafc5058a0d68191b64b756b46c3b9c3",
+      "triangles": 192,
+      "budget": 200,
+      "height": 0.5,
+      "meshSize": [
+        0.8266,
+        0.5,
+        0.4973
+      ],
+      "meshCentre": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            0.7026,
+            0.5,
+            0.4227
+          ],
+          "position": [
+            0.0,
+            0.25,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 0.5
+          }
         }
       ]
     }

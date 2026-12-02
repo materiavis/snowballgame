@@ -1,4 +1,4 @@
-"""Mesh check of the world1 kit (issue #142).
+"""Mesh check of the world1 kit (issue #142, rewritten after the Look review FAIL, F14).
 
     python tools/kit/world1/check.py --out <folder written by generate.py>
 
@@ -23,12 +23,19 @@ import meshkit as mk
 
 HERE = Path(__file__).resolve().parent
 TOL = 1e-3
-SMALL_PARTS = {"Taennchen", "SmallRock", "Signpost"}
-LARGE_PARTS = {"LargeFir", "RockBlock"}
-# Issue #142, section Parts.
-KNOCK_OVER_SIZE = 0.93
-LARGE_HEIGHT = 6.00
-SMALL_BUDGET, LARGE_BUDGET = 400, 1200
+# Issue #142, section Parts (F14): part -> (kind, height, budget, scale range or None).
+# Knock-over parts carry KnockOverSize = their height; fixed parts carry none.
+SPEC = {
+    "Taennchen": ("fixed", 4.00, 400, (1.0, 1.3)),
+    "LargeFir": ("fixed", 7.69, 1200, (1.0, 1.3)),
+    "SmallRock": ("fixed", 2.00, 400, (1.0, 1.3)),
+    "RockBlock": ("fixed", 5.76, 1200, (1.0, 1.3)),
+    "Signpost": ("fixed", 4.00, 400, None),
+    "Pebble": ("knock-over", 0.93, 200, None),
+    "PineCone": ("knock-over", 0.50, 200, None),
+}
+# Signpost: post from 0 to 2.50, the signs between 2.50 and 4.00, one sign size.
+SIGN_ZONE = (2.50, 4.00)
 TAGS_FROM_ISSUE = {"Obstacle"}
 
 
@@ -68,21 +75,24 @@ def check(parts: dict, out: Path) -> tuple[list[str], list[tuple]]:
         seeds.add(seed)
         counts[part] = counts.get(part, 0) + 1
 
-        small = part in SMALL_PARTS
-        if not small and part not in LARGE_PARTS:
+        if part not in SPEC:
             problem(where, f"part {part} is not in issue #142")
             continue
-        budget = SMALL_BUDGET if small else LARGE_BUDGET
-        height = KNOCK_OVER_SIZE if small else LARGE_HEIGHT
+        kind, height, budget, scale = SPEC[part]
+        small = kind == "knock-over"
+        if entry.get("kind") != kind:
+            problem(where, f"kind must be {kind}, is {entry.get('kind')}")
         pattern = rf"^{part}_Z01_\d+$" if small else rf"^{part}_\d+$"
         if not re.match(pattern, name):
             problem(where, f"name must match {pattern}")
         if entry.get("budget") != budget:
             problem(where, f"budget must be {budget}, is {entry.get('budget')}")
-        if small and (entry.get("scaleMin") is not None or entry.get("scaleMax") is not None):
-            problem(where, "small parts carry KnockOverSize and get no scale range")
-        if not small and (entry.get("scaleMin") != 1.0 or entry.get("scaleMax") != 1.3):
-            problem(where, "large parts get ScaleMin 1 and ScaleMax 1.3")
+        if entry.get("height") != height:
+            problem(where, f"height must be {height}, is {entry.get('height')}")
+        if scale is None and (entry.get("scaleMin") is not None or entry.get("scaleMax") is not None):
+            problem(where, "this part gets no scale range")
+        if scale is not None and (entry.get("scaleMin"), entry.get("scaleMax")) != scale:
+            problem(where, f"scale range must be {scale[0]}-{scale[1]}")
 
         path = out / entry.get("mesh", "")
         if not path.is_file():
@@ -126,6 +136,8 @@ def check(parts: dict, out: Path) -> tuple[list[str], list[tuple]]:
         # Front +Z: the signpost boards face the front, so the post is wider along X than deep.
         if part == "Signpost" and not size[0] > 2 * size[2]:
             problem(where, "signpost boards must face +Z (wide along X, thin along Z)")
+        if part == "Signpost":
+            check_signpost(entry, positions, uvs, problem, where)
 
         # Faces: no degenerate triangles, closed shells facing outward, unit normals.
         tri = positions[faces]
@@ -169,26 +181,57 @@ def check(parts: dict, out: Path) -> tuple[list[str], list[tuple]]:
                 problem(bwhere, "box must stand between the ground and the top of the mesh")
             knock = box.get("attributes", {}).get("KnockOverSize")
             if small:
-                if knock != KNOCK_OVER_SIZE:
-                    problem(bwhere, f"KnockOverSize must be {KNOCK_OVER_SIZE}, is {knock}")
-                if abs(bsize[1] - KNOCK_OVER_SIZE) > TOL or abs(bpos[1] - KNOCK_OVER_SIZE / 2) > TOL:
+                if knock != height:
+                    problem(bwhere, f"KnockOverSize must be the part's height {height}, is {knock}")
+                if abs(bsize[1] - height) > TOL or abs(bpos[1] - height / 2) > TOL:
                     problem(bwhere, "the box must stand on the ground and be as high as KnockOverSize")
             elif knock is not None:
-                problem(bwhere, "large parts carry no KnockOverSize")
+                problem(bwhere, "fixed parts carry no KnockOverSize")
+            extra = set(box.get("attributes", {})) - {"KnockOverSize"}
+            if extra:
+                problem(bwhere, f"no other attributes on a box (design values stay out of kits): {sorted(extra)}")
         if small and len(boxes) != 1:
-            problem(where, f"small parts have one box, has {len(boxes)}")
+            problem(where, f"knock-over parts have one box, has {len(boxes)}")
         if not small and not 1 <= len(boxes) <= 3:
-            problem(where, f"large parts have 1 to 3 boxes, has {len(boxes)}")
+            problem(where, f"fixed parts have 1 to 3 boxes, has {len(boxes)}")
         if primary:
             foot = primary[0]
             if abs(foot["position"][1] - foot["size"][1] / 2) > TOL:
                 problem(where, "the foot's underside must be on the ground (y = 0)")
-        rows.append((name, entry.get("seed"), triangles, budget, [round(float(x), 3) for x in size], len(boxes)))
+        scale_text = f"{scale[0]}-{scale[1]}" if scale else "none"
+        rows.append((name, entry.get("seed"), triangles, budget, [round(float(x), 3) for x in size], scale_text, len(boxes)))
 
-    for part in sorted(SMALL_PARTS | LARGE_PARTS):
+    for part in sorted(SPEC):
         if counts.get(part, 0) != 2:
             problem(part, f"needs 2 variants (2 seeds), has {counts.get(part, 0)}")
     return problems, rows
+
+
+def check_signpost(entry, positions, uvs, problem, where):
+    """Post 0..2.50, signs inside 2.50..4.00, one sign size (from parts.json and the mesh)."""
+    post = entry.get("post", {})
+    if (post.get("from"), post.get("to")) != (0.0, SIGN_ZONE[0]):
+        problem(where, f"post must run from 0 to {SIGN_ZONE[0]}, is {post}")
+    sign = entry.get("sign") or {}
+    if any(not isinstance(sign.get(k), (int, float)) or sign[k] <= 0 for k in ("length", "height", "depth")):
+        problem(where, "parts.json needs the one sign size (length, height, depth)")
+    signs = entry.get("signs", [])
+    if not 1 <= len(signs) <= 3:
+        problem(where, f"needs 1 to 3 signs, has {len(signs)}")
+    for i, s in enumerate(signs):
+        if s["bottom"] < SIGN_ZONE[0] - TOL or s["top"] > SIGN_ZONE[1] + TOL:
+            problem(where, f"sign {i + 1} spans {s['bottom']}..{s['top']}, must stay inside {SIGN_ZONE[0]}..{SIGN_ZONE[1]}")
+    spans = [round(s["top"] - s["bottom"], 1) for s in signs]
+    if len(set(spans)) > 1:
+        problem(where, f"signs differ in height {spans}; there is one sign size")
+    # Measured on the mesh: the red arrow tips only sit on signs, so they must be in the zone.
+    red = mk.band_of_uv(uvs) == mk.RED
+    if red.any():
+        ys = positions[red][:, 1]
+        if ys.min() < SIGN_ZONE[0] - TOL or ys.max() > SIGN_ZONE[1] + TOL:
+            problem(where, f"sign tips reach {ys.min():.3f}..{ys.max():.3f}, outside {SIGN_ZONE[0]}..{SIGN_ZONE[1]}")
+    else:
+        problem(where, "no sign found on the mesh (red arrow tips)")
 
 
 def main():
@@ -198,9 +241,9 @@ def main():
     args = parser.parse_args()
     parts = json.loads(Path(args.parts).read_text(encoding="utf-8"))
     problems, rows = check(parts, Path(args.out))
-    print(f"{'template':<18} {'seed':>6} {'tris':>5} {'budget':>6}  size (x, y, z)            boxes")
-    for name, seed, tris, budget, size, boxes in rows:
-        print(f"{name:<18} {seed:>6} {tris:>5} {budget:>6}  {str(size):<26} {boxes}")
+    print(f"{'template':<16} {'seed':>6} {'tris':>5} {'budget':>6}  {'size (x, y, z)':<24} {'scale':<8} boxes")
+    for name, seed, tris, budget, size, scale_text, boxes in rows:
+        print(f"{name:<16} {seed:>6} {tris:>5} {budget:>6}  {str(size):<24} {scale_text:<8} {boxes}")
     if problems:
         print(f"\nFAIL: {len(problems)} problem(s)")
         for text in problems:

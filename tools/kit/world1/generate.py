@@ -1,11 +1,11 @@
-"""Generator of the world1 kit, zone 1 (issue #142).
+"""Generator of the world1 kit, zone 1 (issue #142, rewritten after the Look review FAIL, F14).
 
     python tools/kit/world1/generate.py --out <folder outside the repo>
 
 Writes <out>/glb/<Template>.glb and <out>/world1_palette.png, and tools/kit/world1/parts.json.
-Every template comes from the fixed seed in TEMPLATES: running it twice gives identical files.
-Sizes, budgets, tags and scale ranges are the ones of issue #142; nothing here is tuned by eye
-except the shape details the issue leaves open (Spielraum).
+Every template comes from the fixed seed in PARTS: running it twice gives identical files.
+Sizes, budgets, roles, tags and scale ranges are the ones of issue #142; only the shape details
+(Spielraum) are chosen here.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ import argparse
 import hashlib
 import json
 import math
-import os
 from pathlib import Path
 
 import numpy as np
@@ -25,18 +24,20 @@ from meshkit import FIR, RED, ROCK, SNOW, TRUNK, WOOD
 HERE = Path(__file__).resolve().parent
 KIT = "world1"
 ZONE = 1
+CHARACTER = 5.00  # C, issue #142 (F14)
 D_ZONE = 4.00  # D(1), concept 7.3
-KNOCK_OVER_SIZE = 0.93  # issue #142: KnockOverShare 0.7 x D(1) / KnockOverSizeRatio 3, provisional
-LARGE_HEIGHT = 6.00  # issue #142: 1.5 x D(1)
-SMALL = {"budget": 400, "height": KNOCK_OVER_SIZE, "scaleMin": None, "scaleMax": None}
-LARGE = {"budget": 1200, "height": LARGE_HEIGHT, "scaleMin": 1.0, "scaleMax": 1.3}
 # Round shapes: a box as wide as the mesh would stick out at the corners (an invisible wall),
-# so the contact boxes of firs and rocks cover this share of the mesh width.
+# so the contact boxes of firs, rocks, pebbles and cones cover this share of the mesh width.
 ROUND_BOX_SHARE = 0.85
+
+# Signpost (issue #142): post from 0 to 2.50, signs between 2.50 and 4.00, one sign size.
+SIGN_ZONE = (2.50, 4.00)
+SIGN_LENGTH, SIGN_HEIGHT, SIGN_DEPTH = 1.70, 0.40, 0.20
+POST_RADIUS = 0.20
 
 
 # ---------------------------------------------------------------------------
-# Parts
+# Shapes
 # ---------------------------------------------------------------------------
 
 
@@ -64,7 +65,8 @@ def fir_tier(rng, radius, y0, y1, segments, top, snow_wave, lean=(0.0, 0.0)):
     return mesh.transformed(offset=(lean[0], 0.0, lean[1]))
 
 
-def build_fir(rng, *, height, segments, tiers, base_radius, trunk_radius, trunk_height, top_share, overlap):
+def build_fir(rng, *, segments, tiers, base_radius, trunk_radius, trunk_height, top_share, overlap):
+    height = 1.0
     mesh = mk.lathe(
         [(0.0, 0.0), (trunk_radius, 0.0), (trunk_radius * 0.9, trunk_height * 1.4), (0.0, trunk_height * 1.45)],
         [TRUNK, TRUNK, TRUNK],
@@ -97,6 +99,25 @@ def build_rock(rng, *, segments, width, height, snow_from, noise_amp, squash):
         (0.0, h),
     ]
     bands = [ROCK, ROCK, ROCK, ROCK, ROCK, SNOW, SNOW, SNOW, SNOW]
+    return _lumpy(rng, profile, bands, segments, r, h, noise_amp, squash, waves_on=(5, 6))
+
+
+def build_stone(rng, *, segments, width, height, snow_from, noise_amp, squash):
+    """A small stone for the pebble cluster: fewer rings, snow cap without a lip."""
+    h, r = height, width / 2
+    profile = [
+        (0.0, 0.0),
+        (0.80 * r, 0.0),
+        (1.00 * r, 0.30 * h),
+        (0.80 * r, snow_from * h),
+        (0.42 * r, 0.90 * h),
+        (0.0, h),
+    ]
+    bands = [ROCK, ROCK, ROCK, SNOW, SNOW]
+    return _lumpy(rng, profile, bands, segments, r, h, noise_amp, squash, waves_on=(3,))
+
+
+def _lumpy(rng, profile, bands, segments, r, h, noise_amp, squash, waves_on):
     noise = mk.Noise(rng, 5, 2.2 / max(r, 1e-6), noise_amp)
     lumps = mk.Noise(rng, 4, 1.0 / max(r, 1e-6), noise_amp * 1.8)
     # Two or three broad bulges around the rock, so it reads as a chunk and not a pot.
@@ -114,7 +135,7 @@ def build_rock(rng, *, segments, width, height, snow_from, noise_amp, squash):
         segments,
         phase=rng.random() * math.pi,
         sz=squash,
-        waves={5: wave, 6: wave},
+        waves={i: wave for i in waves_on},
         radial=radial,
     )
     # Uneven top: lift and tilt the upper part a little, the flat foot stays on the ground.
@@ -125,17 +146,48 @@ def build_rock(rng, *, segments, width, height, snow_from, noise_amp, squash):
     return mesh
 
 
+# ---------------------------------------------------------------------------
+# Parts. Each builder returns (mesh, meta); meta may name boxes and signs in builder units.
+# ---------------------------------------------------------------------------
+
+
+def build_taennchen(rng):
+    # Squat and wide (look reference): about as wide as high.
+    return build_fir(
+        rng,
+        segments=11,
+        tiers=int(rng.integers(2, 4)),
+        base_radius=0.50 + 0.08 * rng.random(),
+        trunk_radius=0.09,
+        trunk_height=0.10,
+        top_share=0.55,
+        overlap=1.55,
+    ), {}
+
+
+def build_large_fir(rng):
+    return build_fir(
+        rng,
+        segments=16,
+        tiers=int(rng.integers(4, 6)),
+        base_radius=0.29 + 0.04 * rng.random(),
+        trunk_radius=0.055,
+        trunk_height=0.09,
+        top_share=0.38,
+        overlap=1.6,
+    ), {}
+
+
 def build_small_rock(rng):
-    width = 1.30 + 0.20 * rng.random()  # bellied: wider than high
     return build_rock(
         rng,
         segments=18,
-        width=width,
+        width=1.30 + 0.20 * rng.random(),  # bellied: wider than high
         height=1.0,
         snow_from=0.64 + 0.06 * rng.random(),
         noise_amp=0.09,
         squash=0.80 + 0.12 * rng.random(),
-    )
+    ), {}
 
 
 def build_rock_block(rng):
@@ -150,54 +202,79 @@ def build_rock_block(rng):
     )
     if rng.random() < 0.5:
         # A smaller boulder leaning on the foot of the big one.
-        side = build_rock(
-            rng,
-            segments=12,
-            width=0.55 + 0.1 * rng.random(),
-            height=0.38,
-            snow_from=0.62,
-            noise_amp=0.08,
-            squash=0.85,
-        )
+        side = build_rock(rng, segments=12, width=0.55 + 0.1 * rng.random(), height=0.38, snow_from=0.62, noise_amp=0.08, squash=0.85)
         angle = rng.random() * 2 * math.pi
         mesh = mesh.add(side.transformed(offset=(0.55 * math.cos(angle), 0.0, 0.42 * math.sin(angle))))
-    return mesh
+    return mesh, {}
 
 
-def build_taennchen(rng):
-    # Squat and wide (look reference): about as wide as high.
-    return build_fir(
-        rng,
-        height=1.0,
-        segments=11,
-        tiers=int(rng.integers(2, 4)),
-        base_radius=0.50 + 0.08 * rng.random(),
-        trunk_radius=0.09,
-        trunk_height=0.10,
-        top_share=0.55,
-        overlap=1.55,
-    )
+def build_pebble(rng):
+    """A little cluster of three snow-capped stones; the middle one sets the height."""
+    mesh = build_stone(rng, segments=7, width=1.1 + 0.15 * rng.random(), height=1.0, snow_from=0.6, noise_amp=0.08, squash=0.85)
+    angle = rng.random() * 2 * math.pi
+    for k in range(2):
+        a = angle + k * (2.2 + 0.6 * rng.random())
+        h = 0.45 + 0.2 * rng.random()
+        stone = build_stone(rng, segments=7, width=0.55 + 0.25 * h, height=h, snow_from=0.62, noise_amp=0.08, squash=0.9)
+        mesh = mesh.add(stone.transformed(offset=(0.62 * math.cos(a), 0.0, 0.5 * math.sin(a))))
+    return mesh, {}
 
 
-def build_large_fir(rng):
-    return build_fir(
-        rng,
-        height=1.0,
-        segments=16,
-        tiers=int(rng.integers(4, 6)),
-        base_radius=0.29 + 0.04 * rng.random(),
-        trunk_radius=0.055,
-        trunk_height=0.09,
-        top_share=0.38,
-        overlap=1.6,
-    )
+# Pine cone profile along its axis (stem end to tip): radius steps out and in, so each ring
+# reads as a row of scales. Outward bands are the lit scale tips, inward bands the dark gaps.
+CONE_PROFILE = [
+    (0.0, 0.0),
+    (0.12, 0.02),
+    (0.22, 0.10),
+    (0.17, 0.14),
+    (0.25, 0.24),
+    (0.19, 0.29),
+    (0.24, 0.40),
+    (0.17, 0.45),
+    (0.20, 0.56),
+    (0.13, 0.61),
+    (0.14, 0.72),
+    (0.08, 0.78),
+    (0.09, 0.86),  # blunt tip, no thin spike
+    (0.0, 0.91),
+]
 
 
-def sign_board(rng, length, board_h, depth, direction):
-    """A thick rounded board with a red arrow tip and a snow strip on top. Faces +Z."""
+def build_pine_cone(rng):
+    """A pine cone lying in the snow, with snow on the scales that face up."""
+    bands = []
+    for i in range(len(CONE_PROFILE) - 1):
+        outward = CONE_PROFILE[i + 1][0] > CONE_PROFILE[i][0]
+        bands.append(WOOD if outward else TRUNK)
+    stretch = 0.92 + 0.16 * rng.random()
+    profile = [(r * (0.9 + 0.2 * rng.random()) if 0 < i < len(CONE_PROFILE) - 1 else r, y * stretch) for i, (r, y) in enumerate(CONE_PROFILE)]
+    cone = mk.lathe(profile, bands, 8, phase=rng.random() * math.pi)
+    # Lay it down along X, one end a little higher, turned a little around Y.
+    lift = 6.0 + 6.0 * rng.random()
+    yaw = (rng.random() - 0.5) * 30.0
+    cone = cone.transformed(mk.rot_y(yaw) @ mk.rot_z(-90.0 + lift))
+    v = cone.vertices[cone.faces]
+    normal = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
+    normal /= np.linalg.norm(normal, axis=1, keepdims=True) + 1e-12
+    centre_y = v[:, :, 1].mean(axis=1)
+    lo, hi = cone.vertices[:, 1].min(), cone.vertices[:, 1].max()
+    snowy = (normal[:, 1] > 0.55) & (centre_y > lo + 0.55 * (hi - lo))
+    cone.materials = np.where(snowy, SNOW, cone.materials)
+    return cone, {}
+
+
+def sign_board(direction):
+    """One sign (always the same size): a thick rounded board, red arrow tip, snow strip. Faces +Z."""
+    length, board_h, depth = SIGN_LENGTH, SIGN_HEIGHT, SIGN_DEPTH
     board = mk.lathe(
-        [(0.0, depth / 2), (0.85, depth / 2), (1.0, depth / 2 - depth * 0.3), (1.0, -depth / 2 + depth * 0.3),
-         (0.85, -depth / 2), (0.0, -depth / 2)],
+        [
+            (0.0, depth / 2),
+            (0.85, depth / 2),
+            (1.0, depth / 2 - depth * 0.3),
+            (1.0, -depth / 2 + depth * 0.3),
+            (0.85, -depth / 2),
+            (0.0, -depth / 2),
+        ],
         [WOOD] * 5,
         10,
         phase=math.pi / 10,
@@ -209,8 +286,14 @@ def sign_board(rng, length, board_h, depth, direction):
     board = board.transformed(mk.rot_x(90))
     tip_r = board_h * 0.62
     tip = mk.lathe(
-        [(0.0, depth * 0.42), (0.85, depth * 0.42), (1.0, depth * 0.30), (1.0, -depth * 0.30), (0.85, -depth * 0.42),
-         (0.0, -depth * 0.42)],
+        [
+            (0.0, depth * 0.42),
+            (0.85, depth * 0.42),
+            (1.0, depth * 0.30),
+            (1.0, -depth * 0.30),
+            (0.85, -depth * 0.42),
+            (0.0, -depth * 0.42),
+        ],
         [RED] * 5,
         3,
         sx=tip_r,
@@ -233,165 +316,127 @@ def sign_board(rng, length, board_h, depth, direction):
 
 
 def build_signpost(rng):
-    height = 1.0
-    post_r = 0.075
-    post_top = 0.90
+    """Built in studs: post 0..2.50 below the signs, signs inside 2.50..4.00, cap at 4.00."""
+    top = SIGN_ZONE[1]
+    cap = top - 0.22
     post = mk.lathe(
-        [(0.0, 0.0), (post_r, 0.0), (post_r * 0.95, post_top), (post_r * 1.35, post_top + 0.015),
-         (post_r * 1.2, post_top + 0.06), (0.0, height)],
+        [
+            (0.0, 0.0),
+            (POST_RADIUS, 0.0),
+            (POST_RADIUS * 0.95, cap),
+            (POST_RADIUS * 1.35, cap + 0.04),
+            (POST_RADIUS * 1.2, cap + 0.15),
+            (0.0, top),
+        ],
         [WOOD, WOOD, SNOW, SNOW, SNOW],
         8,
         phase=math.pi / 8,
     )
-    boards = 1 + int(rng.integers(0, 2))
-    mesh = post
+    count = 1 + int(rng.integers(0, 2))
     first = 1 if rng.random() < 0.5 else -1
-    for b in range(boards):
-        length = 0.62 + 0.08 * rng.random()
-        board_h = 0.17
-        depth = 0.10
-        direction = first if b == 0 else -first
-        y = 0.72 - b * 0.25
-        tilt = (rng.random() - 0.5) * 8.0
-        board = sign_board(rng, length, board_h, depth, direction)
-        board = board.transformed(mk.rot_z(tilt), offset=(direction * (length / 2 - 0.02), y, post_r + depth / 2 - 0.02))
+    # Sign centres: inside the sign zone with room for the snow strip and the tilt.
+    heights = [3.50] if count == 1 else [3.52, 2.88]
+    mesh, signs = post, []
+    for b in range(count):
+        direction = first if b == 0 else (-first if rng.random() < 0.7 else first)
+        tilt = (rng.random() - 0.5) * 6.0
+        board = sign_board(direction).transformed(
+            mk.rot_z(tilt),
+            offset=(direction * (SIGN_LENGTH / 2 - 0.05), heights[b], POST_RADIUS + SIGN_DEPTH / 2 - 0.04),
+        )
+        signs.append((board.vertices.min(axis=0), board.vertices.max(axis=0)))
         mesh = mesh.add(board)
-    return mesh
+    lo = np.min([s[0] for s in signs], axis=0)
+    hi = np.max([s[1] for s in signs], axis=0)
+    boxes = [
+        ("Foot", np.array([-POST_RADIUS, 0.0, -POST_RADIUS]), np.array([POST_RADIUS, top, POST_RADIUS])),
+        ("Signs", lo, hi),
+    ]
+    return mesh, {"boxes": boxes, "signs": signs, "post": (0.0, SIGN_ZONE[0])}
 
 
 # ---------------------------------------------------------------------------
-# Templates
+# Templates (issue #142)
 # ---------------------------------------------------------------------------
 
-# Fixed seeds: changing one changes that template. Recorded in parts.json.
-TEMPLATES = [
-    ("Taennchen", "knock-over obstacle (small fir, stepped cone with snow caps)", SMALL, build_taennchen, [14201, 14202]),
-    ("SmallRock", "knock-over obstacle (round boulder with snow cap)", SMALL, build_small_rock, [14211, 14212]),
-    ("Signpost", "knock-over obstacle (wooden signpost, no real names or logos)", SMALL, build_signpost, [14221, 14228]),
-    ("LargeFir", "obstacle, fixed (tall stepped fir)", LARGE, build_large_fir, [14231, 14232]),
-    ("RockBlock", "obstacle, fixed (big round rock)", LARGE, build_rock_block, [14241, 14245]),
+FIXED, KNOCK = "fixed", "knock-over"
+
+# part, role, kind, height, budget, scale range, builder, fixed seeds (recorded in parts.json)
+PARTS = [
+    ("Taennchen", "obstacle, fixed (small fir, stepped cone with snow caps)", FIXED, 4.00, 400, (1.0, 1.3), build_taennchen, [14201, 14202]),
+    ("LargeFir", "obstacle, fixed (tall stepped fir)", FIXED, 7.69, 1200, (1.0, 1.3), build_large_fir, [14231, 14232]),
+    ("SmallRock", "obstacle, fixed (round boulder with snow cap)", FIXED, 2.00, 400, (1.0, 1.3), build_small_rock, [14211, 14212]),
+    ("RockBlock", "obstacle, fixed (big round rock)", FIXED, 5.76, 1200, (1.0, 1.3), build_rock_block, [14241, 14245]),
+    ("Signpost", "obstacle, fixed (wooden signpost, no real names or logos)", FIXED, 4.00, 400, None, build_signpost, [14223, 14224]),
+    ("Pebble", "knock-over obstacle (small stones, a little cluster with snow)", KNOCK, 0.93, 200, None, build_pebble, [14251, 14252]),
+    ("PineCone", "knock-over obstacle (pine cone lying in the snow)", KNOCK, 0.50, 200, None, build_pine_cone, [14261, 14262]),
 ]
 
 
-def template_name(part: str, kind: dict, variant: int) -> str:
-    # Small parts exist in exactly one size per zone (plan 4.1): <Part>_Z01_<Variant>.
-    return f"{part}_Z{ZONE:02d}_{variant}" if kind is SMALL else f"{part}_{variant}"
+def template_name(part: str, kind: str, variant: int) -> str:
+    # Knock-over parts exist in one size per zone (plan 4.1): <Part>_Z01_<Variant>.
+    return f"{part}_Z{ZONE:02d}_{variant}" if kind == KNOCK else f"{part}_{variant}"
 
 
 def r4(value: float) -> float:
     return float(round(float(value), 4))
 
 
-def contact_boxes(part: str, kind: dict, positions: np.ndarray):
+def box_entry(name, lo, hi, primary, share=1.0, attributes=None):
+    lo, hi = np.asarray(lo, dtype=np.float64), np.asarray(hi, dtype=np.float64)
+    centre, size = (lo + hi) / 2, hi - lo
+    size = np.array([size[0] * share, size[1], size[2] * share])
+    return {
+        "name": name,
+        "primaryPart": primary,
+        "size": [r4(size[0]), r4(size[1]), r4(size[2])],
+        "position": [r4(centre[0]), r4(centre[1]), r4(centre[2])],
+        "tags": ["Obstacle"],
+        "attributes": attributes or {},
+    }
+
+
+def band_box(points, name, y0, y1, primary, share=ROUND_BOX_SHARE, attributes=None):
+    band = points[(points[:, 1] >= y0 - 1e-6) & (points[:, 1] <= y1 + 1e-6)]
+    lo, hi = band.min(axis=0), band.max(axis=0)
+    lo[1], hi[1] = y0, y1
+    return box_entry(name, lo, hi, primary, share, attributes)
+
+
+def contact_boxes(part, kind, height, mesh: mk.Mesh, meta, mapping):
     """Invisible boxes with the Obstacle tag. The first is the foot (PrimaryPart)."""
-    height = kind["height"]
-
-    def box(name, y0, y1, share, primary, attributes=None):
-        band = positions[(positions[:, 1] >= y0 - 1e-6) & (positions[:, 1] <= y1 + 1e-6)]
-        lo, hi = band.min(axis=0), band.max(axis=0)
-        centre = (lo + hi) / 2
-        size = (hi - lo) * share
-        return {
-            "name": name,
-            "primaryPart": primary,
-            "size": [r4(size[0]), r4(y1 - y0), r4(size[2])],
-            "position": [r4(centre[0]), r4((y0 + y1) / 2), r4(centre[2])],
-            "tags": ["Obstacle"],
-            "attributes": attributes or {},
-        }
-
-    if kind is SMALL:
-        share = 1.0 if part == "Signpost" else ROUND_BOX_SHARE
-        return [box("Foot", 0.0, height, share, True, {"KnockOverSize": KNOCK_OVER_SIZE})]
+    points = mesh.vertices
+    if kind == KNOCK:
+        return [band_box(points, "Foot", 0.0, height, True, attributes={"KnockOverSize": height})]
+    if "boxes" in meta:
+        boxes = []
+        for i, (name, lo, hi) in enumerate(meta["boxes"]):
+            lo, hi = mapping([lo])[0], mapping([hi])[0]
+            lo[1], hi[1] = max(0.0, lo[1]), min(height, hi[1])
+            boxes.append(box_entry(name, lo, hi, i == 0))
+        return boxes
     if part == "LargeFir":
         return [
-            box("Foot", 0.0, 0.42 * height, ROUND_BOX_SHARE, True),
-            box("Middle", 0.42 * height, 0.72 * height, ROUND_BOX_SHARE, False),
-            box("Top", 0.72 * height, height, ROUND_BOX_SHARE, False),
+            band_box(points, "Foot", 0.0, 0.42 * height, True),
+            band_box(points, "Middle", 0.42 * height, 0.72 * height, False),
+            band_box(points, "Top", 0.72 * height, height, False),
         ]
-    # RockBlock: lower and upper part of the main rock; rock_block_boxes adds the side boulder.
-    return [
-        box("Foot", 0.0, 0.55 * height, ROUND_BOX_SHARE, True),
-        box("Top", 0.55 * height, height, ROUND_BOX_SHARE, False),
+    # Firs: every tier is its own shell, take all points. RockBlock: the tallest shell is the
+    # main rock; a low second shell is the side boulder and gets its own box.
+    shells = _shells(mesh) if part == "RockBlock" else [np.arange(len(points))]
+    main = max(shells, key=lambda s: points[s][:, 1].max())
+    main_points = points[main]
+    split = 0.45 if part == "Taennchen" else 0.55
+    boxes = [
+        band_box(main_points, "Foot", 0.0, split * height, True),
+        band_box(main_points, "Top", split * height, height, False),
     ]
-
-
-def build_all(out: Path):
-    (out / "glb").mkdir(parents=True, exist_ok=True)
-    png = mk.palette_png_bytes()
-    (out / "world1_palette.png").write_bytes(png)
-    templates = []
-    for part, role, kind, builder, seeds in TEMPLATES:
-        for variant, seed in enumerate(seeds, start=1):
-            rng = np.random.default_rng(seed)
-            raw = builder(rng)
-            mesh = mk.normalise(raw, kind["height"])
-            # Colour variation from the seed: each variant uses its own stretch of the gradients.
-            low = 0.08 * rng.random()
-            gradient = (low, 1.0 - 0.08 * rng.random())
-            positions, normals, uvs, indices = mk.bake(mesh, gradient)
-            name = template_name(part, kind, variant)
-            data = mk.write_glb(out / "glb" / f"{name}.glb", name, positions, normals, uvs, indices, png)
-            lo, hi = positions.min(axis=0), positions.max(axis=0)
-            boxes = contact_boxes(part, kind, positions.astype(np.float64))
-            if part == "RockBlock":
-                boxes = rock_block_boxes(mesh, kind, boxes)
-            entry = {
-                "template": name,
-                "part": part,
-                "role": role,
-                "zone": ZONE,
-                "variant": variant,
-                "seed": seed,
-                "mesh": f"glb/{name}.glb",
-                "glbSha256": hashlib.sha256(data).hexdigest(),
-                "triangles": int(len(indices)),
-                "budget": kind["budget"],
-                "meshSize": [r4(hi[0] - lo[0]), r4(hi[1] - lo[1]), r4(hi[2] - lo[2])],
-                "meshCentre": [r4((hi[0] + lo[0]) / 2), r4((hi[1] + lo[1]) / 2), r4((hi[2] + lo[2]) / 2)],
-                "scaleMin": kind["scaleMin"],
-                "scaleMax": kind["scaleMax"],
-                "boxes": boxes,
-            }
-            templates.append(entry)
-    return png, templates
-
-
-def rock_block_boxes(mesh: mk.Mesh, kind: dict, boxes):
-    """Give the side boulder of a RockBlock its own box (the main boxes stay as computed)."""
-    vertices = mesh.vertices
-    # The side boulder is a separate shell: find it by connectivity from the generator order.
-    shells = _shells(mesh)
-    if len(shells) < 2:
-        return boxes
-    main_shell = max(shells, key=lambda s: vertices[s][:, 1].max())
-    main_points = vertices[main_shell]
-    height = kind["height"]
-    rebuilt = []
-    for spec, (y0, y1) in zip(boxes, [(0.0, 0.55 * height), (0.55 * height, height)]):
-        band = main_points[(main_points[:, 1] >= y0 - 1e-6) & (main_points[:, 1] <= y1 + 1e-6)]
-        lo, hi = band.min(axis=0), band.max(axis=0)
-        centre, size = (lo + hi) / 2, (hi - lo) * ROUND_BOX_SHARE
-        rebuilt.append(
-            dict(spec, size=[r4(size[0]), r4(y1 - y0), r4(size[2])], position=[r4(centre[0]), r4((y0 + y1) / 2), r4(centre[2])])
-        )
-    for shell in shells:
-        if shell is main_shell:
-            continue
-        points = vertices[shell]
-        lo, hi = points.min(axis=0), points.max(axis=0)
-        centre, size = (lo + hi) / 2, (hi - lo) * ROUND_BOX_SHARE
-        rebuilt.append(
-            {
-                "name": "Side",
-                "primaryPart": False,
-                "size": [r4(size[0]), r4(hi[1]), r4(size[2])],
-                "position": [r4(centre[0]), r4(hi[1] / 2), r4(centre[2])],
-                "tags": ["Obstacle"],
-                "attributes": {},
-            }
-        )
-    return rebuilt
+    if part == "RockBlock":
+        for shell in shells:
+            side = points[shell]
+            if side[:, 1].max() < 0.6 * height:  # the side boulder of a RockBlock
+                boxes.append(band_box(side, "Side", 0.0, side[:, 1].max(), False))
+    return boxes
 
 
 def _shells(mesh: mk.Mesh):
@@ -414,6 +459,54 @@ def _shells(mesh: mk.Mesh):
     return [np.array(groups[k]) for k in sorted(groups)]
 
 
+def build_all(out: Path):
+    (out / "glb").mkdir(parents=True, exist_ok=True)
+    png = mk.palette_png_bytes()
+    (out / "world1_palette.png").write_bytes(png)
+    templates = []
+    for part, role, kind, height, budget, scale, builder, seeds in PARTS:
+        for variant, seed in enumerate(seeds, start=1):
+            rng = np.random.default_rng(seed)
+            raw, meta = builder(rng)
+            mesh, mapping = mk.normalise(raw, height)
+            # Colour variation from the seed: each variant uses its own stretch of the gradients.
+            low = 0.08 * rng.random()
+            gradient = (low, 1.0 - 0.08 * rng.random())
+            positions, normals, uvs, indices = mk.bake(mesh, gradient)
+            name = template_name(part, kind, variant)
+            data = mk.write_glb(out / "glb" / f"{name}.glb", name, positions, normals, uvs, indices, png)
+            lo, hi = positions.min(axis=0), positions.max(axis=0)
+            entry = {
+                "template": name,
+                "part": part,
+                "role": role,
+                "kind": kind,
+                "zone": ZONE,
+                "variant": variant,
+                "seed": seed,
+                "mesh": f"glb/{name}.glb",
+                "glbSha256": hashlib.sha256(data).hexdigest(),
+                "triangles": int(len(indices)),
+                "budget": budget,
+                "height": height,
+                "meshSize": [r4(hi[0] - lo[0]), r4(hi[1] - lo[1]), r4(hi[2] - lo[2])],
+                "meshCentre": [r4((hi[0] + lo[0]) / 2), r4((hi[1] + lo[1]) / 2), r4((hi[2] + lo[2]) / 2)],
+                "scaleMin": scale[0] if scale else None,
+                "scaleMax": scale[1] if scale else None,
+                "boxes": contact_boxes(part, kind, height, mesh, meta, mapping),
+            }
+            if "signs" in meta:
+                signs = []
+                for slo, shi in meta["signs"]:
+                    slo, shi = mapping([slo])[0], mapping([shi])[0]
+                    signs.append({"bottom": r4(slo[1]), "top": r4(shi[1])})
+                entry["post"] = {"from": meta["post"][0], "to": meta["post"][1]}
+                entry["sign"] = {"length": SIGN_LENGTH, "height": SIGN_HEIGHT, "depth": SIGN_DEPTH}
+                entry["signs"] = signs
+            templates.append(entry)
+    return png, templates
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", required=True, help="folder for .glb and the palette (outside the repo)")
@@ -429,9 +522,8 @@ def main():
         "issue": 142,
         "units": "1 unit = 1 stud, Y up, front +Z, origin at the bottom centre",
         "zone": ZONE,
+        "character": CHARACTER,
         "ballMaxD": D_ZONE,
-        "knockOverSize": KNOCK_OVER_SIZE,
-        "largeHeight": LARGE_HEIGHT,
         "texture": {
             "file": "world1_palette.png",
             "size": [mk.TEX_W, mk.TEX_H],
@@ -444,10 +536,13 @@ def main():
     with open(args.parts, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
     for entry in templates:
-        print(f"{entry['template']:<20} seed {entry['seed']}  {entry['triangles']:>4} / {entry['budget']} tris  size {entry['meshSize']}")
+        print(
+            f"{entry['template']:<16} seed {entry['seed']}  {entry['triangles']:>4} / {entry['budget']} tris"
+            f"  size {entry['meshSize']}  boxes {len(entry['boxes'])}"
+            + (f"  signs {entry['signs']}" if "signs" in entry else "")
+        )
     print(f"wrote {len(templates)} meshes to {out}")
 
 
 if __name__ == "__main__":
-    os.environ.setdefault("PYTHONHASHSEED", "0")
     main()

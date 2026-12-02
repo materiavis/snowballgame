@@ -180,12 +180,13 @@ def render(items, width, height, *, pitch, yaw=0.0, pixels_per_stud=None, centre
             sub[mask] = z[mask]
     image = Image.fromarray(np.round(colour_buf * 255).astype(np.uint8), "RGB")
     image = image.resize((width, height), Image.LANCZOS)
+    coverage = Image.fromarray(np.where(np.isfinite(depth), 255, 0).astype(np.uint8), "L").resize((width, height), Image.LANCZOS)
 
     def to_pixels(points):
         s = project(points)
         return s[:, :2] / SS
 
-    return image, to_pixels, pps / SS
+    return image, to_pixels, coverage
 
 
 def ground_plane(xmin, xmax, zmin=-6.0, zmax=6.0):
@@ -209,37 +210,58 @@ def lineup(entries, gap=1.0):
     return placed, labels, x - gap
 
 
-def gallery_sheet(path, title, entries, *, width=1800, height=900, pitch=12.0, note="", gap=1.0):
+def gallery_sheet(path, title, entries, *, character, levels=(), width=2400, height=1000, pitch=0.0, note="", gap=1.0):
+    """One sheet. With pitch 0 (pure front view) heights are exact, so horizontal lines mark
+    multiples of the character height C; they are drawn only behind the objects."""
     placed, labels, total = lineup(entries, gap)
-    ground = ground_plane(-1.0, total + 1.0)
     texture = Image.open(HERE_OUT / "world1_palette.png").convert("RGB")
-    image, to_pixels, pps = render([ground] + placed, width, height - 140, pitch=pitch, texture=texture)
+    scene = placed if pitch == 0 else [ground_plane(-1.0, total + 1.0)] + placed
+    top_pad, bottom_pad = 190, 50
+    image, to_pixels, coverage = render(scene, width - 190, height - top_pad - bottom_pad, pitch=pitch, texture=texture)
+    behind = Image.new("RGB", image.size, BACKGROUND)
+    lines = ImageDraw.Draw(behind)
+    small = font(16)
+    left = to_pixels(np.array([[-1.0, 0.0, 0.0]]))[0][0]
+    right = to_pixels(np.array([[total + 1.0, 0.0, 0.0]]))[0][0]
+    for share in levels:
+        y = to_pixels(np.array([[0.0, share * character, 0.0]]))[0][1]
+        for x in range(int(left), int(right), 14):
+            lines.line([(x, y), (x + 7, y)], fill=(170, 150, 200), width=2)
+    ground_y = to_pixels(np.array([[0.0, 0.0, 0.0]]))[0][1]
+    if pitch == 0:
+        lines.line([(left, ground_y), (right, ground_y)], fill=(120, 128, 160), width=3)
+    if pitch == 0:
+        image = Image.composite(image, behind, coverage)
     sheet = Image.new("RGB", (width, height), BACKGROUND)
-    sheet.paste(image, (0, 100))
+    sheet.paste(image, (0, top_pad))
     draw = ImageDraw.Draw(sheet)
     draw.text((24, 18), title, fill=(30, 34, 60), font=font(30))
     draw.text((24, 58), note, fill=(70, 76, 110), font=font(18))
-    small = font(16)
+    if pitch == 0:
+        for share in levels:
+            y = top_pad + to_pixels(np.array([[0.0, share * character, 0.0]]))[0][1]
+            text = f"{share:g} C = {share * character:.2f}"
+            draw.text((right + 8, y - 9), text, fill=(120, 90, 160), font=small)
     for index, (label, x, top) in enumerate(labels):
         px = to_pixels(np.array([[x, top, 0.0]]))[0]
-        lines = label.split("\n")
-        # Alternate label heights so neighbouring labels of narrow objects do not overlap.
-        raise_by = 44 if index % 2 else 0
+        rows = label.split("\n")
+        # Three label heights in turn so neighbouring labels of narrow objects do not overlap.
+        raise_by = 46 * (index % 3)
         if raise_by:
-            draw.line([(px[0], 100 + px[1] - 6), (px[0], 100 + px[1] - raise_by)], fill=(160, 166, 190), width=1)
-        for i, line in enumerate(lines):
-            tw = draw.textlength(line, font=small)
-            y = 100 + px[1] - 24 - raise_by - 18 * (len(lines) - 1 - i)
-            draw.text((px[0] - tw / 2, y), line, fill=(30, 34, 60), font=small)
-    # Ruler at the left: one tick per stud (vertical scale includes the camera pitch).
-    base = to_pixels(np.array([[-0.6, 0.0, 0.0]]))[0]
+            draw.line([(px[0], top_pad + px[1] - 6), (px[0], top_pad + px[1] - raise_by)], fill=(160, 166, 190), width=1)
+        for i, row in enumerate(rows):
+            tw = draw.textlength(row, font=small)
+            y = top_pad + px[1] - 24 - raise_by - 18 * (len(rows) - 1 - i)
+            draw.text((px[0] - tw / 2, y), row, fill=(30, 34, 60), font=small)
+    # Ruler at the left: one tick per stud.
     tallest = max(top for _, _, top in labels)
+    base = to_pixels(np.array([[-0.6, 0.0, 0.0]]))[0]
     for stud in range(0, int(math.ceil(tallest)) + 1):
         p = to_pixels(np.array([[-0.6, float(stud), 0.0]]))[0]
-        draw.line([(p[0] - 8, 100 + p[1]), (p[0] + 8, 100 + p[1])], fill=(90, 96, 130), width=2)
-        draw.text((p[0] - 34, 100 + p[1] - 9), f"{stud}", fill=(90, 96, 130), font=small)
+        draw.line([(p[0] - 8, top_pad + p[1]), (p[0] + 8, top_pad + p[1])], fill=(90, 96, 130), width=2)
+        draw.text((p[0] - 34, top_pad + p[1] - 9), f"{stud}", fill=(90, 96, 130), font=small)
     top_p = to_pixels(np.array([[-0.6, float(math.ceil(tallest)), 0.0]]))[0]
-    draw.line([(base[0], 100 + base[1]), (top_p[0], 100 + top_p[1])], fill=(90, 96, 130), width=2)
+    draw.line([(base[0], top_pad + base[1]), (top_p[0], top_pad + top_p[1])], fill=(90, 96, 130), width=2)
     sheet.save(path, format="PNG", optimize=False, compress_level=9)
 
 
@@ -260,6 +282,7 @@ def preview(path, name, item, info, texture):
 
 
 HERE_OUT = Path(".")
+TRANSITION_HEIGHT = 7.41  # H(2), plan section 3: large parts may stand in zone 2 at least this high
 
 
 def main():
@@ -280,61 +303,94 @@ def main():
         info = f"seed {entry['seed']}   {entry['triangles']}/{entry['budget']} tris   size {entry['meshSize']} studs"
         preview(HERE_OUT / "previews" / f"{entry['template']}.png", entry["template"], item, info, texture)
 
+    c = parts["character"]
     d = parts["ballMaxD"]
     ball_colour = (200, 214, 255)
-    refs_small = [
-        (character(5.0), "character\n5.0"),
-        (sphere(0.4 * d / 2, ball_colour), f"ball 40 %\n{0.4 * d:.1f}"),
-        (sphere(d / 2, ball_colour), f"ball 100 %\n{d:.1f}"),
-        (pet(2.7), "pet\n2.7"),
-        (pet(3.9), "pet\n3.9"),
-    ]
+    figure = (character(c), f"character\nC = {c:.1f}")
+    ball_low = (sphere(0.4 * d / 2, ball_colour), f"ball 40 %\n{0.4 * d:.1f}")
+    ball_high = (sphere(d / 2, ball_colour), f"ball 100 %\n{d:.1f}")
+    pets = [(pet(2.7), "pet\n2.7"), (pet(3.9), "pet\n3.9")]
+    refs = [figure, ball_low, ball_high] + pets
     yaw = 20.0
-    small = [
-        (it.placed(yaw=yaw), f"{name}\n{e['triangles']} tris, h {e['meshSize'][1]}")
-        for name, (it, e) in items.items()
-        if e["scaleMin"] is None
-    ]
+
+    def of(part):
+        return [(name, it, e) for name, (it, e) in items.items() if e["part"] == part]
+
+    def at(part, scale, suffix=""):
+        out = []
+        for name, it, e in of(part):
+            h = e["height"] * scale
+            out.append((it.placed(scale=scale, yaw=yaw), f"{name} x{scale:g}{suffix}\nh {h:.2f} = {h / c:.2f} C"))
+        return out
+
+    note = "Front view, orthographic: heights are exact. Dashed lines mark multiples of the character height C = 5. Grey/blue/tan = size references only."
     gallery_sheet(
-        HERE_OUT / "gallery" / "01b_small_zone1_closeup.png",
-        "world1 zone 1: small obstacles close up, next to the character and the 40 % ball",
-        [refs_small[0], refs_small[1]] + small,
+        HERE_OUT / "gallery" / "01_firs.png",
+        "world1 zone 1: firs at scale 1 and 1.3 (smallest 0.8 C, largest at most 2 C)",
+        [figure, ball_high] + at("Taennchen", 1.0) + at("Taennchen", 1.3) + at("LargeFir", 1.0) + at("LargeFir", 1.3),
+        character=c,
+        levels=(0.8, 1.0, 1.5, 2.0),
+        note=note,
+    )
+    rock_transition = TRANSITION_HEIGHT / of("RockBlock")[0][2]["height"]
+    rock_transition = math.ceil(rock_transition * 100) / 100  # issue #142: RockBlock scale >= 1.29
+    gallery_sheet(
+        HERE_OUT / "gallery" / "02_small_rocks.png",
+        "world1 zone 1: SmallRock at scale 1 and 1.3 (smallest stone 0.4 C)",
+        [figure, ball_low, ball_high] + at("SmallRock", 1.0) + at("SmallRock", 1.3),
+        character=c,
+        levels=(0.4, 1.0),
+        width=1800,
+        note=note,
+    )
+    gallery_sheet(
+        HERE_OUT / "gallery" / "02b_rock_blocks.png",
+        "world1 zone 1: RockBlock at scale 1 and 1.3 (largest stone at most 1.5 C)",
+        [figure, ball_high] + at("RockBlock", 1.0) + at("RockBlock", 1.3),
+        character=c,
+        levels=(1.0, 1.5),
+        note=note,
+    )
+    gallery_sheet(
+        HERE_OUT / "gallery" / "03_signposts.png",
+        "world1 zone 1: signposts (0.8 C; post 0 to 0.5 C, signs 0.5 to 0.8 C, one sign size)",
+        [figure] + pets + at("Signpost", 1.0),
+        character=c,
+        levels=(0.5, 0.8, 1.0),
+        width=1800,
+        note=note,
+    )
+    gallery_sheet(
+        HERE_OUT / "gallery" / "04_knock_over.png",
+        "world1 zone 1: knock-over parts next to the ball at 1.6 and 4.0 (pebble 0.2 C, pine cone 0.1 C)",
+        [figure, ball_low, ball_high] + at("Pebble", 1.0) + at("PineCone", 1.0),
+        character=c,
+        levels=(0.1, 0.2, 1.0),
         gap=0.6,
-        pitch=20.0,
-        note="Orthographic, camera pitch 20 deg. Same scale for every object on this sheet.",
+        width=1800,
+        note=note,
     )
-    large = [(name, it, e) for name, (it, e) in items.items() if e["scaleMin"] is not None]
     gallery_sheet(
-        HERE_OUT / "gallery" / "01_small_zone1.png",
-        "world1 zone 1: small knock-over obstacles (KnockOverSize 0.93)",
-        refs_small + small,
-        note="Orthographic, camera pitch 12 deg. Grey/blue/tan shapes are size references only (not assets).",
-    )
-    large_1 = [(it.placed(yaw=yaw), f"{name} x1\n{e['triangles']} tris, h 6.00") for name, it, e in large]
-    gallery_sheet(
-        HERE_OUT / "gallery" / "02_large_scale1.png",
-        "world1 zone 1: large obstacles at scale 1 (height 6.00)",
-        refs_small + large_1,
-        note="Orthographic, camera pitch 12 deg. Grey/blue/tan shapes are size references only (not assets).",
-    )
-    large_13 = [(it.placed(scale=1.3, yaw=yaw), f"{name} x1.3\nh 7.80") for name, it, e in large]
-    transition = 7.41 / parts["largeHeight"]
-    large_tr = [(it.placed(scale=transition, yaw=yaw), f"{name} x{transition:.3f}\nh 7.41 (zone 2)") for name, it, e in large]
-    gallery_sheet(
-        HERE_OUT / "gallery" / "03_large_scale1.3_and_transition.png",
-        "world1: large obstacles at ScaleMax 1.3 and at the zone-2 transition height 7.41",
-        refs_small[:3] + large_13 + large_tr,
-        note="Orthographic, camera pitch 12 deg. Ball 4.0 is the zone-1 maximum; zone 2 D(2) = 4.94.",
+        HERE_OUT / "gallery" / "05_large_transition.png",
+        "world1: LargeFir and RockBlock at the zone-2 transition height 7.41",
+        [figure, ball_high]
+        + at("LargeFir", 1.0, " (7.69 >= 7.41 already at scale 1)")
+        + at("RockBlock", rock_transition, " (zone 2)"),
+        character=c,
+        levels=(1.0, 1.5),
+        width=1800,
+        note="Front view. LargeFir cannot go below scale 1 (7.69), so scale 1 already meets the 7.41 transition. RockBlock needs scale "
+        + f"{rock_transition:g}.",
     )
     overview = [(it.placed(yaw=yaw), name) for name, (it, e) in items.items()]
     gallery_sheet(
-        HERE_OUT / "gallery" / "04_all_templates.png",
-        "world1 zone 1: all 10 templates at scale 1",
-        refs_small[:1] + refs_small[2:3] + overview,
-        width=2400,
-        height=900,
+        HERE_OUT / "gallery" / "06_all_templates_look.png",
+        "world1 zone 1: all 14 templates at scale 1 (look, camera from above)",
+        refs + overview,
+        character=c,
+        width=2600,
         pitch=25.0,
-        note="Orthographic, camera pitch 25 deg (closer to the game camera).",
+        note="Orthographic, camera pitch 25 deg (closer to the game camera). For the look; sizes are on sheets 01-05.",
     )
     print(f"wrote previews and gallery to {HERE_OUT}")
 

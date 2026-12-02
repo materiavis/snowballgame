@@ -262,16 +262,24 @@ class Noise:
 # ---------------------------------------------------------------------------
 
 
-def normalise(mesh: Mesh, height: float) -> Mesh:
-    """Uniform scale to `height`, bottom at y = 0, bounding box centred on x and z."""
+def normalise(mesh: Mesh, height: float):
+    """Uniform scale to `height`, bottom at y = 0, bounding box centred on x and z.
+
+    Returns the mesh and a function that maps other points (boxes, signs) the same way.
+    """
     lo, hi = mesh.vertices.min(axis=0), mesh.vertices.max(axis=0)
     scale = height / (hi[1] - lo[1])
-    vertices = (mesh.vertices - np.array([0.0, lo[1], 0.0])) * scale
-    lo, hi = vertices.min(axis=0), vertices.max(axis=0)
-    centre = (lo + hi) / 2
-    vertices = vertices - np.array([centre[0], 0.0, centre[2]])
+    scaled = (mesh.vertices - np.array([0.0, lo[1], 0.0])) * scale
+    slo, shi = scaled.min(axis=0), scaled.max(axis=0)
+    centre = (slo + shi) / 2
+    shift = np.array([centre[0], 0.0, centre[2]])
+
+    def mapping(points):
+        return (np.asarray(points, dtype=np.float64) - np.array([0.0, lo[1], 0.0])) * scale - shift
+
+    vertices = scaled - shift
     vertices[:, 1] = np.clip(vertices[:, 1], 0.0, height)
-    return Mesh(vertices, mesh.faces, mesh.materials)
+    return Mesh(vertices, mesh.faces, mesh.materials), mapping
 
 
 def bake(mesh: Mesh, gradient=(0.0, 1.0)):
