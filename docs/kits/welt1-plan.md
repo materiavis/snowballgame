@@ -1,6 +1,7 @@
 # Welt-1-Baukasten: Plan
 
-Stand 26.11.2026 · Refs #29 · Status: **F2–F13 entschieden (Abschnitt 10), offen nur F1 (Terrain)**
+Stand 02.12.2026 · Refs #29 · Status: **F2–F15 entschieden (Abschnitt 10), offen nur F1 (Terrain)**.
+Zone 1 hat seit F14 eigene Grössen (Abschnitt 4.1a); F5 und F8 gelten dort nicht mehr.
 
 Plan für den ganzen Welt-1-Baukasten (Alpen, Zonen 1–10), damit `asset-builder` und
 `world-builder` an der ganzen Welt getestet werden statt Teil für Teil. Dieses Dokument
@@ -129,6 +130,27 @@ Höhe `H(z)` bei Skalierung 1, `ScaleMin = 1`, `ScaleMax = 1.3`, 2 Seeds.
 
 Summe: 30 kleine und 20 grosse Teile, 100 Meshes (je 2 Seeds), 100 Uploads. Vorher waren es
 12 Teile mit 28 Meshes, die über mehrere Zonen geteilt wurden.
+
+### 4.1a Zone 1 nach dem Look Review (F14, F15, 02.12.2026)
+
+Die Zeile «1 Schneegrenze» oben ist durch diese Tabelle ersetzt. Grössen relativ zur Spielfigur
+`C = 5` Studs (Galerie-Referenz in #142). Feste Teile mit Spanne: kleinstes Teil bei
+Skalierung 1, grösstes bei `ScaleMax = 1.3` (F13) an der Obergrenze. Die Abbildung auf Vorlagen,
+Skalierung, Budgets und Namen hat der Development Manager festgelegt (Zeile D1 in Abschnitt 10).
+
+| Teil | Rolle | Höhe bei Skalierung 1 | Skalierung | Ergibt (Owner-Vorgabe) | Dreiecke | Vorlage |
+|---|---|---|---|---|---|---|
+| Taennchen | fest | 4.00 | 1–1.3 | 4.00–5.20 (kleinste Tanne 0.8 C) | 400 | `Taennchen_<v>` |
+| LargeFir | fest | 7.69 | 1–1.3 | 7.69–10.00 (grösste Tanne max. 2 C) | 1'200 | `LargeFir_<v>` |
+| SmallRock | fest | 2.00 | 1–1.3 | 2.00–2.60 (kleinster Stein 0.4 C) | 400 | `SmallRock_<v>` |
+| RockBlock | fest | 5.76 | 1–1.3 | 5.76–7.49 (grösster Stein max. 1.5 C) | 1'200 | `RockBlock_<v>` |
+| Signpost | fest | 4.00 | keine | Pfosten 0–2.50, Schildteil 2.50–4.00, eine Schildgrösse (0.8 C) | 400 | `Signpost_<v>` |
+| Pebble | umrollbar | 0.93 | keine | `KnockOverSize = 0.93` (≤ 0.2 C), Ball ab 2.8 | 200 | `Pebble_Z01_<v>` |
+| PineCone | umrollbar | 0.50 | keine | `KnockOverSize = 0.50` (≤ 0.1 C), Ball ab 1.5, also von Anfang an | 200 | `PineCone_Z01_<v>` |
+
+Alle mit `Obstacle`; feste Teile 1–3 Boxen, umrollbare eine Box so hoch wie `KnockOverSize`.
+2 Seeds pro Teil (F13). Übergang in Zone 2 (mindestens 7.41): LargeFir ab Skalierung 1, RockBlock
+mit 1.29. Das Eis aus dem Look Review ist nicht in #142 (F15).
 
 ### 4.2 Boden und Deko
 
@@ -277,6 +299,9 @@ Zonen-Check ein.
 | F8 | Grosse Hindernisse sind `1.5 × D(z)` hoch (6 Studs in Zone 1, 18.69 in Zone 10). | Marco (26.11.) | Abschnitt 3 |
 | F12 | Ein `chore` trägt vor Runde 2 von Batch 1 die ADR-0009-Tags in `TagKinds`/`PositiveAttributes` ein, ohne Limits. | Marco (26.11.) | #149 |
 | F13 | Teileliste pro Zone (4.1) freigegeben, dazu: grosse Teile `ScaleMax = 1.3`, Übergang grosser Teile höchstens 2× in die nächste Zone, Stationen in allen Zonen gleich, 2 Seeds pro Hindernis. | Marco (26.11.) | Asset tasks #142–#146, #150–#155 |
+| F14 | **Look review: FAIL** (Gate 1, Runde 1 von 3) für #142 / PR #160. Grössen relativ zur Figur: Tannen 0.8–2 C, Wegweiser 0.8 C (Pfosten 0–0.5 C, Schilder 0.5–0.8 C, eine Schildgrösse), Steine 0.4–1.5 C. Tännchen, kleiner Fels und Wegweiser werden **feste** Hindernisse. Neu umrollbar: kleine Steine (≤ 0.2 C), Tannenzapfen (≤ 0.1 C), Eis aus dem Boden, das zerbricht, wenn eine Figur hindurchläuft. `KnockOverSize` = echte Grösse des Teils (Steine 0.93, Zapfen 0.5). **Ändert F5 und F8 für Zone 1.** Frage: Wie gross sind die Zone-1-Teile und welche sind umrollbar? Grund: Look Review der Galerie. Verworfen: F5/F8-Grössen (kniehoch, 1.5 × D); einheitlich `KnockOverSize = 0.93` für alle umrollbaren Teile. | Marco (02.12.) | Abschnitt 4.1a, #142 |
+| F15 | Das Eis kommt aus #142 heraus in ein eigenes Issue, bis sein Verhalten gegenüber dem Ball festgelegt ist. Höhe 0.93 (wie die Steine). Verworfen: Eis wie kleine Steine in #142; Ball und Figur zerbrechen es beide. | Marco (02.12.) | #162 |
+| D1 | Abbildung von F14 auf Vorlagen: Figur `C = 5` Studs; feste Teile mit Spanne bekommen `ScaleMin = 1`/`ScaleMax = 1.3` (F13), kleinstes Teil bei Skalierung 1, grösstes bei 1.3 an der Obergrenze; Wegweiser ohne Skalierung (Masse fest vorgegeben); feste Teile ohne `KnockOverSize` heissen `<Teil>_<v>`, umrollbare `<Teil>_Z01_<v>`; Budgets 400/1'200 wie bisher, Kiesel und Zapfen 200 (winzig, schont das Zonenbudget aus Abschnitt 5). Grund: hält die Owner-Spannen ein und braucht keine neue Regel im Kit-Format. Verworfen: Tännchen und kleiner Fels ohne Skalierung (weniger Abwechslung); 1'200 für alle festen Teile (Zone 1 läge über 40'000). | Development Manager (02.12.) | Abschnitt 4.1a, #142 |
 
 Noch offen:
 - F1 (Terrain) bleibt beim Test auf Jans Handy, Batch 6 ist BLOCKED.
