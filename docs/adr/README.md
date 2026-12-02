@@ -48,4 +48,4 @@ An accepted ADR is not rewritten. If a decision changes, write a new ADR and set
 | 0015 | [Lobby portals, player counts, first-join arrow, group chest, news board and VIP corner](0015-lobby-portals.md) | Accepted with merge of PR #126 |
 | 0016 | [Finds](0016-finds.md) | Accepted with merge of PR #127 |
 | 0017 | [Onboarding hints of the first five minutes](0017-onboarding.md) | Accepted with merge of PR #128 |
-| 0018 | [Agent binary upload to Files AI-Output over WebDAV](0018-agent-binary-upload.md) | Accepted with merge of PR #NN |
+| 0018 | [Agent binary upload to Files AI-Output over WebDAV](0018-agent-binary-upload.md) | Accepted with merge of PR #164 |

@@ -1,6 +1,6 @@
 # 0018: Agent binary upload to Files AI-Output over WebDAV
 
-**Status:** Accepted with merge of PR #NN.
+**Status:** Accepted with merge of PR #164.
 
 ## Context
 
