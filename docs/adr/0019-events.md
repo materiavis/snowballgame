@@ -1,6 +1,6 @@
 # 0019: Server events Fresh Snow and Golden Snow
 
-**Status:** Accepted with merge of PR #NN.
+**Status:** Accepted with merge of PR #165.
 
 Implements `7.11-events` (#46) from the `EventService` row of [ADR 0003](0003-snow-rush-intake.md). Uses the ball growth seam (ADR 0002, `GrowthModifiers`), selling and its bonus flags (ADR 0012), the HUD and pop-ups (ADR 0008) and the Net layer only through `PopupService` (ADR 0005).
 
@@ -88,4 +88,4 @@ One server clock and a pure schedule keep every player on a server in the same e
 - No save data: events are per server and not stored (6.5 unaffected). A rejoin or a new server starts a fresh cadence.
 - `BallService/init.luau` grows by three lines (about 490; splitting it is still a separate chore, ADR 0012).
 
-Source: #46, PR #NN.
+Source: #46, PR #165.
