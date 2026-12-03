@@ -49,3 +49,4 @@ An accepted ADR is not rewritten. If a decision changes, write a new ADR and set
 | 0016 | [Finds](0016-finds.md) | Accepted with merge of PR #127 |
 | 0017 | [Onboarding hints of the first five minutes](0017-onboarding.md) | Accepted with merge of PR #128 |
 | 0018 | [Agent binary upload to Files AI-Output over WebDAV](0018-agent-binary-upload.md) | Accepted with merge of PR #164 |
+| 0019 | [Server events Fresh Snow and Golden Snow](0019-events.md) | Accepted with merge of PR #NN |

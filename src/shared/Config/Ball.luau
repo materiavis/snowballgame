@@ -288,6 +288,8 @@ local Ball = {
 		CountedStuds = "CountedStuds",
 		GrowthSeconds = "GrowthSeconds",
 		MeasuredTimeToMax = "MeasuredTimeToMax",
+		-- Event growth factor (Fresh Snow, #46) of the last counted growth sample.
+		GrowthEventMultiplier = "GrowthEventMultiplier",
 		LastRecovery = "LastRecovery", -- reason of the last recovery
 		RecoverySpot = "RecoverySpot", -- Front, Around, LastSafe or Unsafe
 		StuckFor = "StuckFor", -- seconds the stuck timer has run

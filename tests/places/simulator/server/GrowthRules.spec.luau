@@ -108,6 +108,24 @@ return T.suite("Simulator GrowthRules (7.4)", function(test)
 		T.near(seam.collisionLoss(nil), 0.02, 1e-9)
 	end)
 
+	test("7.11 (#46): the event factor is 1 without a source, Fresh Snow doubles the growth", function()
+		local seam = GrowthModifiers.new(E.Upgrades.effect)
+		T.equal(seam.eventMultiplier(), 1)
+		local factor: any = 2
+		seam.setEventSource(function(): number
+			return factor
+		end)
+		T.equal(seam.eventMultiplier(), 2)
+		local perStud = rules.fractionPerStud(seam.timeToMax(nil))
+		local normal = rules.grow(0, 10, perStud, 1)
+		T.near(rules.grow(0, 10, perStud, 1 * seam.eventMultiplier()), 2 * normal, 1e-12)
+		-- A broken source never stops or reverses growth.
+		for _, bad in { 0 / 0, -1, math.huge, "2" } do
+			factor = bad
+			T.equal(seam.eventMultiplier(), 1, tostring(bad))
+		end
+	end)
+
 	test("AC1: a steady ball at walk speed reaches the maximum in 40 s", function()
 		local dt = BallConfig.SampleInterval
 		local fraction, credit, seconds = 0, 0, 0
