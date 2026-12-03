@@ -26,6 +26,7 @@ local MapConfig = require(Config:WaitForChild("Map")) :: any
 local BallConfig = require(Config:WaitForChild("Ball")) :: any
 local ZonesConfig = require(Config:WaitForChild("Zones")) :: any
 local EconomyConfig = require(Config:WaitForChild("Economy")) :: any
+local EventsConfig = require(Config:WaitForChild("Events")) :: any
 local Formulas = require(Shared:WaitForChild("Formulas")) :: any
 local PlaceInfo = require(Shared:WaitForChild("PlaceInfo"))
 
@@ -36,6 +37,7 @@ local SellCore = require(script:WaitForChild("SellCore"))
 local SellSwitches = require(script:WaitForChild("SellSwitches"))
 
 local BallService = require(script.Parent:WaitForChild("BallService"))
+local EventService = require(script.Parent:WaitForChild("EventService"))
 local UpgradeService = require(script.Parent:WaitForChild("UpgradeService"))
 local Services = script.Parent.Parent:WaitForChild("Services")
 local CurrencyService = require(Services:WaitForChild("CurrencyService"))
@@ -69,11 +71,14 @@ local function playerOf(userId: number): Player?
 end
 
 -- The sale bonuses that are active for a player (concept 8.3): Double coins (game pass), Coins
--- boost, Golden snow (event), VIP and Premium. None of their sources exists yet (game passes
--- and VIP 9.x, boosts, events 7.11), so every flag is off. Those features fill this function;
--- it is the only place the sale reads bonuses from.
+-- boost, Golden snow (event), VIP and Premium. Golden snow comes from EventService (7.11, #46),
+-- read at the moment of the sale; the other sources do not exist yet (game passes and VIP 9.x,
+-- boosts), so their flags are off. Those features fill this function; it is the only place
+-- the sale reads bonuses from.
 local function activeBonusFlags(_player: Player): Flags
-	return SaleOverride.noFlags(flagNames)
+	local flags = SaleOverride.noFlags(flagNames)
+	flags[EventsConfig.GoldenSnowSellBonus] = EventService.IsActive("GoldenSnow")
+	return flags
 end
 
 local core = SellCore.new({

@@ -42,6 +42,7 @@ local RunAtObstacle = require(script:WaitForChild("RunAtObstacle"))
 local SafeSpot = require(script:WaitForChild("SafeSpot"))
 local StudioSwitches = require(script:WaitForChild("StudioSwitches"))
 local TestGeometry = require(script:WaitForChild("TestGeometry"))
+local EventService = require(script.Parent:WaitForChild("EventService"))
 local SurfaceService = require(script.Parent:WaitForChild("SurfaceService"))
 local UpgradeService = require(script.Parent:WaitForChild("UpgradeService"))
 
@@ -58,6 +59,8 @@ local rules = GrowthRules.new(BallConfig, Formulas.Zones.maxSize)
 local modifiers = GrowthModifiers.new(Formulas.Upgrades.effect)
 -- Growth and Stability levels are read live, so a purchase changes the next growth step.
 modifiers.setLevelSource(UpgradeService.GetLevel)
+-- Fresh Snow (#46) is read live too, so growth doubles exactly while the event runs.
+modifiers.setEventSource(EventService.GrowthMultiplier)
 local obstacleRules = ObstacleRules.new(BallConfig)
 local recoveryRules = RecoveryRules.new(BallConfig)
 local obstacles = Obstacles.new(BallConfig, obstacleRules, studioTools)

@@ -92,6 +92,32 @@ local Ui = {
 		"GroupChestNoGroup",
 		"GroupChestTryLater",
 		"GroupChestNotReady",
+		-- Server events (#46, ADR 0019).
+		"FreshSnowSoon",
+		"FreshSnowStarted",
+		"FreshSnowGift",
+		"GoldenSnowStarted",
+	},
+	-- Which pop-up an event shows for everyone (#46, ADR 0019): kind -> moment -> PopupTexts key.
+	-- A moment not listed shows nothing. Replaced by AnnouncementService (#50).
+	EventPopups = {
+		FreshSnow = table.freeze({
+			Announce = "FreshSnowSoon", -- {1}: seconds until the start
+			Started = "FreshSnowStarted", -- {1}: growth multiplier
+			Extra = "FreshSnowGift", -- purchased extra Fresh Snow; the HUD names the buyer
+		}),
+		GoldenSnow = table.freeze({
+			Started = "GoldenSnowStarted", -- {1}: sale multiplier
+		}),
+	},
+
+	-- Event countdown top right (#46, ADR 0019, concept 7.11): rows under the top row (the load
+	-- hint's row), against the right margin. "Next" always shows; one row per running event.
+	EventHud = {
+		Width = 170,
+		RowGap = 6,
+		-- The countdown text refreshes this often (seconds).
+		RefreshInterval = 0.2,
 	},
 
 	-- ProximityPrompt presets for Prompts.create (#90). Roblox's default prompt style shows the
@@ -401,6 +427,20 @@ local Ui = {
 		NewsNextUpdateSoon = "Next update: coming soon",
 		-- VIP corner sign (#37).
 		VipCornerSign = "VIP",
+		-- Server events (#46, ADR 0019, concept 7.11). Event names from the concept's English
+		-- names: Neuschnee = Fresh Snow, Goldener Schnee = Golden Snow. {name} and {time} are
+		-- filled by the client into unlocalised value labels; {1} in pop-ups by PopupController.
+		EventFreshSnow = "Fresh Snow",
+		EventGoldenSnow = "Golden Snow",
+		EventNextCaption = "Next: {name}",
+		EventActiveFreshSnow = "Fresh Snow ×{value} growth",
+		EventActiveGoldenSnow = "Golden Snow ×{value} coins",
+		EventActiveGift = "Fresh Snow from {name}",
+		EventTimeLeft = "{time} left",
+		FreshSnowSoon = "Fresh Snow in {1} s!",
+		FreshSnowStarted = "Fresh Snow! Growth ×{1}",
+		FreshSnowGift = "Fresh Snow for everyone!",
+		GoldenSnowStarted = "Golden Snow! Coins ×{1}",
 	},
 
 	-- DataLoadStatus (ADR 0006) -> key in Text for the load hint. A status not listed shows no
@@ -416,6 +456,8 @@ for _, key in
 		"LeftButtons",
 		"Popup",
 		"PopupTexts",
+		"EventPopups",
+		"EventHud",
 		"Prompts",
 		"StudioTest",
 		"Window",
