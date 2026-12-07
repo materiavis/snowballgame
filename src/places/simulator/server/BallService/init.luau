@@ -36,6 +36,7 @@ local HitRules = require(script:WaitForChild("HitRules"))
 local ObstacleRules = require(script:WaitForChild("ObstacleRules"))
 local Obstacles = require(script:WaitForChild("Obstacles"))
 local PlaceBehind = require(script:WaitForChild("PlaceBehind"))
+local PlaceOnObstacle = require(script:WaitForChild("PlaceOnObstacle"))
 local Recovery = require(script:WaitForChild("Recovery"))
 local RecoveryRules = require(script:WaitForChild("RecoveryRules"))
 local RunAtObstacle = require(script:WaitForChild("RunAtObstacle"))
@@ -271,6 +272,15 @@ local function setUpStudio()
 		moveTo = recovery.moveTo,
 		clearDistance = PlaceBehind.clearDistance,
 	})
+	local placeOnObstacle = PlaceOnObstacle.new({
+		config = BallConfig,
+		obstacleRules = obstacleRules,
+		recoveryRules = recoveryRules,
+		holdDistance = core.holdDistance,
+		groundParams = groundParams,
+		knockedOut = obstacles.knockedOut,
+		moveTo = recovery.moveTo,
+	})
 	StudioSwitches.bind(ServerScriptService, {
 		targets = function(targetUserId: number): { any }
 			local result = {}
@@ -312,6 +322,7 @@ local function setUpStudio()
 		end,
 		placeBehindObstacle = placeBehind,
 		runAtObstacle = runAtObstacle,
+		placeOnObstacle = placeOnObstacle,
 		setHitTrace = function(enabled: boolean)
 			hitTrace = enabled
 		end,

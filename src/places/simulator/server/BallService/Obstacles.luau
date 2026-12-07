@@ -21,6 +21,15 @@ export type Obstacles = {
 	knockOver: (obstacle: BasePart) -> boolean,
 	-- What a knock-over of this box takes out (KnockOverUnits.unitOf).
 	unitOf: (obstacle: BasePart) -> Instance,
+	-- Units out of the world now, with the boxes that must be clear for their return. For the
+	-- Studio switch BallPlaceOnObstacle (#166), which needs them while GetTagged cannot see them.
+	knockedOut: () -> { KnockedOut },
+}
+
+export type KnockedOut = {
+	unit: Instance,
+	name: string,
+	boxes: { BasePart },
 }
 
 local ObstaclesModule = {}
@@ -30,6 +39,7 @@ function ObstaclesModule.new(config: any, rules: ObstacleRules.ObstacleRules, ve
 	overlapParams.FilterType = Enum.RaycastFilterType.Include
 	local tracked: { Instance } = {}
 	local knockedOver = KnockOverUnits.newTracker()
+	local knockedBox: { [Instance]: BasePart } = {} -- unit -> the box that was hit, while out
 	local balls: Instance
 
 	local tree: KnockOverUnits.Tree = {
@@ -114,6 +124,7 @@ function ObstaclesModule.new(config: any, rules: ObstacleRules.ObstacleRules, ve
 	local function bringBack(unit: Instance, box: BasePart, parent: Instance, waiting: boolean?)
 		if parent.Parent == nil then
 			knockedOver.release(unit)
+			knockedBox[unit] = nil
 			return
 		end
 		if isBallAt(KnockOverUnits.boxesToClear(tree, unit, box)) then
@@ -125,6 +136,7 @@ function ObstaclesModule.new(config: any, rules: ObstacleRules.ObstacleRules, ve
 			return
 		end
 		knockedOver.release(unit)
+		knockedBox[unit] = nil
 		unit.Parent = parent
 		if verbose then
 			print(`[BallService] obstacle {unit.Name} is back`)
@@ -139,6 +151,7 @@ function ObstaclesModule.new(config: any, rules: ObstacleRules.ObstacleRules, ve
 		if parent == nil or not knockedOver.take(unit) then
 			return false
 		end
+		knockedBox[unit] = obstacle
 		unit.Parent = nil
 		task.delay(config.KnockOverRespawn, bringBack, unit, obstacle, parent)
 		if verbose then
@@ -146,6 +159,18 @@ function ObstaclesModule.new(config: any, rules: ObstacleRules.ObstacleRules, ve
 			print(`[BallService] obstacle {unit.Name} knocked over{box}, back in {config.KnockOverRespawn} s`)
 		end
 		return true
+	end
+
+	local function knockedOut(): { KnockedOut }
+		local list: { KnockedOut } = {}
+		for unit, box in knockedBox do
+			local boxes = {}
+			for _, part in KnockOverUnits.boxesToClear(tree, unit, box) do
+				table.insert(boxes, part :: BasePart)
+			end
+			table.insert(list, { unit = unit, name = unit.Name, boxes = boxes })
+		end
+		return list
 	end
 
 	local function start(ballsFolder: Instance)
@@ -161,6 +186,7 @@ function ObstaclesModule.new(config: any, rules: ObstacleRules.ObstacleRules, ve
 		gapTo = gapTo,
 		knockOver = knockOver,
 		unitOf = unitOf,
+		knockedOut = knockedOut,
 	})
 end
 

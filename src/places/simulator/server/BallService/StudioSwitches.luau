@@ -18,6 +18,9 @@
 --                       this name and walks it in (RunAtObstacle, #97); "<name>,<offset>,<angle>"
 --                       aims off-centre and walks at an angle; not a recovery
 --   BallHitTrace        bool: one log line per sample while a rebound is watched (#97)
+--   BallPlaceOnObstacle string, idle "": puts the ball resting on the spot of the knocked-over
+--                       obstacle with this name, character behind it (PlaceOnObstacle, #166);
+--                       not a recovery
 -- A value switch runs once and resets itself to idle. Invalid values only warn.
 
 export type Hooks = {
@@ -37,6 +40,8 @@ export type Hooks = {
 	placeBehindObstacle: (state: any) -> (),
 	-- Prints its own line or warns (RunAtObstacle).
 	runAtObstacle: (state: any, value: string) -> (),
+	-- Prints its own line or warns (PlaceOnObstacle).
+	placeOnObstacle: (state: any, value: string) -> (),
 	setHitTrace: (enabled: boolean) -> (),
 	-- Builds (true) or removes (false) the recovery test geometry; returns a log line.
 	setTestGeometry: (enabled: boolean) -> string,
@@ -55,6 +60,8 @@ local TEST_GEOMETRY_SWITCH = "BallRecoveryTestGeometry"
 local PLACE_BEHIND_SWITCH = "BallPlaceBehindObstacle"
 local RUN_AT_SWITCH = "BallRunAtObstacle"
 local HIT_TRACE_SWITCH = "BallHitTrace"
+local PLACE_ON_SWITCH = "BallPlaceOnObstacle"
+local PLACE_ON_IDLE = ""
 local RUN_AT_IDLE = ""
 local ZONE_IDLE = 0
 local FRACTION_IDLE = -1
@@ -162,6 +169,16 @@ function StudioSwitches.bind(host: Instance, hooks: Hooks)
 		end
 		for _, state in targets() do
 			hooks.runAtObstacle(state, obstacleName)
+		end
+	end)
+
+	bindValue(PLACE_ON_SWITCH, PLACE_ON_IDLE, function(obstacleName)
+		if type(obstacleName) ~= "string" then
+			warn(`[BallService] {PLACE_ON_SWITCH}: needs "<name>" of a knocked-over obstacle, got {obstacleName}`)
+			return
+		end
+		for _, state in targets() do
+			hooks.placeOnObstacle(state, obstacleName)
 		end
 	end)
 
