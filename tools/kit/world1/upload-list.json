@@ -1,0 +1,58 @@
+{
+  "Taennchen_1": {
+    "meshId": 137806190355203,
+    "textureId": 100698422265621
+  },
+  "Taennchen_2": {
+    "meshId": 104839833466875,
+    "textureId": 100698422265621
+  },
+  "LargeFir_1": {
+    "meshId": 88007728784398,
+    "textureId": 100698422265621
+  },
+  "LargeFir_2": {
+    "meshId": 132973382301970,
+    "textureId": 100698422265621
+  },
+  "SmallRock_1": {
+    "meshId": 115474156034981,
+    "textureId": 100698422265621
+  },
+  "SmallRock_2": {
+    "meshId": 88855936778771,
+    "textureId": 100698422265621
+  },
+  "RockBlock_1": {
+    "meshId": 90938670096701,
+    "textureId": 100698422265621
+  },
+  "RockBlock_2": {
+    "meshId": 109300208975772,
+    "textureId": 100698422265621
+  },
+  "Signpost_1": {
+    "meshId": 90122885166929,
+    "textureId": 100698422265621
+  },
+  "Signpost_2": {
+    "meshId": 109699505912543,
+    "textureId": 100698422265621
+  },
+  "Pebble_Z01_1": {
+    "meshId": 114635376106608,
+    "textureId": 100698422265621
+  },
+  "Pebble_Z01_2": {
+    "meshId": 108918463274926,
+    "textureId": 100698422265621
+  },
+  "PineCone_Z01_1": {
+    "meshId": 131155361409776,
+    "textureId": 100698422265621
+  },
+  "PineCone_Z01_2": {
+    "meshId": 97804917453093,
+    "textureId": 100698422265621
+  }
+}
