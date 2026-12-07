@@ -11,10 +11,12 @@ export type ObstacleConfig = {
 	CollisionContactMargin: number,
 }
 
--- `obstacle` is opaque here (a BasePart in the game, a string in tests).
+-- `obstacle` is opaque here (a BasePart in the game, a string in tests). `unit` is what a
+-- knock-over of it takes out of the world (its kit template, #166); nil means the box itself.
 export type Contact = {
 	obstacle: any,
 	knockOverSize: any,
+	unit: any?,
 }
 
 export type Outcome = {
@@ -40,6 +42,10 @@ export type ObstacleRules = {
 }
 
 local ObstacleRulesModule = {}
+
+local function unitOf(contact: Contact): any
+	return if contact.unit ~= nil then contact.unit else contact.obstacle
+end
 
 function ObstacleRulesModule.new(config: ObstacleConfig): ObstacleRules
 	-- Distance from a point in the box's own space to the box; 0 inside it.
@@ -68,11 +74,26 @@ function ObstacleRulesModule.new(config: ObstacleConfig): ObstacleRules
 		local touches: { any } = {}
 		local repeats: { any } = {}
 		local hit = false
+		-- A knock-over takes the whole unit out (#166): any other box of that unit touched in
+		-- the same sample is gone with it, so it is neither a second knock-over nor a touch.
+		local knockedUnits: { [any]: boolean } = {}
+		if previous ~= nil then
+			for _, contact in current do
+				if not previous[contact.obstacle] and canKnockOver(contact.knockOverSize) then
+					knockedUnits[unitOf(contact)] = false
+				end
+			end
+		end
 		for _, contact in current do
 			contacts[contact.obstacle] = true
 			if previous ~= nil and not previous[contact.obstacle] then
-				if canKnockOver(contact.knockOverSize) then
-					table.insert(knockOvers, contact.obstacle)
+				local unit = unitOf(contact)
+				local knocked = knockedUnits[unit]
+				if knocked ~= nil then
+					if not knocked and canKnockOver(contact.knockOverSize) then
+						knockedUnits[unit] = true
+						table.insert(knockOvers, contact.obstacle)
+					end
 				else
 					table.insert(touches, contact.obstacle)
 					if isSameHit ~= nil and isSameHit(contact.obstacle) then

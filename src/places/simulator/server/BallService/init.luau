@@ -267,6 +267,7 @@ local function setUpStudio()
 		obstacles = function(): { Instance }
 			return CollectionService:GetTagged(BallConfig.ObstacleTag)
 		end,
+		unitOf = obstacles.unitOf,
 		moveTo = recovery.moveTo,
 		clearDistance = PlaceBehind.clearDistance,
 	})
