@@ -51,6 +51,8 @@ export type BallState = {
 	growthSeconds: number,
 	growthStartedAt: number?,
 	measuredTimeToMax: number?,
+	-- Event growth factor (Fresh Snow, #46) of the last counted growth sample.
+	eventGrowthMultiplier: number,
 	lastPublish: number,
 	sentPart: { [string]: any },
 	sentPlayer: { [string]: any },
@@ -141,6 +143,7 @@ function BallStepModule.newState(
 		growthSeconds = 0,
 		growthStartedAt = nil,
 		measuredTimeToMax = nil,
+		eventGrowthMultiplier = 1,
 		lastPublish = 0,
 		sentPart = {},
 		sentPlayer = {},
@@ -234,7 +237,10 @@ function BallStepModule.new(deps: Deps): BallStep
 			return
 		end
 		local perStud = rules.fractionPerStud(deps.modifiers.timeToMax(state.player))
-		state.fraction = rules.grow(state.fraction, counted, perStud, multiplier)
+		-- Server events (Fresh Snow, #46): the same growth, faster for every ball on the server.
+		local eventMultiplier = deps.modifiers.eventMultiplier()
+		state.eventGrowthMultiplier = eventMultiplier
+		state.fraction = rules.grow(state.fraction, counted, perStud, multiplier * eventMultiplier)
 		state.countedStuds += counted
 		state.growthSeconds += elapsed
 		if state.growthStartedAt == nil then
