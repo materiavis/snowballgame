@@ -1,11 +1,12 @@
-"""Generator of the world1 kit, zone 1 (issue #142, rewritten after the Look review FAIL, F14).
+"""Generator of the world1 kit: zone 1 (issue #142, F14) and the stations (issue #144).
 
     python tools/kit/world1/generate.py --out <folder outside the repo>
 
-Writes <out>/glb/<Template>.glb and <out>/world1_palette.png, and tools/kit/world1/parts.json.
-Every template comes from the fixed seed in PARTS: running it twice gives identical files.
-Sizes, budgets, roles, tags and scale ranges are the ones of issue #142; only the shape details
-(Spielraum) are chosen here.
+Writes <out>/glb/<Template>.glb, <out>/world1_palette.png (zone 1 parts),
+<out>/world1_stations_palette.png (stations) and tools/kit/world1/parts.json.
+Every template comes from the fixed seed in PARTS or stations.STATIONS: running it twice gives
+identical files. Sizes, budgets, roles, tags and scale ranges are the ones of the issues; only the
+shape details (Spielraum) are chosen here.
 """
 
 from __future__ import annotations
@@ -19,6 +20,8 @@ from pathlib import Path
 import numpy as np
 
 import meshkit as mk
+import stationkit as sk
+import stations as st
 from meshkit import FIR, RED, ROCK, SNOW, TRUNK, WOOD
 
 HERE = Path(__file__).resolve().parent
@@ -504,7 +507,106 @@ def build_all(out: Path):
                 entry["sign"] = {"length": SIGN_LENGTH, "height": SIGN_HEIGHT, "depth": SIGN_DEPTH}
                 entry["signs"] = signs
             templates.append(entry)
-    return png, templates
+    station_png = sk.palette_png_bytes()
+    (out / STATION_TEXTURE).write_bytes(station_png)
+    templates += build_stations(out, station_png)
+    return png, station_png, templates
+
+
+STATION_TEXTURE = "world1_stations_palette.png"
+
+
+def station_box(name, lo, hi, tags, options, primary, mapping):
+    lo, hi = mapping([lo])[0], mapping([hi])[0]
+    centre, size = (lo + hi) / 2, hi - lo
+    entry = {
+        "name": name,
+        "primaryPart": primary,
+        "size": [r4(size[0]), r4(size[1]), r4(size[2])],
+        "position": [r4(centre[0]), r4(centre[1]), r4(centre[2])],
+        "tags": list(tags),
+        "attributes": {},
+    }
+    entry.update(options)
+    return entry
+
+
+def build_stations(out: Path, png: bytes):
+    """Templates of issue #144: one variant each, no scale range, tags on the Model or on
+    invisible parts and attachments, never on the mesh."""
+    templates = []
+    for part, role, size, budget, model_tags, builder, seed, transparency in st.STATIONS:
+        name = f"{part}_1"
+        entry = {
+            "template": name,
+            "part": part,
+            "role": role,
+            "kind": "station" if builder else "marker",
+            "issue": 144,
+            "zone": None,
+            "variant": 1,
+            "seed": seed,
+            "mesh": None,
+            "texture": None,
+            "glbSha256": None,
+            "triangles": 0,
+            "budget": budget,
+            "size": list(size),
+            "height": size[1],
+            "meshSize": None,
+            "meshCentre": None,
+            "meshTransparency": transparency,
+            "scaleMin": None,
+            "scaleMax": None,
+            "modelTags": list(model_tags),
+            "streamingMode": "Atomic" if model_tags else None,
+        }
+        if builder is None:
+            meta = st.marker_meta()
+
+            def mapping(points):
+                return np.asarray(points, dtype=np.float64)
+
+        else:
+            rng = np.random.default_rng(seed)
+            raw, meta = builder(rng)
+            mesh, mapping = sk.fit(raw, size)
+            low = 0.08 * rng.random()
+            gradient = (low, 1.0 - 0.08 * rng.random())
+            positions, normals, uvs, indices = mk.bake(mesh, gradient, uv=sk.band_uv)
+            data = mk.write_glb(out / "glb" / f"{name}.glb", name, positions, normals, uvs, indices, png, "world1_stations_palette")
+            lo, hi = positions.min(axis=0), positions.max(axis=0)
+            entry.update(
+                {
+                    "mesh": f"glb/{name}.glb",
+                    "texture": STATION_TEXTURE,
+                    "glbSha256": hashlib.sha256(data).hexdigest(),
+                    "triangles": int(len(indices)),
+                    "meshSize": [r4(hi[0] - lo[0]), r4(hi[1] - lo[1]), r4(hi[2] - lo[2])],
+                    "meshCentre": [r4((hi[0] + lo[0]) / 2), r4((hi[1] + lo[1]) / 2), r4((hi[2] + lo[2]) / 2)],
+                }
+            )
+            if part == "Scale":
+                entry["bodyHeight"] = st.SCALE_BODY_HEIGHT
+        boxes = [station_box(n, lo, hi, tags, options, i == 0, mapping) for i, (n, lo, hi, tags, options) in enumerate(meta["boxes"])]
+        by_name = {b["name"]: b for b in boxes}
+        attachments = []
+        for a_name, box_name, point, tags in meta["attachments"]:
+            world = mapping([point])[0]
+            local = world - np.array(by_name[box_name]["position"])
+            attachments.append(
+                {
+                    "name": a_name,
+                    "box": box_name,
+                    "position": [r4(local[0]), r4(local[1]), r4(local[2])],
+                    "worldPosition": [r4(world[0]), r4(world[1]), r4(world[2])],
+                    "tags": list(tags),
+                }
+            )
+        entry["boxes"] = boxes
+        entry["attachments"] = attachments
+        templates.append(entry)
+    return templates
 
 
 def main():
@@ -516,10 +618,10 @@ def main():
     repo = HERE.parent.parent.parent
     if repo in out.parents or out == repo:
         raise SystemExit("--out must be outside the repository: binary files go to Materiavis Files")
-    png, templates = build_all(out)
+    png, station_png, templates = build_all(out)
     parts = {
         "kit": KIT,
-        "issue": 142,
+        "issues": [142, 144],
         "units": "1 unit = 1 stud, Y up, front +Z, origin at the bottom centre",
         "zone": ZONE,
         "character": CHARACTER,
@@ -530,6 +632,12 @@ def main():
             "sha256": hashlib.sha256(png).hexdigest(),
             "bands": mk.MATERIAL_NAMES,
         },
+        "stationTexture": {
+            "file": STATION_TEXTURE,
+            "size": [sk.TEX_W, sk.TEX_H],
+            "sha256": hashlib.sha256(station_png).hexdigest(),
+            "bands": sk.MATERIAL_NAMES,
+        },
         "templates": templates,
     }
     text = json.dumps(parts, indent=2, ensure_ascii=True) + "\n"
@@ -537,7 +645,7 @@ def main():
         handle.write(text)
     for entry in templates:
         print(
-            f"{entry['template']:<16} seed {entry['seed']}  {entry['triangles']:>4} / {entry['budget']} tris"
+            f"{entry['template']:<18} seed {entry['seed']}  {entry['triangles']:>4} / {entry['budget']} tris"
             f"  size {entry['meshSize']}  boxes {len(entry['boxes'])}"
             + (f"  signs {entry['signs']}" if "signs" in entry else "")
         )
