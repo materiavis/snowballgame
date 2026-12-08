@@ -199,8 +199,10 @@ function BallStepModule.new(deps: Deps): BallStep
 		)
 		state.contacts = outcome.contacts
 		for _, obstacle in outcome.knockOvers do
-			deps.obstacles.knockOver(obstacle)
-			state.knockOvers += 1
+			-- False when its template is already out (another ball this frame, #166): count once.
+			if deps.obstacles.knockOver(obstacle) then
+				state.knockOvers += 1
+			end
 		end
 		local counted = outcome.hit and applyCollision(state, now)
 		deps.afterHit.noteOutcome(state, outcome, counted, position, livingRoot(state), now)
