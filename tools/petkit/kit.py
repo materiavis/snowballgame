@@ -106,7 +106,7 @@ def shade(h):
     hh, ss, vv = colorsys.rgb_to_hsv(*c)
     c = np.array(colorsys.hsv_to_rgb(hh, min(1, ss * 1.25 + .06), vv)) * 255
     return '#%02X%02X%02X' % tuple(int(x) for x in np.clip(np.round(c), 0, 255))
-RARITY_SIZE = [2.7, 2.9, 3.1, 3.4, 3.7, 3.9]   # Zielgrösse in Studs, je seltener desto grösser
+RARITY_SIZE = [2.25] * 6   # Körperhöhe in Studs, alle Seltenheiten gleich (Entscheid Marco 09.12.2026: höchstens 2.25 bei Spielfigur 5)
 
 # ---------- Pet ----------
 class Pet:
@@ -258,7 +258,7 @@ class Pet:
         core = P[~np.concatenate(XT)]          # Glitzer und Heiligenschein zählen nicht zur Grösse
         b0, b1 = core.min(0), core.max(0); b0[1] = P[:, 1].min() if not s.ground else b0[1]
         ext = b1 - b0
-        if s.target: s.scale = s.target / max(ext[1], .72 * max(ext[0], ext[2]))
+        if s.target: s.scale = s.target / ext[1]   # nur die Höhe des Körpers zählt (Entscheid 09.12.2026)
         P = (P - np.array([(b0[0] + b1[0]) / 2, b0[1], (b0[2] + b1[2]) / 2])) * s.scale
         write_glb(out, s.name, P, N, UV, I, s.palette())
         return dict(tris=int(len(I)), size=[round(float(x), 2) for x in (b1 - b0) * s.scale])

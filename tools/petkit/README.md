@@ -41,7 +41,7 @@ Die Slugs aller 51 Pets stehen in `pets_meta.py`. Ablauf: Pet ändern → bauen 
 ## Konventionen
 
 - 1 Einheit = 1 Stud, Y oben, Vorderseite +Z, Nullpunkt unten in der Mitte des Körpers (Glitzer zählt nicht zur Mitte)
-- Körperhöhe nach Seltenheit: 2.7 / 2.9 / 3.1 / 3.4 / 3.7 / 3.9 Studs
+- Körperhöhe: 2.25 Studs bei allen Seltenheiten (höchstens 2.25 bei Spielfigur 5; Entscheid Marco 09.12.2026). Es zählt nur die Höhe des Hauptkörpers; Aura, Glitzer, Heiligenschein und alles, was nicht am Körper hängt, zählen nicht.
 - Varianten tauschen nur die Textur, das Mesh bleibt gleich
 
 ## Import in Roblox Studio

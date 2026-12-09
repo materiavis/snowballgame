@@ -15,7 +15,7 @@ Alle 51 Pets aus dem Konzept «02 - Snow Rush» (Abschnitt 7.9 und Anhang Pet-Ka
 
 - Ein Mesh und eine Textur pro Pet (256 × 128 Pixel), unter 3'000 Dreiecken
 - 1 Einheit = 1 Stud, Y zeigt nach oben, die Vorderseite zeigt nach +Z, der Nullpunkt liegt unten in der Mitte
-- Grösse nach Seltenheit: Gewöhnlich 2.7, Ungewöhnlich 2.9, Selten 3.1, Episch 3.4, Legendär 3.7, Geheim 3.9 Studs (Körper ohne Glitzer und Heiligenschein; bei langen oder breiten Pets entsprechend weniger hoch). Die Masse in `pets.json` sind die ganze Box inklusive Glitzer.
+- Grösse: Körperhöhe 2.25 Studs bei allen Seltenheiten (Entscheid Marco 09.12.2026; nur die Höhe des Hauptkörpers zählt, ohne Glitzer, Heiligenschein, Aura und alles, was nicht am Körper hängt). Die Masse in `pets.json` sind die ganze Box inklusive Glitzer.
 - Schatten und Farbverläufe stecken in der Textur, darum sehen die Pets auch mit einfachem Licht auf dem Handy plastisch aus
 - Glitzersterne und Heiligenscheine sind Teil des Modells
 
@@ -35,7 +35,7 @@ Gold, Regenbogen und Frostig brauchen kein eigenes Modell: Es reicht, die Textur
 
 - Partikel und Licht in den zwei `effektfarben` aus `pets.json`
 - Je seltener, desto mehr: Gewöhnlich kurzer Schein, Selten Glitzer, Episch zusätzlich Lichtstrahlen, Legendär und Geheim zusätzlich die Einblendung, die im Konzept schon vorgesehen ist (7.9)
-- Die Pets sind nach Seltenheit unterschiedlich gross, das macht seltene Pets schon beim Mitlaufen erkennbar
+- Alle Pets sind gleich hoch (2.25 Studs); seltene Pets erkennt man an Zubehör, Glitzer und Heiligenschein
 
 ## Offen
 
