@@ -74,6 +74,6 @@ Upload unter der Gruppe Materiavis (siehe Notion «Asset-Berechtigungen»). Asse
 
 ## Offen
 
-- Leichte Version: bisher nur für Ei 1 gebaut und geprüft (10.12.2026), die übrigen 46 Pets folgen (#134)
+- Leichte Version: am 10.12.2026 für alle 51 Pets gebaut und geprüft (#134); offen sind der Einsatz im Spiel und der Handy-Check
 - Studio-Import der neuen Grösse (2.25) ist noch nicht getestet (#172)
 - Erweiterung zum Welt-Baukasten (Bäume, Felsen, Zäune, Stationen) nach der Welt-1-Look-Referenz
