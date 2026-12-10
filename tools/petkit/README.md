@@ -14,10 +14,27 @@ pip install numpy scipy scikit-image pillow matplotlib
 ## Benutzen
 
 ```
-python3 bauen2.py schneehase                  # baut build2/schneehase.glb (ca. 20–40 s pro Pet)
+python3 bauen2.py schneehase                  # baut build2/schneehase.glb (volle Version)
+python3 bauen2.py schneehase --leicht         # baut build2/leicht/schneehase.glb (leichte Version)
 python3 varianten.py build2 build2/tex        # Textur + Gold, Regenbogen, Frostig als PNG
 python3 pruefen.py build2/*.glb --bilder build2/ansichten   # Prüfung vor dem Studio-Import
+python3 pruefen.py build2/leicht/*.glb --leicht --bilder build2/ansichten/leicht
 ```
+
+Ein Bau dauert je nach Rechner 20 s bis 2 min pro Pet.
+
+### Volle und leichte Version
+
+Jedes Pet gibt es in zwei Versionen (#134): Das eigene Pet zeigt die volle, fremde Pets zeigen die leichte.
+
+| | voll | leicht (`--leicht`) |
+|---|---|---|
+| Dreiecke | 2'950 (`kit.TRIS_VOLL`) | höchstens 600 (`kit.TRIS_LEICHT`) |
+| Glitzersterne, Heiligenschein | ja | nein |
+| Körperhöhe, Nullpunkt, Vorderseite | gleich | gleich |
+| Textur | gleich | gleich (auch Gold, Regenbogen, Frostig) |
+
+Die Farben von Glitzer und Heiligenschein bleiben in der Textur der leichten Version, damit beide Versionen dieselbe Datei nutzen. `pruefen.py --leicht` vergleicht die leichte mit der vollen Version (Textur gleich, Box innerhalb der vollen Box). Im Code: `Pet.build(out, leicht=True)`.
 
 Die Slugs aller 51 Pets stehen in `pets_meta.py`. Ablauf: Pet ändern → bauen → prüfen → Ansichten anschauen.
 
@@ -32,9 +49,9 @@ Die Slugs aller 51 Pets stehen in `pets_meta.py`. Ablauf: Pet ändern → bauen 
 | `alt3.py` | holt die ersten drei Pets in den Baukasten |
 | `wow.py` | Version 2: Farben, Iris, Wangen, Glitzer, Heiligenschein, Zielgrösse pro Pet |
 | `pets_meta.py` | Anzeigename → Slug und Designnotizen |
-| `bauen.py` / `bauen2.py` | baut ein Pet (Version 1 nach `build/`, Version 2 nach `build2/`) |
+| `bauen.py` / `bauen2.py` | baut ein Pet (Version 1 nach `build/`, Version 2 nach `build2/`, mit `--leicht` nach `build2/leicht/`) |
 | `varianten.py` | Varianten-Texturen aus einer GLB |
-| `pruefen.py` | Prüfung: Aufbau, Dreiecke, Nullpunkt, Grösse, Vorderseite +Z, UV, Textur |
+| `pruefen.py` | Prüfung: Aufbau, Dreiecke, Nullpunkt, Grösse, Vorderseite +Z, UV, Textur; mit `--leicht` für die leichte Version |
 | `build_page.py`, `build_standalone.py`, `template.html`, `viewer.js` | Sammelbuch-Seite |
 | `LIESMICH-paket.md`, `snow-rush-pets-3d.md` | Doku zum Pet-Paket und Stilregeln |
 
@@ -48,7 +65,7 @@ Die Slugs aller 51 Pets stehen in `pets_meta.py`. Ablauf: Pet ändern → bauen 
 
 Getestet am 18.11.2026 auf einer lokalen Baseplate: Schneehase und Rotfuchs mit dem 3D Importer.
 
-1. **Grösse:** stimmt mit `pets.json` überein (Rotfuchs 4.23 × 3.74 × 3.39, Schneehase 1.74 × 2.70 × 1.69 Studs). Keine Einheit anpassen.
+1. **Grösse:** stimmt mit `pets.json` überein (damals nach alter Regel: Rotfuchs 4.23 × 3.74 × 3.39, Schneehase 1.74 × 2.70 × 1.69 Studs). Keine Einheit anpassen. Seit dem Neubau vom 10.12.2026 (Körperhöhe 2.25): Rotfuchs Körper 2.04 × 2.25 × 2.24 (Box mit Glitzer 2.80 × 2.48 × 2.24), Schneehase 1.45 × 2.25 × 1.41 Studs.
 2. **Ausrichtung:** automatisch korrekt, keine Drehung nötig.
 3. **Textur:** die eingebettete Textur ist sichtbar.
 4. **Variante:** `TextureID` auf `*_gold.png` getauscht, das Pet wird golden.
@@ -57,5 +74,6 @@ Upload unter der Gruppe Materiavis (siehe Notion «Asset-Berechtigungen»). Asse
 
 ## Offen
 
-- Leichte Version für fremde Pets (ca. 600 Dreiecke): `target` in `Pet.build()` senken und testen
+- Leichte Version: bisher nur für Ei 1 gebaut und geprüft (10.12.2026), die übrigen 46 Pets folgen (#134)
+- Studio-Import der neuen Grösse (2.25) ist noch nicht getestet (#172)
 - Erweiterung zum Welt-Baukasten (Bäume, Felsen, Zäune, Stationen) nach der Welt-1-Look-Referenz

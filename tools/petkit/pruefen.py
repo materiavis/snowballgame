@@ -1,5 +1,6 @@
 """Prüft gebaute Pets vor dem Import in Roblox Studio.
 Aufruf: python3 pruefen.py build2/schneehase.glb [weitere.glb ...] [--bilder ordner]
+        python3 pruefen.py build2/leicht/*.glb --leicht [--voll build2] [--bilder ordner]
 
 Geprüft wird pro Datei:
 - genau 1 Mesh, 1 Primitive, 1 Textur (PNG eingebettet), unter 3'000 Dreiecken
@@ -7,6 +8,10 @@ Geprüft wird pro Datei:
 - Höhe gegen die Zielgrösse nach Seltenheit (wow.RARITY, kit.RARITY_SIZE)
 - Vorderseite nach +Z: die Augen (Texturspalten 0 und 1) liegen vorne
 - UVs innerhalb der Textur
+Mit --leicht gilt die Grenze der leichten Version (höchstens 600 Dreiecke, kit.TRIS_LEICHT). Die Box ist
+dann der Körper (kein Glitzer), die Höhe muss das Ziel genau treffen. Liegt die volle Version im Ordner
+--voll (Vorgabe: eine Ebene über der leichten Datei), wird zusätzlich verglichen: gleiche Textur, Box
+der leichten Version innerhalb der Box der vollen.
 Mit --bilder wird pro Pet eine Ansicht von vorne (+Z) und von der Seite gespeichert.
 """
 import sys, json, struct, io, pathlib
@@ -34,9 +39,9 @@ def read_glb(path):
     return j, pos, uv, idx, png
 
 
-def check(path):
+def check(path, leicht=False, voll=None):
     from wow import RARITY
-    from kit import RARITY_SIZE, TW, SW
+    from kit import RARITY_SIZE, TRIS_LEICHT, TW, SW
     j, pos, uv, idx, png = read_glb(path)
     slug = pathlib.Path(path).stem
     res = {'pet': slug}; ok = True
@@ -45,20 +50,31 @@ def check(path):
         res[name] = ('OK ' if cond else 'FEHLER ') + info; ok &= bool(cond)
     chk('aufbau', len(j['meshes']) == 1 and len(j['meshes'][0]['primitives']) == 1 and len(j['images']) == 1,
         f"{len(j['meshes'])} Mesh, {len(j['meshes'][0]['primitives'])} Primitive, {len(j['images'])} Textur")
-    chk('dreiecke', len(idx) < 3000, f'{len(idx)}')
+    if leicht: chk('dreiecke', len(idx) <= TRIS_LEICHT, f'{len(idx)} (leicht, höchstens {TRIS_LEICHT})')
+    else: chk('dreiecke', len(idx) < 3000, f'{len(idx)}')
     lo, hi = pos.min(0), pos.max(0); ext = hi - lo
     chk('nullpunkt', abs(lo[1]) < 1e-3 and abs(lo[0] + hi[0]) < .5 and abs(lo[2] + hi[2]) < .5,
         '(Mitte = Körper ohne Glitzer, ganze Box darf leicht daneben liegen) ' + f'min Y {lo[1]:.3f}, Mitte X {(lo[0] + hi[0]) / 2:.3f}, Mitte Z {(lo[2] + hi[2]) / 2:.3f}')
     if slug in RARITY:
         target = RARITY_SIZE[RARITY[slug]]
         # Höhe inklusive Glitzer kann über dem Ziel liegen, der Körper ist auf das Ziel skaliert
-        chk('groesse', ext[1] >= target - .05, f'Box {ext[0]:.2f} x {ext[1]:.2f} x {ext[2]:.2f} Studs, Ziel Körper {target}')
+        box = f'Box {ext[0]:.2f} x {ext[1]:.2f} x {ext[2]:.2f} Studs, Ziel Körper {target}'
+        if leicht: chk('groesse', abs(ext[1] - target) < .01, box + ' (ohne Glitzer: Box = Körper)')
+        else: chk('groesse', ext[1] >= target - .05, box)
     eyes = uv[:, 0] < 2 * SW / TW
     ez = pos[eyes, 2].mean() if eyes.any() else float('nan')
     chk('vorne_plus_z', eyes.any() and ez > .3 * hi[2], f'Augen bei Z {ez:.2f} (vorderster Punkt {hi[2]:.2f})')
     chk('uv', (uv >= 0).all() and (uv <= 1).all(), f'U {uv[:, 0].min():.2f}..{uv[:, 0].max():.2f}, V {uv[:, 1].min():.2f}..{uv[:, 1].max():.2f}')
     from PIL import Image
     im = Image.open(io.BytesIO(png)); chk('textur', im.format == 'PNG', f'{im.format} {im.size[0]}x{im.size[1]}')
+    if leicht:
+        v = pathlib.Path(voll) / pathlib.Path(path).name if voll else pathlib.Path(path).resolve().parent.parent / pathlib.Path(path).name
+        if v.exists():
+            _, vpos, _, vidx, vpng = read_glb(v)
+            vlo, vhi = vpos.min(0), vpos.max(0)
+            chk('wie_voll', png == vpng and (lo >= vlo - .05).all() and (hi <= vhi + .05).all(),
+                f"Textur {'gleich' if png == vpng else 'ANDERS'}, volle Box {vhi[0] - vlo[0]:.2f} x {vhi[1] - vlo[1]:.2f} x {vhi[2] - vlo[2]:.2f} Studs, {len(vidx)} Dreiecke")
+        elif voll: chk('wie_voll', False, f'volle Version fehlt: {v}')
     res['gesamt'] = 'OK' if ok else 'FEHLER'
     return res, (pos, uv, idx, im)
 
@@ -87,12 +103,16 @@ def bilder(path, data, out):
 
 
 if __name__ == '__main__':
-    args = sys.argv[1:]; out = None
+    args = sys.argv[1:]; out = None; voll = None
+    leicht = '--leicht' in args
+    if leicht: args.remove('--leicht')
+    if '--voll' in args:
+        i = args.index('--voll'); voll = args[i + 1]; del args[i:i + 2]
     if '--bilder' in args:
         i = args.index('--bilder'); out = args[i + 1]; del args[i:i + 2]
     alle_ok = True
     for p in args:
-        r, data = check(p); alle_ok &= r['gesamt'] == 'OK'
+        r, data = check(p, leicht, voll); alle_ok &= r['gesamt'] == 'OK'
         print(json.dumps(r, ensure_ascii=False, indent=1))
         if out: bilder(p, data, out)
     sys.exit(0 if alle_ok else 1)

@@ -108,6 +108,9 @@ def shade(h):
     return '#%02X%02X%02X' % tuple(int(x) for x in np.clip(np.round(c), 0, 255))
 RARITY_SIZE = [2.25] * 6   # Körperhöhe in Studs, alle Seltenheiten gleich (Entscheid Marco 09.12.2026: höchstens 2.25 bei Spielfigur 5)
 
+TRIS_VOLL, TRIS_LEICHT = 2950, 600   # Dreiecke: volle Version (eigenes Pet) und leichte Version (fremde Pets, #134)
+EXTRA = ('spark', 'halo')            # Glitzersterne und Heiligenschein: zählen nicht zur Grösse, fehlen in der leichten Version
+
 # ---------- Pet ----------
 class Pet:
     def __init__(s, name, colors, ground=True, scale=1.1):
@@ -206,7 +209,16 @@ class Pet:
         i = g[s.all(g) < .09]
         return i.min(0) - .12, i.max(0) + .12
 
-    def build(s, out, voxel=.022, target=2950):
+    def build(s, out, voxel=.022, target=None, leicht=False):
+        """leicht=True baut die leichte Version: höchstens TRIS_LEICHT Dreiecke, ohne Glitzersterne und
+        Heiligenschein. Grösse, Nullpunkt, Vorderseite und Textur bleiben wie bei der vollen Version."""
+        if target is None: target = TRIS_LEICHT if leicht else TRIS_VOLL
+        if not leicht: return s._build(out, voxel, target)
+        hardp = s.hardp; s.hardp = [h for h in hardp if h[1] not in EXTRA]   # Farben bleiben in der Textur
+        try: return s._build(out, voxel, target)
+        finally: s.hardp = hardp
+
+    def _build(s, out, voxel, target):
         s.layout(); lo, hi = s.bounds()
         layers = [s.fur] + [f for f, _ in s.hardp]
         field = s.all
@@ -249,7 +261,7 @@ class Pet:
             for h, w in ((.03, .5), (.07, .3), (.15, .2), (.3, .12), (.5, .06)):
                 occ += w * np.clip((h - ao_f(p + n * h)) / h, 0, 1)
             P.append(p); N.append(n); UV.append(uv(mat, 1 - occ, p)); I.append(inv.reshape(-1, 3) + base); base += len(p)
-            XT.append(np.full(len(p), mat in ('spark', 'halo')))
+            XT.append(np.full(len(p), mat in EXTRA))
         for pts, w, mat in s.rib:
             rv, rn, rf = ribbon(s.fur, pts, w)
             P.append(rv); N.append(rn); UV.append(uv(mat, np.ones(len(rv)), rv)); I.append(rf + base); base += len(rv)

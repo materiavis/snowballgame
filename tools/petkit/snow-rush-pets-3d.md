@@ -20,7 +20,7 @@ Stand: 2. November 2026. Quelle der Pet-Liste: Notion «02 - Snow Rush», Abschn
 - Farbe: kräftige Farbverläufe, farbige statt graue Schatten
 - Gesicht: grosse Augen mit farbiger Iris, dunkler Pupille und zwei Glanzpunkten, rosa Wangen. Dunkle Pets bekommen einen hellen Ring um die Augen
 - Seltenheit: je seltener, desto auffälliger; die Körperhöhe ist bei allen gleich 2.25 Studs (Entscheid 09.12.2026, ersetzt 2.7 bis 3.9). Ab Selten Zubehör und Glitzer, Legendär mit Krone, Heiligenschein oder eigenem Blickfang
-- Technik: ein Mesh, eine kleine Textur, unter 3'000 Dreiecken, Schatten in der Textur
+- Technik: ein Mesh, eine kleine Textur, unter 3'000 Dreiecken, Schatten in der Textur. Dazu eine leichte Version für fremde Pets: höchstens 600 Dreiecke, ohne Glitzersterne und Heiligenschein, gleiche Textur (#134)
 - Varianten: Gold, Regenbogen und Frostig sind fertige Texturen (varianten.py)
 
 ## Für die Überarbeitung
