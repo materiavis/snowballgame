@@ -44,7 +44,7 @@ TEMPLATES = [
 # Shape and pattern of Egg1 (Spielraum of issue #174: band height, dots, segments, rings).
 SEGMENTS = 32  # multiple of 4: vertices sit on +-X and +-Z, so the box is exact
 BULGE = 0.2  # widest ring below the middle (classic egg)
-BOTTOM_PHI_DEG = [13.0, 27.0, 41.0, 55.0, 68.0]
+BOTTOM_PHI_DEG = [11.0, 22.0, 33.0, 45.0, 57.0, 68.0]
 TOP_PHI_DEG = [118.0, 130.0, 142.0, 155.0, 167.0]
 # Ridge band: three zigzag rings (lower edge, middle, upper edge), all with the same teeth.
 RIDGE_Y = [1.70, 1.96, 2.22]
@@ -58,12 +58,12 @@ FRONT_DOT = {"theta": 0.0, "y": 2.62, "radius": 0.27}
 DOT_RADIUS = (0.22, 0.27)
 DOT_Y = (2.55, 2.90)
 DOT_GAP = 0.08  # clearance above the upper ridge edge
-DOT_LIFT = (0.06, 0.045, -0.03)  # centre, inner ring, rim (rim sinks under the shell)
+DOT_LIFT = (0.035, 0.028, -0.03)  # centre, inner ring, rim (rim sinks under the shell)
 SPARKLE_COUNT = 5
 SPARKLE_SEGMENTS = 6
 SPARKLE_RADIUS = (0.11, 0.14)
 SPARKLE_Y = (2.98, 3.24)
-SPARKLE_LIFT = (0.035, -0.025)
+SPARKLE_LIFT = (0.02, -0.025)
 
 
 def zigzag(j_or_theta: float) -> float:
