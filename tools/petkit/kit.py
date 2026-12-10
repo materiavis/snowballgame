@@ -213,9 +213,9 @@ class Pet:
     def build(s, out, voxel=.022, target=None, leicht=False, voll=None):
         """leicht=True baut die leichte Version: höchstens TRIS_LEICHT Dreiecke, ohne Glitzersterne und
         Heiligenschein. Vorderseite und Textur bleiben wie bei der vollen Version. Die leichte Version wird
-        nicht selbst gemessen: voll sind die Angaben der vollen Version (voll_aus_glb). Sie übernimmt deren
-        Skalierungsfaktor, Nullpunkt und Körperbox, damit beide exakt gleich gross sind (Entscheid Marco
-        10.12.2026)."""
+        nicht selbst ausgerichtet: voll sind die Angaben der vollen Version (voll_aus_glb). Sie übernimmt deren
+        Skalierungsfaktor und Nullpunkt, die Geometrie bleibt unverändert (Entscheide Marco 10.12.2026). Weil
+        die Reduktion Spitzen leicht kappt, kann ihr Körper wenige Hundertstel kleiner sein als der volle."""
         if target is None: target = TRIS_LEICHT if leicht else TRIS_VOLL
         if not leicht: return s._build(out, voxel, target)
         assert voll, f'{s.name}: die leichte Version braucht die Angaben der vollen Version (zuerst voll bauen)'
@@ -273,33 +273,24 @@ class Pet:
             XT.append(np.zeros(len(rv), bool))
         P = np.concatenate(P); N = np.concatenate(N); UV = np.concatenate(UV); I = np.concatenate(I)
         kern = np.where(~np.concatenate(XT))[0]   # Glitzer und Heiligenschein zählen nicht zur Grösse
-        angleich = 0.0
+        core = P[kern]; k0, k1 = core.min(0), core.max(0)
         if voll:
-            # Leichte Version: Faktor, Nullpunkt und Körperbox der vollen Version. Die Reduktion kappt Spitzen
-            # (Ohren, Hörner) um wenige Hundertstel; die äussersten Punkte werden darum auf die Körperbox der
-            # vollen Version gesetzt. angleich = grösste Verschiebung, als Kontrolle.
-            k0, k1 = np.array(voll['kern'], float); b0, b1 = np.array(voll['box'], float); s.scale = voll['faktor']
-            for ax in range(3):
-                for ziel, sg in ((k1[ax], 1), (k0[ax], -1)):
-                    c = P[kern, ax]; cur = c.max() if sg > 0 else c.min(); d = ziel - cur
-                    if sg * d < 0: P[kern, ax] = np.minimum(c, ziel) if sg > 0 else np.maximum(c, ziel)
-                    else: m = sg * (c - cur) > -.015; P[kern[m], ax] += d
-                    angleich = max(angleich, abs(float(d)))
+            # Leichte Version: Faktor und Nullpunkt der vollen Version, gemessen wird nur für die Angabe in der Datei
+            b0, b1 = np.array(voll['box'], float); s.scale = voll['faktor']
         else:
-            core = P[kern]; k0, k1 = core.min(0), core.max(0)
             b0, b1 = k0.copy(), k1.copy(); b0[1] = P[:, 1].min() if not s.ground else b0[1]
             ext = b1 - b0
             # Körper so gross wie möglich innerhalb der drei Grenzen (Entscheide 09.12. und 10.12.2026): Höhe
             # s.target, Breite MAX_BREITE, Länge MAX_LAENGE. Zu breite oder zu lange Pets werden gleichmässig verkleinert.
             if s.target: s.scale = min(s.target / ext[1], MAX_BREITE / ext[0], MAX_LAENGE / ext[2])
         P = (P - np.array([(b0[0] + b1[0]) / 2, b0[1], (b0[2] + b1[2]) / 2])) * s.scale
-        koerper = [round(float(x), 4) for x in (b1 - b0) * s.scale]
+        # Körpermasse: bei der vollen Version die Box, nach der skaliert wurde; bei der leichten ihr eigener Körper
+        koerper = [round(float(x), 4) for x in ((k1 - k0) if voll else (b1 - b0)) * s.scale]
         # Körpermasse, Faktor und die Boxen vor dem Skalieren stehen in der Datei: pruefen.py und die leichte Version lesen sie
         extras = {'koerper': koerper, 'faktor': float(s.scale), 'box': [[float(x) for x in b0], [float(x) for x in b1]],
                   'kern': [[float(x) for x in k0], [float(x) for x in k1]]}
         write_glb(out, s.name, P, N, UV, I, s.palette(), extras=extras)
         info = dict(tris=int(len(I)), size=[round(x, 2) for x in koerper], faktor=round(float(s.scale), 5))
-        if voll: info['angleich'] = round(angleich * float(s.scale), 3)   # in Studs
         return info
 
     def palette(s):
@@ -324,7 +315,7 @@ class Pet:
                 chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
 
 def voll_aus_glb(path):
-    """Angaben, mit denen eine volle .glb gebaut wurde (Faktor, Box, Körperbox): Vorgabe für die leichte Version."""
+    """Angaben, mit denen eine volle .glb gebaut wurde (Faktor, Box): Vorgabe für die leichte Version."""
     import json
     b = open(path, 'rb').read(); j = json.loads(b[20:20 + struct.unpack('<I', b[12:16])[0]])
     return j['nodes'][0]['extras']

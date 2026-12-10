@@ -1,7 +1,7 @@
 """python3 bauen2.py slug [--leicht]: baut Version 2 nach build2/slug.glb.
 Mit --leicht entsteht die leichte Version für fremde Pets nach build2/leicht/slug.glb
 (höchstens 600 Dreiecke, ohne Glitzersterne und Heiligenschein, gleiche Textur). Sie übernimmt
-Skalierungsfaktor, Nullpunkt und Körperbox aus build2/slug.glb, darum muss die volle Version zuerst gebaut sein."""
+Skalierungsfaktor und Nullpunkt aus build2/slug.glb, darum muss die volle Version zuerst gebaut sein."""
 import sys, time, json, traceback
 import pathlib as _pl; ROOT = _pl.Path(__file__).resolve().parent; sys.path.insert(0, str(ROOT))
 from wow import build_pet

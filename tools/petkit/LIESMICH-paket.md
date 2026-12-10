@@ -18,7 +18,7 @@ Alle 51 Pets aus dem Konzept «02 - Snow Rush» (Abschnitt 7.9 und Anhang Pet-Ka
 - Grösse bei allen Seltenheiten: Körper höchstens 2.25 Studs hoch, 2.5 breit und 4.0 lang (Entscheide Marco 09.12. und 10.12.2026), gemessen ohne Glitzer und Heiligenschein. Zu breite oder zu lange Pets werden gleichmässig verkleinert und sind dann weniger als 2.25 hoch. Die Masse in `pets.json` sind die ganze Box inklusive Glitzer.
 - Schatten und Farbverläufe stecken in der Textur, darum sehen die Pets auch mit einfachem Licht auf dem Handy plastisch aus
 - Glitzersterne und Heiligenscheine sind Teil des Modells (volle Version)
-- Leichte Version für fremde Pets (#134): höchstens 600 Dreiecke, ohne Glitzersterne und Heiligenschein (eigene Deko eines Pets bleibt); Grösse (gleicher Skalierungsfaktor), Nullpunkt, Vorderseite und Textur wie bei der vollen Version. Bau mit `bauen2.py <slug> --leicht`
+- Leichte Version für fremde Pets (#134): höchstens 600 Dreiecke, ohne Glitzersterne und Heiligenschein (eigene Deko eines Pets bleibt); Skalierungsfaktor, Nullpunkt, Vorderseite und Textur wie bei der vollen Version; die Körperhöhe kann bis 0.05 Studs abweichen. Bau mit `bauen2.py <slug> --leicht`
 
 ## Import in Roblox Studio
 
