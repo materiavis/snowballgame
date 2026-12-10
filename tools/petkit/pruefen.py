@@ -7,14 +7,14 @@ Geprüft wird pro Datei:
 - Nullpunkt unten in der Mitte (min Y = 0, X und Z zentriert)
 - Grösse des Körpers (ohne Glitzer und Heiligenschein) gegen die drei Grenzen: Höhe kit.RARITY_SIZE,
   Breite kit.MAX_BREITE, Länge kit.MAX_LAENGE. Keine Grenze überschritten, mindestens eine genau erreicht.
-  Die Körpermasse stehen in der Datei (extras.koerper). Fehlen sie (Bau vor dem 10.12.2026), zählt bei der
-  leichten Version die Box und bei der vollen die Box der leichten Datei im Nachbarordner leicht/.
+  Die Körpermasse und der Skalierungsfaktor stehen in der Datei (extras.koerper, extras.faktor) und werden an der Box nachgemessen.
 - Vorderseite nach +Z: die Augen (Texturspalten 0 und 1) liegen vorne
 - UVs innerhalb der Textur
 Mit --leicht gilt die Grenze der leichten Version (höchstens 600 Dreiecke, kit.TRIS_LEICHT). Die Box ist
-dann der Körper (kein Glitzer) und muss zu den Körpermassen passen. Liegt die volle Version im Ordner
---voll (Vorgabe: eine Ebene über der leichten Datei), wird zusätzlich verglichen: gleiche Textur, Box
-der leichten Version innerhalb der Box der vollen.
+dann der Körper (kein Glitzer) und muss zu den Körpermassen passen. Die leichte Version übernimmt
+Skalierungsfaktor, Nullpunkt und Körperbox der vollen. Sie wird mit der vollen Version im Ordner --voll verglichen
+(Vorgabe: eine Ebene über der leichten Datei): gleiche Textur, gleicher Faktor, Körperhöhe gleich
+(Toleranz 0.01), Box innerhalb der Box der vollen. Fehlt die volle Version, ist das ein Fehler.
 Mit --bilder wird pro Pet eine Ansicht von vorne (+Z) und von der Seite gespeichert.
 """
 import sys, json, struct, io, pathlib
@@ -42,16 +42,7 @@ def read_glb(path):
     return j, pos, uv, idx, png
 
 
-def koerper_masse(path, j, ext, leicht):
-    """Körper (Breite, Höhe, Länge) und woher die Masse kommen. None, wenn sie nicht bestimmbar sind."""
-    k = j['nodes'][0].get('extras', {}).get('koerper')
-    if k: return np.array(k, float), 'aus der Datei'
-    if leicht: return ext.astype(float), 'Box (ohne Glitzer)'
-    p = pathlib.Path(path).resolve()
-    for n in (p.parent / 'leicht' / p.name, p.parent.parent / 'leicht' / p.name):
-        if n.exists():
-            _, npos, _, _, _ = read_glb(n); return (npos.max(0) - npos.min(0)).astype(float), 'Box der leichten Version'
-    return None, 'Körpermasse fehlen: neu bauen oder leichte Version in leicht/ ablegen'
+def extras(j): return j['nodes'][0].get('extras', {})
 
 
 def check(path, leicht=False, voll=None):
@@ -72,16 +63,16 @@ def check(path, leicht=False, voll=None):
         '(Mitte = Körper ohne Glitzer, ganze Box darf leicht daneben liegen) ' + f'min Y {lo[1]:.3f}, Mitte X {(lo[0] + hi[0]) / 2:.3f}, Mitte Z {(lo[2] + hi[2]) / 2:.3f}')
     if slug in RARITY:
         # Die Box inklusive Glitzer kann über den Grenzen liegen, es zählt der Körper
-        grenzen = np.array((MAX_BREITE, RARITY_SIZE[RARITY[slug]], MAX_LAENGE)); k, woher = koerper_masse(path, j, ext, leicht)
+        grenzen = np.array((MAX_BREITE, RARITY_SIZE[RARITY[slug]], MAX_LAENGE)); k = extras(j).get('koerper')
         info = f'Box {ext[0]:.2f} x {ext[1]:.2f} x {ext[2]:.2f} Studs, Grenzen Körper {grenzen[0]} x {grenzen[1]} x {grenzen[2]}'
-        if k is None: chk('groesse', False, info + ', ' + woher)
+        if not k: chk('groesse', False, info + ', Körpermasse fehlen in der Datei: neu bauen')
         else:
-            tol = .05 if woher == 'Box der leichten Version' else .01   # die leichte Version weicht leicht von der vollen ab
-            passt = (k <= grenzen + .005).all() and (k >= grenzen - .01).any() and (ext >= k - tol).all()
+            k = np.array(k, float); ueber, unter = .005, .01
+            passt = (k <= grenzen + ueber).all() and (k >= grenzen - unter).any() and (ext >= k - .01).all()
             if leicht: passt &= bool((np.abs(ext - k) < .01).all())   # ohne Glitzer ist die Box der Körper
-            klein = '' if k[1] >= grenzen[1] - .01 else f', niedriger als {grenzen[1]}, weil ' + ' und '.join(
-                n for n, a, g in (('Breite', k[0], grenzen[0]), ('Länge', k[2], grenzen[2])) if a >= g - .01) + ' begrenzt'
-            chk('groesse', passt, info + f', Körper {k[0]:.2f} x {k[1]:.2f} x {k[2]:.2f} ({woher}){klein}')
+            klein = '' if k[1] >= grenzen[1] - unter else f', niedriger als {grenzen[1]}, weil ' + ' und '.join(
+                n for n, a, g in (('Breite', k[0], grenzen[0]), ('Länge', k[2], grenzen[2])) if a >= g - unter) + ' begrenzt'
+            chk('groesse', passt, info + f', Körper {k[0]:.3f} x {k[1]:.3f} x {k[2]:.3f}{klein}')
     eyes = uv[:, 0] < 2 * SW / TW
     ez = pos[eyes, 2].mean() if eyes.any() else float('nan')
     chk('vorne_plus_z', eyes.any() and ez > .3 * hi[2], f'Augen bei Z {ez:.2f} (vorderster Punkt {hi[2]:.2f})')
@@ -91,11 +82,14 @@ def check(path, leicht=False, voll=None):
     if leicht:
         v = pathlib.Path(voll) / pathlib.Path(path).name if voll else pathlib.Path(path).resolve().parent.parent / pathlib.Path(path).name
         if v.exists():
-            _, vpos, _, vidx, vpng = read_glb(v)
-            vlo, vhi = vpos.min(0), vpos.max(0)
-            chk('wie_voll', png == vpng and (lo >= vlo - .05).all() and (hi <= vhi + .05).all(),
-                f"Textur {'gleich' if png == vpng else 'ANDERS'}, volle Box {vhi[0] - vlo[0]:.2f} x {vhi[1] - vlo[1]:.2f} x {vhi[2] - vlo[2]:.2f} Studs, {len(vidx)} Dreiecke")
-        elif voll: chk('wie_voll', False, f'volle Version fehlt: {v}')
+            vj, vpos, _, vidx, vpng = read_glb(v)
+            vlo, vhi = vpos.min(0), vpos.max(0); ke, ve = extras(j), extras(vj)
+            kh, vh = ((e.get('koerper') or [0, float('nan'), 0])[1] for e in (ke, ve))
+            fak = ke.get('faktor') is not None and ke.get('faktor') == ve.get('faktor')
+            chk('wie_voll', png == vpng and fak and abs(kh - vh) <= .01 and (lo >= vlo - .05).all() and (hi <= vhi + .05).all(),
+                f"Textur {'gleich' if png == vpng else 'ANDERS'}, Faktor {'gleich' if fak else 'ANDERS'}, Körperhöhe leicht {kh:.3f} / voll {vh:.3f}, "
+                f"volle Box {vhi[0] - vlo[0]:.2f} x {vhi[1] - vlo[1]:.2f} x {vhi[2] - vlo[2]:.2f} Studs, {len(vidx)} Dreiecke")
+        else: chk('wie_voll', False, f'volle Version fehlt: {v}')
     res['gesamt'] = 'OK' if ok else 'FEHLER'
     return res, (pos, uv, idx, im)
 

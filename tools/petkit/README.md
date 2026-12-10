@@ -15,7 +15,7 @@ pip install numpy scipy scikit-image pillow matplotlib
 
 ```
 python3 bauen2.py schneehase                  # baut build2/schneehase.glb (volle Version)
-python3 bauen2.py schneehase --leicht         # baut build2/leicht/schneehase.glb (leichte Version)
+python3 bauen2.py schneehase --leicht         # baut build2/leicht/schneehase.glb (leichte Version, braucht die volle)
 python3 varianten.py build2 build2/tex        # Textur + Gold, Regenbogen, Frostig als PNG
 python3 pruefen.py build2/*.glb --bilder build2/ansichten   # Prüfung vor dem Studio-Import
 python3 pruefen.py build2/leicht/*.glb --leicht --bilder build2/ansichten/leicht
@@ -32,10 +32,10 @@ Jedes Pet gibt es in zwei Versionen (#134): Das eigene Pet zeigt die volle, frem
 | Dreiecke | 2'950 (`kit.TRIS_VOLL`) | höchstens 600 (`kit.TRIS_LEICHT`) |
 | Glitzersterne, Heiligenschein | ja | nein |
 | Nullpunkt, Vorderseite | gleich | gleich |
-| Körpergrösse | nach den drei Grenzen | nach den drei Grenzen, einzeln berechnet (weicht bei verkleinerten Pets leicht von der vollen ab) |
+| Körpergrösse | nach den drei Grenzen | gleich: übernimmt den Skalierungsfaktor der vollen Version |
 | Textur | gleich | gleich (auch Gold, Regenbogen, Frostig) |
 
-Die Farben von Glitzer und Heiligenschein bleiben in der Textur der leichten Version, damit beide Versionen dieselbe Datei nutzen. `pruefen.py --leicht` vergleicht die leichte mit der vollen Version (Textur gleich, Box innerhalb der vollen Box). Im Code: `Pet.build(out, leicht=True)`.
+Die Farben von Glitzer und Heiligenschein bleiben in der Textur der leichten Version, damit beide Versionen dieselbe Datei nutzen. `pruefen.py --leicht` vergleicht die leichte mit der vollen Version (Textur und Faktor gleich, Körperhöhe gleich mit Toleranz 0.01, Box innerhalb der vollen Box). Im Code: `Pet.build(out, leicht=True, voll=kit.voll_aus_glb(pfad_voll))`.
 
 Die Slugs aller 51 Pets stehen in `pets_meta.py`. Ablauf: Pet ändern → bauen → prüfen → Ansichten anschauen.
 
@@ -59,8 +59,9 @@ Die Slugs aller 51 Pets stehen in `pets_meta.py`. Ablauf: Pet ändern → bauen 
 ## Konventionen
 
 - 1 Einheit = 1 Stud, Y oben, Vorderseite +Z, Nullpunkt unten in der Mitte des Körpers (Glitzer zählt nicht zur Mitte)
-- Grösse bei allen Seltenheiten: Körper höchstens 2.25 Studs hoch, 1.75 breit (X) und 4.0 lang (Z) (Entscheide Marco 09.12. und 10.12.2026; `kit.RARITY_SIZE`, `MAX_BREITE`, `MAX_LAENGE`). Jedes Pet wird so gross gebaut, wie es in diese drei Grenzen passt: Ist es zu breit oder zu lang, wird es gleichmässig verkleinert und ist dann weniger als 2.25 hoch. Gemessen wird der Körper ohne Glitzersterne und Heiligenschein; eigene Deko eines Pets (Krone, Lichtring, Zepter) gehört zum Körper und bleibt auch in der leichten Version.
-- Die Körpermasse stehen in jeder `.glb` unter `nodes[0].extras.koerper` (Breite, Höhe, Länge); `pruefen.py` liest sie von dort.
+- Grösse bei allen Seltenheiten: Körper höchstens 2.25 Studs hoch, 2.5 breit (X) und 4.0 lang (Z) (Entscheide Marco 09.12. und 10.12.2026; `kit.RARITY_SIZE`, `MAX_BREITE`, `MAX_LAENGE`). Jedes Pet wird so gross gebaut, wie es in diese drei Grenzen passt: Ist es zu breit oder zu lang, wird es gleichmässig verkleinert und ist dann weniger als 2.25 hoch. Gemessen wird der Körper ohne Glitzersterne und Heiligenschein; eigene Deko eines Pets (Krone, Lichtring, Zepter) gehört zum Körper und bleibt auch in der leichten Version.
+- Die Körpermasse und der Skalierungsfaktor stehen in jeder `.glb` unter `nodes[0].extras` (`koerper`: Breite, Höhe, Länge; `faktor`; `box` und `kern`: Boxen vor dem Skalieren); `pruefen.py` liest sie von dort.
+- Die leichte Version wird nicht selbst gemessen: Sie übernimmt Faktor, Nullpunkt und Körperbox der vollen Version, damit beide exakt gleich gross sind (Entscheid Marco 10.12.2026). Darum zuerst die volle Version bauen, dann die leichte. Weil die Reduktion auf 600 Dreiecke Spitzen (Ohren, Hörner) um wenige Hundertstel kappt, setzt `kit.py` die äussersten Punkte der leichten Version auf die Körperbox der vollen; `bauen2.py` meldet die grösste Verschiebung als `angleich` (in Studs).
 - Varianten tauschen nur die Textur, das Mesh bleibt gleich
 
 ## Import in Roblox Studio
