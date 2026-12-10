@@ -107,6 +107,7 @@ def shade(h):
     c = np.array(colorsys.hsv_to_rgb(hh, min(1, ss * 1.25 + .06), vv)) * 255
     return '#%02X%02X%02X' % tuple(int(x) for x in np.clip(np.round(c), 0, 255))
 RARITY_SIZE = [2.25] * 6   # Körperhöhe in Studs, alle Seltenheiten gleich (Entscheid Marco 09.12.2026: höchstens 2.25 bei Spielfigur 5)
+MAX_BREITE, MAX_LAENGE = 1.75, 4.0   # Körper höchstens so breit (X) und so lang (Z), in Studs (Entscheid Marco 10.12.2026)
 
 TRIS_VOLL, TRIS_LEICHT = 2950, 600   # Dreiecke: volle Version (eigenes Pet) und leichte Version (fremde Pets, #134)
 EXTRA = ('spark', 'halo')            # Glitzersterne und Heiligenschein: zählen nicht zur Grösse, fehlen in der leichten Version
@@ -270,10 +271,13 @@ class Pet:
         core = P[~np.concatenate(XT)]          # Glitzer und Heiligenschein zählen nicht zur Grösse
         b0, b1 = core.min(0), core.max(0); b0[1] = P[:, 1].min() if not s.ground else b0[1]
         ext = b1 - b0
-        if s.target: s.scale = s.target / ext[1]   # nur die Höhe des Körpers zählt (Entscheid 09.12.2026)
+        # Körper so gross wie möglich innerhalb der drei Grenzen (Entscheide 09.12. und 10.12.2026): Höhe s.target,
+        # Breite MAX_BREITE, Länge MAX_LAENGE. Zu breite oder zu lange Pets werden gleichmässig verkleinert.
+        if s.target: s.scale = min(s.target / ext[1], MAX_BREITE / ext[0], MAX_LAENGE / ext[2])
         P = (P - np.array([(b0[0] + b1[0]) / 2, b0[1], (b0[2] + b1[2]) / 2])) * s.scale
-        write_glb(out, s.name, P, N, UV, I, s.palette())
-        return dict(tris=int(len(I)), size=[round(float(x), 2) for x in (b1 - b0) * s.scale])
+        koerper = [round(float(x), 4) for x in (b1 - b0) * s.scale]   # Körpermasse in die Datei, pruefen.py liest sie
+        write_glb(out, s.name, P, N, UV, I, s.palette(), extras={'koerper': koerper})
+        return dict(tris=int(len(I)), size=[round(x, 2) for x in koerper])
 
     def palette(s):
         img = np.zeros((TH, TW, 3), np.uint8) + 255

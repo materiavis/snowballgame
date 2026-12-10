@@ -31,7 +31,8 @@ Jedes Pet gibt es in zwei Versionen (#134): Das eigene Pet zeigt die volle, frem
 |---|---|---|
 | Dreiecke | 2'950 (`kit.TRIS_VOLL`) | höchstens 600 (`kit.TRIS_LEICHT`) |
 | Glitzersterne, Heiligenschein | ja | nein |
-| Körperhöhe, Nullpunkt, Vorderseite | gleich | gleich |
+| Nullpunkt, Vorderseite | gleich | gleich |
+| Körpergrösse | nach den drei Grenzen | nach den drei Grenzen, einzeln berechnet (weicht bei verkleinerten Pets leicht von der vollen ab) |
 | Textur | gleich | gleich (auch Gold, Regenbogen, Frostig) |
 
 Die Farben von Glitzer und Heiligenschein bleiben in der Textur der leichten Version, damit beide Versionen dieselbe Datei nutzen. `pruefen.py --leicht` vergleicht die leichte mit der vollen Version (Textur gleich, Box innerhalb der vollen Box). Im Code: `Pet.build(out, leicht=True)`.
@@ -51,21 +52,22 @@ Die Slugs aller 51 Pets stehen in `pets_meta.py`. Ablauf: Pet ändern → bauen 
 | `pets_meta.py` | Anzeigename → Slug und Designnotizen |
 | `bauen.py` / `bauen2.py` | baut ein Pet (Version 1 nach `build/`, Version 2 nach `build2/`, mit `--leicht` nach `build2/leicht/`) |
 | `varianten.py` | Varianten-Texturen aus einer GLB |
-| `pruefen.py` | Prüfung: Aufbau, Dreiecke, Nullpunkt, Grösse, Vorderseite +Z, UV, Textur; mit `--leicht` für die leichte Version |
+| `pruefen.py` | Prüfung: Aufbau, Dreiecke, Nullpunkt, Grösse (Höhe, Breite, Länge des Körpers), Vorderseite +Z, UV, Textur; mit `--leicht` für die leichte Version |
 | `build_page.py`, `build_standalone.py`, `template.html`, `viewer.js` | Sammelbuch-Seite |
 | `LIESMICH-paket.md`, `snow-rush-pets-3d.md` | Doku zum Pet-Paket und Stilregeln |
 
 ## Konventionen
 
 - 1 Einheit = 1 Stud, Y oben, Vorderseite +Z, Nullpunkt unten in der Mitte des Körpers (Glitzer zählt nicht zur Mitte)
-- Körperhöhe: 2.25 Studs bei allen Seltenheiten (höchstens 2.25 bei Spielfigur 5; Entscheid Marco 09.12.2026). Es zählt nur die Höhe des Hauptkörpers; Aura, Glitzer, Heiligenschein und alles, was nicht am Körper hängt, zählen nicht.
+- Grösse bei allen Seltenheiten: Körper höchstens 2.25 Studs hoch, 1.75 breit (X) und 4.0 lang (Z) (Entscheide Marco 09.12. und 10.12.2026; `kit.RARITY_SIZE`, `MAX_BREITE`, `MAX_LAENGE`). Jedes Pet wird so gross gebaut, wie es in diese drei Grenzen passt: Ist es zu breit oder zu lang, wird es gleichmässig verkleinert und ist dann weniger als 2.25 hoch. Gemessen wird der Körper ohne Glitzersterne und Heiligenschein; eigene Deko eines Pets (Krone, Lichtring, Zepter) gehört zum Körper und bleibt auch in der leichten Version.
+- Die Körpermasse stehen in jeder `.glb` unter `nodes[0].extras.koerper` (Breite, Höhe, Länge); `pruefen.py` liest sie von dort.
 - Varianten tauschen nur die Textur, das Mesh bleibt gleich
 
 ## Import in Roblox Studio
 
 Getestet am 18.11.2026 auf einer lokalen Baseplate: Schneehase und Rotfuchs mit dem 3D Importer.
 
-1. **Grösse:** stimmt mit `pets.json` überein (damals nach alter Regel: Rotfuchs 4.23 × 3.74 × 3.39, Schneehase 1.74 × 2.70 × 1.69 Studs). Keine Einheit anpassen. Seit dem Neubau vom 10.12.2026 (Körperhöhe 2.25): Rotfuchs Körper 2.04 × 2.25 × 2.24 (Box mit Glitzer 2.80 × 2.48 × 2.24), Schneehase 1.45 × 2.25 × 1.41 Studs.
+1. **Grösse:** stimmt mit `pets.json` überein (damals nach alter Regel: Rotfuchs 4.23 × 3.74 × 3.39, Schneehase 1.74 × 2.70 × 1.69 Studs). Keine Einheit anpassen. Die aktuellen Masse nach dem Neubau vom 10.12.2026 stehen in PR #173.
 2. **Ausrichtung:** automatisch korrekt, keine Drehung nötig.
 3. **Textur:** die eingebettete Textur ist sichtbar.
 4. **Variante:** `TextureID` auf `*_gold.png` getauscht, das Pet wird golden.
