@@ -1,0 +1,118 @@
+{
+  "kit": "eggs",
+  "issue": 174,
+  "units": "1 unit = 1 stud, Y up, front +Z, origin at the bottom centre",
+  "texture": {
+    "file": "eggs_palette.png",
+    "size": [
+      256,
+      128
+    ],
+    "sha256": "4319e166906594f7951fb8dca2348beba0ec0185e8fb96a4c0b383ef28e18e3c",
+    "bands": [
+      "shell",
+      "ridge",
+      "dot",
+      "sparkle"
+    ]
+  },
+  "templates": [
+    {
+      "template": "Egg1_1",
+      "part": "Egg1",
+      "role": "prop (the egg model of egg 1, Alpen, zone 1)",
+      "variant": 1,
+      "seed": 17401,
+      "mesh": "glb/Egg1_1.glb",
+      "glbSha256": "4227ccb652f7e63237c189f522b1cf0c2bfa4ffa15c5ce4411a785cd349bd94d",
+      "triangles": 1106,
+      "budget": 1200,
+      "size": [
+        2.5,
+        3.5,
+        2.5
+      ],
+      "meshSize": [
+        2.5,
+        3.5,
+        2.5
+      ],
+      "meshCentre": [
+        0.0,
+        1.75,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "tags": [],
+      "attributes": {},
+      "front": "red dot centred on +Z (x = 0) above the ridge band",
+      "pattern": {
+        "segments": 32,
+        "rings": 14,
+        "ridgeY": [
+          1.7,
+          1.96,
+          2.22
+        ],
+        "ridgeAmplitude": 0.16,
+        "teeth": 8,
+        "dots": [
+          {
+            "theta": 0.0,
+            "y": 2.62,
+            "radius": 0.27
+          },
+          {
+            "theta": 1.1937,
+            "y": 2.8537,
+            "radius": 0.2646
+          },
+          {
+            "theta": 2.4256,
+            "y": 2.59,
+            "radius": 0.2345
+          },
+          {
+            "theta": 3.7533,
+            "y": 2.8803,
+            "radius": 0.2296
+          },
+          {
+            "theta": 5.1317,
+            "y": 2.7141,
+            "radius": 0.2256
+          }
+        ],
+        "sparkles": [
+          {
+            "theta": 6.2195,
+            "y": 3.085,
+            "radius": 0.1249
+          },
+          {
+            "theta": 7.0099,
+            "y": 3.1335,
+            "radius": 0.137
+          },
+          {
+            "theta": 8.7011,
+            "y": 3.0822,
+            "radius": 0.1246
+          },
+          {
+            "theta": 9.4463,
+            "y": 3.1747,
+            "radius": 0.112
+          },
+          {
+            "theta": 11.189,
+            "y": 3.0413,
+            "radius": 0.1182
+          }
+        ],
+        "widestY": 1.4243
+      }
+    }
+  ]
+}
