@@ -1,6 +1,9 @@
 {
   "kit": "world1",
-  "issue": 142,
+  "issues": [
+    142,
+    144
+  ],
   "units": "1 unit = 1 stud, Y up, front +Z, origin at the bottom centre",
   "zone": 1,
   "character": 5.0,
@@ -19,6 +22,32 @@
       "rock",
       "wood",
       "red"
+    ]
+  },
+  "stationTexture": {
+    "file": "world1_stations_palette.png",
+    "size": [
+      256,
+      128
+    ],
+    "sha256": "4dd50fd23d44cbe8a40182ed11c8c9038b1c1809e74a182ccbb007da46624df1",
+    "bands": [
+      "snow",
+      "wood",
+      "darkwood",
+      "roof",
+      "red",
+      "white",
+      "rock",
+      "metal",
+      "gold",
+      "glow",
+      "common",
+      "uncommon",
+      "rare",
+      "epic",
+      "straw",
+      "fir"
     ]
   },
   "templates": [
@@ -939,6 +968,577 @@
           "attributes": {
             "KnockOverSize": 0.5
           }
+        }
+      ]
+    },
+    {
+      "template": "Scale_1",
+      "part": "Scale",
+      "role": "station shell: scale with sell plate and arch landmark (not a tagged Model)",
+      "kind": "station",
+      "issue": 144,
+      "zone": null,
+      "variant": 1,
+      "seed": 14410,
+      "mesh": "glb/Scale_1.glb",
+      "texture": "world1_stations_palette.png",
+      "glbSha256": "8940ad5b0da1088d3b142da3253a9a59f3df5235ac3872ad6b89ae125eabc0e8",
+      "triangles": 2548,
+      "budget": 3000,
+      "size": [
+        16.0,
+        20.0,
+        16.0
+      ],
+      "height": 20.0,
+      "meshSize": [
+        16.0,
+        20.0,
+        16.0
+      ],
+      "meshCentre": [
+        0.0,
+        10.0,
+        0.0
+      ],
+      "meshTransparency": null,
+      "scaleMin": null,
+      "scaleMax": null,
+      "modelTags": [],
+      "streamingMode": null,
+      "bodyHeight": 10.0,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            16.0,
+            0.5,
+            16.0
+          ],
+          "position": [
+            0.0,
+            0.25,
+            0.0
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "Dial",
+          "primaryPart": false,
+          "size": [
+            7.4,
+            8.85,
+            0.87
+          ],
+          "position": [
+            0.0,
+            4.925,
+            -7.565
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "PillarLeft",
+          "primaryPart": false,
+          "size": [
+            0.87,
+            14.7,
+            1.1
+          ],
+          "position": [
+            -7.565,
+            7.85,
+            0.0
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "PillarRight",
+          "primaryPart": false,
+          "size": [
+            0.87,
+            14.7,
+            1.1
+          ],
+          "position": [
+            7.565,
+            7.85,
+            0.0
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "ScalePlate",
+          "primaryPart": false,
+          "size": [
+            14.0,
+            4.0,
+            14.0
+          ],
+          "position": [
+            0.0,
+            2.5,
+            0.0
+          ],
+          "tags": [
+            "ScalePlate"
+          ],
+          "attributes": {},
+          "canCollide": false
+        }
+      ],
+      "attachments": [
+        {
+          "name": "ScaleAnchor",
+          "box": "ScalePlate",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "worldPosition": [
+            0.0,
+            2.5,
+            0.0
+          ],
+          "tags": [
+            "ScaleAnchor"
+          ]
+        }
+      ]
+    },
+    {
+      "template": "UpgradeStand_1",
+      "part": "UpgradeStand",
+      "role": "station shell: upgrade stand",
+      "kind": "station",
+      "issue": 144,
+      "zone": null,
+      "variant": 1,
+      "seed": 14420,
+      "mesh": "glb/UpgradeStand_1.glb",
+      "texture": "world1_stations_palette.png",
+      "glbSha256": "05f85b0414c36e91ac104977ba20a6887f9221943d866c53009c41a564af3d8d",
+      "triangles": 2240,
+      "budget": 3000,
+      "size": [
+        10.0,
+        10.0,
+        6.0
+      ],
+      "height": 10.0,
+      "meshSize": [
+        10.0,
+        10.0,
+        6.0
+      ],
+      "meshCentre": [
+        0.0,
+        5.0,
+        0.0
+      ],
+      "meshTransparency": null,
+      "scaleMin": null,
+      "scaleMax": null,
+      "modelTags": [
+        "UpgradeStand"
+      ],
+      "streamingMode": "Atomic",
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            9.6,
+            3.5,
+            5.603
+          ],
+          "position": [
+            0.0,
+            1.75,
+            0.0
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "Back",
+          "primaryPart": false,
+          "size": [
+            9.0,
+            3.75,
+            1.1506
+          ],
+          "position": [
+            0.0,
+            5.375,
+            -2.1261
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "Roof",
+          "primaryPart": false,
+          "size": [
+            10.0,
+            1.75,
+            6.0032
+          ],
+          "position": [
+            0.0,
+            8.125,
+            0.0
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        }
+      ],
+      "attachments": [
+        {
+          "name": "LabelAnchor",
+          "box": "Foot",
+          "position": [
+            0.0,
+            9.25,
+            0.0
+          ],
+          "worldPosition": [
+            0.0,
+            11.0,
+            0.0
+          ],
+          "tags": []
+        }
+      ]
+    },
+    {
+      "template": "EggStation_1",
+      "part": "EggStation",
+      "role": "station shell: egg station (zones 1 and 5)",
+      "kind": "station",
+      "issue": 144,
+      "zone": null,
+      "variant": 1,
+      "seed": 14430,
+      "mesh": "glb/EggStation_1.glb",
+      "texture": "world1_stations_palette.png",
+      "glbSha256": "134044c6a1482585b244ee9a7e82722a5f93ab85a711e64bd60b6d3133963dca",
+      "triangles": 1808,
+      "budget": 3000,
+      "size": [
+        10.0,
+        12.0,
+        10.0
+      ],
+      "height": 12.0,
+      "meshSize": [
+        10.0,
+        12.0,
+        10.0
+      ],
+      "meshCentre": [
+        0.0,
+        6.0,
+        0.0
+      ],
+      "meshTransparency": null,
+      "scaleMin": null,
+      "scaleMax": null,
+      "modelTags": [
+        "EggStation"
+      ],
+      "streamingMode": "Atomic",
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            8.5,
+            0.8,
+            8.5
+          ],
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "Egg",
+          "primaryPart": false,
+          "size": [
+            3.315,
+            5.85,
+            3.315
+          ],
+          "position": [
+            0.0,
+            3.725,
+            0.0
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "Roof",
+          "primaryPart": false,
+          "size": [
+            10.0,
+            3.15,
+            10.0
+          ],
+          "position": [
+            0.0,
+            9.825,
+            0.0
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "PostFrontLeft",
+          "primaryPart": false,
+          "size": [
+            0.56,
+            7.45,
+            0.56
+          ],
+          "position": [
+            -3.3,
+            4.525,
+            3.3
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "PostFrontRight",
+          "primaryPart": false,
+          "size": [
+            0.56,
+            7.45,
+            0.56
+          ],
+          "position": [
+            3.3,
+            4.525,
+            3.3
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "PostBackLeft",
+          "primaryPart": false,
+          "size": [
+            0.56,
+            7.45,
+            0.56
+          ],
+          "position": [
+            -3.3,
+            4.525,
+            -3.3
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "PostBackRight",
+          "primaryPart": false,
+          "size": [
+            0.56,
+            7.45,
+            0.56
+          ],
+          "position": [
+            3.3,
+            4.525,
+            -3.3
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        }
+      ],
+      "attachments": [
+        {
+          "name": "LabelAnchor",
+          "box": "Foot",
+          "position": [
+            0.0,
+            12.6,
+            0.0
+          ],
+          "worldPosition": [
+            0.0,
+            13.0,
+            0.0
+          ],
+          "tags": []
+        }
+      ]
+    },
+    {
+      "template": "Barrier_1",
+      "part": "Barrier",
+      "role": "station shell: half transparent, glowing gate (7.6)",
+      "kind": "station",
+      "issue": 144,
+      "zone": null,
+      "variant": 1,
+      "seed": 14440,
+      "mesh": "glb/Barrier_1.glb",
+      "texture": "world1_stations_palette.png",
+      "glbSha256": "7e236fa432e92150a5f913947a6b67c2792b7e2e321ebe3b1e8411560df8970b",
+      "triangles": 2260,
+      "budget": 3000,
+      "size": [
+        150.0,
+        20.0,
+        2.0
+      ],
+      "height": 20.0,
+      "meshSize": [
+        150.0,
+        20.0,
+        2.0
+      ],
+      "meshCentre": [
+        0.0,
+        10.0,
+        0.0
+      ],
+      "meshTransparency": 0.5,
+      "scaleMin": null,
+      "scaleMax": null,
+      "modelTags": [
+        "Barrier"
+      ],
+      "streamingMode": "Atomic",
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            150.0,
+            20.0,
+            2.0
+          ],
+          "position": [
+            0.0,
+            10.0,
+            0.0
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        }
+      ],
+      "attachments": [
+        {
+          "name": "LabelAnchor",
+          "box": "Foot",
+          "position": [
+            0.0,
+            11.0,
+            0.0
+          ],
+          "worldPosition": [
+            0.0,
+            21.0,
+            0.0
+          ],
+          "tags": []
+        }
+      ]
+    },
+    {
+      "template": "FindPointMarker_1",
+      "part": "FindPointMarker",
+      "role": "marker, no mesh: FindPoint attachment in an invisible foot",
+      "kind": "marker",
+      "issue": 144,
+      "zone": null,
+      "variant": 1,
+      "seed": null,
+      "mesh": null,
+      "texture": null,
+      "glbSha256": null,
+      "triangles": 0,
+      "budget": 0,
+      "size": [
+        1.0,
+        0.2,
+        1.0
+      ],
+      "height": 0.2,
+      "meshSize": null,
+      "meshCentre": null,
+      "meshTransparency": null,
+      "scaleMin": null,
+      "scaleMax": null,
+      "modelTags": [],
+      "streamingMode": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.0,
+            0.2,
+            1.0
+          ],
+          "position": [
+            0.0,
+            0.1,
+            0.0
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": false,
+          "canQuery": false,
+          "canTouch": false
+        }
+      ],
+      "attachments": [
+        {
+          "name": "FindPoint",
+          "box": "Foot",
+          "position": [
+            0.0,
+            -0.1,
+            0.0
+          ],
+          "worldPosition": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "tags": [
+            "FindPoint"
+          ]
         }
       ]
     }

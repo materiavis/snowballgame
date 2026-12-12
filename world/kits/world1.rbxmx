@@ -1401,5 +1401,52 @@
         </Properties>
       </Item>
     </Item>
+    <Item class="Model" referent="56">
+      <Properties>
+        <string name="Name">FindPointMarker_1</string>
+        <Ref name="PrimaryPart">57</Ref>
+      </Properties>
+      <Item class="Part" referent="57">
+        <Properties>
+          <string name="Name">Foot</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>0.1000061</Y>
+            <Z>0</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.19999695</Y>
+            <Z>1</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+        <Item class="Attachment" referent="58">
+          <Properties>
+            <string name="Name">FindPoint</string>
+            <Vector3 name="Position">
+              <X>0</X>
+              <Y>-0.1000061</Y>
+              <Z>0</Z>
+            </Vector3>
+            <BinaryString name="Tags">RmluZFBvaW50</BinaryString>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
   </Item>
 </roblox>

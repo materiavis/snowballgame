@@ -1,4 +1,4 @@
-"""Mesh check of the world1 kit (issue #142, rewritten after the Look review FAIL, F14).
+"""Mesh check of the world1 kit (issue #142, F14; stations of issue #144 in checkstations.py).
 
     python tools/kit/world1/check.py --out <folder written by generate.py>
 
@@ -20,6 +20,7 @@ import numpy as np
 from PIL import Image
 
 import meshkit as mk
+from checkstations import check_stations
 
 HERE = Path(__file__).resolve().parent
 TOL = 1e-3
@@ -63,6 +64,8 @@ def check(parts: dict, out: Path) -> tuple[list[str], list[tuple]]:
     names, seeds = set(), set()
     counts = {}
     for entry in parts.get("templates", []):
+        if entry.get("issue") == 144:
+            continue  # stations and the marker: checkstations.py
         name = entry.get("template", "?")
         part = entry.get("part")
         where = name
@@ -241,9 +244,12 @@ def main():
     args = parser.parse_args()
     parts = json.loads(Path(args.parts).read_text(encoding="utf-8"))
     problems, rows = check(parts, Path(args.out))
-    print(f"{'template':<16} {'seed':>6} {'tris':>5} {'budget':>6}  {'size (x, y, z)':<24} {'scale':<8} boxes")
+    station_problems, station_rows = check_stations(parts, Path(args.out))
+    problems += station_problems
+    rows += station_rows
+    print(f"{'template':<18} {'seed':>6} {'tris':>5} {'budget':>6}  {'size (x, y, z)':<24} {'scale':<8} boxes")
     for name, seed, tris, budget, size, scale_text, boxes in rows:
-        print(f"{name:<16} {seed:>6} {tris:>5} {budget:>6}  {str(size):<24} {scale_text:<8} {boxes}")
+        print(f"{name:<18} {str(seed):>6} {tris:>5} {budget:>6}  {str(size):<24} {scale_text:<8} {boxes}")
     if problems:
         print(f"\nFAIL: {len(problems)} problem(s)")
         for text in problems:

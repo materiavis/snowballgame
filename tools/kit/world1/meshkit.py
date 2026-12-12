@@ -282,12 +282,16 @@ def normalise(mesh: Mesh, height: float):
     return Mesh(vertices, mesh.faces, mesh.materials), mapping
 
 
-def bake(mesh: Mesh, gradient=(0.0, 1.0)):
+def bake(mesh: Mesh, gradient=(0.0, 1.0), uv=None):
     """Return (positions, normals, uvs, indices) with light and height gradient baked into UVs.
+
+    `uv(material, t, light)` maps to texture coordinates; the default is this palette's band_uv
+    (the station palette of #144 passes its own).
 
     The light is mostly from above (the template is turned around Y by the world-builder, so a
     side light would point the wrong way) times a height ambient occlusion.
     """
+    uv = band_uv if uv is None else uv
     normals = vertex_normals(mesh.vertices, mesh.faces)
     height = mesh.vertices[:, 1].max()
     t_raw = mesh.vertices[:, 1] / height
@@ -309,7 +313,7 @@ def bake(mesh: Mesh, gradient=(0.0, 1.0)):
                 keys[key] = index
                 positions.append(mesh.vertices[vertex])
                 out_normals.append(normals[vertex])
-                uvs.append(band_uv(np.array([material]), t[vertex : vertex + 1], light[vertex : vertex + 1])[0])
+                uvs.append(uv(np.array([material]), t[vertex : vertex + 1], light[vertex : vertex + 1])[0])
             tri.append(index)
         indices.append(tri)
     return (
@@ -329,7 +333,7 @@ def _pad(data: bytes, filler: bytes) -> bytes:
     return data + filler * ((4 - len(data) % 4) % 4)
 
 
-def write_glb(path, name: str, positions, normals, uvs, indices, png: bytes) -> bytes:
+def write_glb(path, name: str, positions, normals, uvs, indices, png: bytes, texture_name: str = "world1_palette") -> bytes:
     chunks = [
         positions.astype("<f4").tobytes(),
         normals.astype("<f4").tobytes(),
@@ -368,7 +372,7 @@ def write_glb(path, name: str, positions, normals, uvs, indices, png: bytes) -> 
         ],
         "materials": [
             {
-                "name": "world1_palette",
+                "name": texture_name,
                 "pbrMetallicRoughness": {
                     "baseColorTexture": {"index": 0},
                     "metallicFactor": 0.0,
@@ -378,7 +382,7 @@ def write_glb(path, name: str, positions, normals, uvs, indices, png: bytes) -> 
         ],
         "textures": [{"source": 0, "sampler": 0}],
         "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
-        "images": [{"name": "world1_palette", "mimeType": "image/png", "bufferView": 4}],
+        "images": [{"name": texture_name, "mimeType": "image/png", "bufferView": 4}],
         "accessors": [
             {"bufferView": 0, "componentType": 5126, "count": len(positions), "type": "VEC3", "min": lo, "max": hi},
             {"bufferView": 1, "componentType": 5126, "count": len(normals), "type": "VEC3"},

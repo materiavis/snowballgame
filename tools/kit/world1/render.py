@@ -34,14 +34,18 @@ def font(size: int):
 
 
 class Item:
-    """One mesh in the scene: positions, triangles and either uv+texture or a flat colour."""
+    """One mesh in the scene: positions, triangles and either uv+texture or a flat colour.
+    `texture` overrides the sheet's texture (the stations have their own palette); `alpha` < 1
+    draws it see-through (the Barrier's MeshPart Transparency 0.5 of #144)."""
 
-    def __init__(self, positions, indices, normals, uvs=None, colour=None):
+    def __init__(self, positions, indices, normals, uvs=None, colour=None, texture=None, alpha=1.0):
         self.positions = positions
         self.indices = indices
         self.normals = normals
         self.uvs = uvs
         self.colour = colour
+        self.texture = texture
+        self.alpha = alpha
 
     def placed(self, scale=1.0, yaw=0.0, offset=(0.0, 0.0, 0.0)):
         rot = mk.rot_y(yaw)
@@ -51,12 +55,20 @@ class Item:
             self.normals @ rot.T,
             self.uvs,
             self.colour,
+            self.texture,
+            self.alpha,
         )
 
+    def cropped(self, xmin, xmax):
+        """Only the triangles with every corner between xmin and xmax (a close-up of the gate)."""
+        xs = self.positions[self.indices][:, :, 0]
+        keep = (xs.min(axis=1) >= xmin) & (xs.max(axis=1) <= xmax)
+        return Item(self.positions, self.indices[keep], self.normals, self.uvs, self.colour, self.texture, self.alpha)
 
-def load_item(path) -> Item:
+
+def load_item(path, texture=None, alpha=1.0) -> Item:
     data = mk.read_glb(path)
-    return Item(data["positions"], data["indices"], data["normals"], data["uvs"])
+    return Item(data["positions"], data["indices"], data["normals"], data["uvs"], texture=texture, alpha=alpha)
 
 
 def flat_item(mesh: mk.Mesh, colour) -> Item:
@@ -118,7 +130,7 @@ def render(items, width, height, *, pitch, yaw=0.0, pixels_per_stud=None, centre
     """Orthographic render. Returns (image, project) where project maps world points to pixels."""
     w, h = width * SS, height * SS
     view = mk.rot_x(pitch) @ mk.rot_y(yaw)
-    all_points = np.vstack([it.positions for it in items]) @ view.T
+    all_points = np.vstack([it.positions[np.unique(it.indices)] for it in items]) @ view.T
     lo, hi = all_points.min(axis=0), all_points.max(axis=0)
     if pixels_per_stud is None:
         pixels_per_stud = 0.86 * min(width / max(hi[0] - lo[0], 1e-6), height / max(hi[1] - lo[1], 1e-6))
@@ -135,10 +147,16 @@ def render(items, width, height, *, pitch, yaw=0.0, pixels_per_stud=None, centre
     depth = np.full((h, w), -np.inf)
     light_dir = np.array([0.35, 0.8, 0.5])
     light_dir /= np.linalg.norm(light_dir)
-    tex = None if texture is None else np.asarray(texture, dtype=np.float64) / 255
-    for item in items:
+    sheet_tex = None if texture is None else np.asarray(texture, dtype=np.float64) / 255
+    seen = np.zeros((h, w), dtype=bool)
+    # Opaque items first, then see-through ones back to front over them (no depth write).
+    for item in sorted(items, key=lambda it: it.alpha < 1):
+        tex = sheet_tex if item.texture is None else np.asarray(item.texture, dtype=np.float64) / 255
         screen = project(item.positions)
-        for tri in item.indices:
+        order = item.indices
+        if item.alpha < 1:
+            order = order[np.argsort(screen[order][:, :, 2].mean(axis=1))]
+        for tri in order:
             p = screen[tri]
             x0, x1 = int(max(0, np.floor(p[:, 0].min()))), int(min(w - 1, np.ceil(p[:, 0].max())))
             y0, y1 = int(max(0, np.floor(p[:, 1].min()))), int(min(h - 1, np.ceil(p[:, 1].max())))
@@ -176,11 +194,17 @@ def render(items, width, height, *, pitch, yaw=0.0, pixels_per_stud=None, centre
                 base = np.broadcast_to(item.colour, a.shape + (3,))
                 shade = (0.55 + 0.45 * lambert)[..., None]
             region = colour_buf[y0 : y1 + 1, x0 : x1 + 1]
-            region[mask] = np.clip(base * shade, 0, 1)[mask]
-            sub[mask] = z[mask]
+            colour = np.clip(base * shade, 0, 1)
+            if item.alpha < 1:
+                region[mask] = region[mask] * (1 - item.alpha) + colour[mask] * item.alpha
+                seen[y0 : y1 + 1, x0 : x1 + 1] |= mask
+            else:
+                region[mask] = colour[mask]
+                sub[mask] = z[mask]
     image = Image.fromarray(np.round(colour_buf * 255).astype(np.uint8), "RGB")
     image = image.resize((width, height), Image.LANCZOS)
-    coverage = Image.fromarray(np.where(np.isfinite(depth), 255, 0).astype(np.uint8), "L").resize((width, height), Image.LANCZOS)
+    covered = np.isfinite(depth) | seen
+    coverage = Image.fromarray(np.where(covered, 255, 0).astype(np.uint8), "L").resize((width, height), Image.LANCZOS)
 
     def to_pixels(points):
         s = project(points)
@@ -201,7 +225,8 @@ def lineup(entries, gap=1.0):
     """Place items left to right on a line at z = 0. entries: (item, label)."""
     placed, labels, x = [], [], 0.0
     for item, label in entries:
-        lo, hi = item.positions.min(axis=0), item.positions.max(axis=0)
+        used = item.positions[np.unique(item.indices)]
+        lo, hi = used.min(axis=0), used.max(axis=0)
         width = hi[0] - lo[0]
         shift = x - lo[0]
         placed.append(item.placed(offset=(shift, 0.0, -(lo[2] + hi[2]) / 2)))
@@ -285,19 +310,121 @@ HERE_OUT = Path(".")
 TRANSITION_HEIGHT = 7.41  # H(2), plan section 3: large parts may stand in zone 2 at least this high
 
 
+# Issue #144, section Gallery: the stations next to the character and the ball at 100 % of D(z)
+# for zone 1 and zone 10 (concept 7.3: D(1) = 4.00, D(10) = 12.50).
+BALL_Z01, BALL_Z10 = 4.00, 12.50
+
+
+def box_item(size, colour):
+    w, h, d = size
+    lo, hi = np.array([-w / 2, 0.0, -d / 2]), np.array([w / 2, h, d / 2])
+    corners = np.array([[(hi if (i >> k) & 1 else lo)[k] for k in range(3)] for i in range(8)])
+    faces = np.array([[0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5]])
+    return flat_item(mk.Mesh(corners, faces, np.zeros(len(faces), dtype=int)), colour)
+
+
+def render_stations(parts, c):
+    """Previews and gallery sheets of the issue #144 templates (stations and the marker)."""
+    station_tex = Image.open(HERE_OUT / parts["stationTexture"]["file"]).convert("RGB")
+    entries = [e for e in parts["templates"] if e.get("issue") == 144]
+    items = {}
+    for entry in entries:
+        if entry["mesh"] is None:
+            continue
+        alpha = 1.0 - (entry.get("meshTransparency") or 0.0)
+        item = load_item(HERE_OUT / entry["mesh"], texture=station_tex, alpha=alpha)
+        items[entry["part"]] = (item, entry)
+        w, h, d = entry["size"]
+        info = f"seed {entry['seed']}   {entry['triangles']}/{entry['budget']} tris   {w:g} x {d:g} x {h:g} studs (W x D x H)"
+        preview(HERE_OUT / "previews" / f"{entry['template']}.png", entry["template"], item, info, station_tex)
+
+    figure = (character(c), f"character\nC = {c:.1f}")
+    ball_colour = (200, 214, 255)
+    ball_1 = (sphere(BALL_Z01 / 2, ball_colour), f"ball 100 % Z01\nD = {BALL_Z01:.2f}")
+    ball_10 = (sphere(BALL_Z10 / 2, ball_colour), f"ball 100 % Z10\nD = {BALL_Z10:.2f}")
+    refs = [figure, ball_1, ball_10]
+
+    def label(part, extra=""):
+        _, e = items[part]
+        w, h, d = e["size"]
+        return f"{e['template']}\n{w:g} x {d:g} x {h:g}{extra}"
+
+    marker = next(e for e in entries if e["part"] == "FindPointMarker")
+    foot = next(b for b in marker["boxes"] if b["primaryPart"])
+    marker_item = (box_item(foot["size"], (250, 204, 60)), "FindPointMarker_1\nfoot 1 x 1 x 0.2\n(invisible in game)")
+    note = "Front view, orthographic: heights are exact. Dashed lines mark multiples of the character height C = 5. Grey/blue = size references only."
+    yaw = 0.0
+    stations = [
+        (items["Scale"][0].placed(yaw=yaw), label("Scale", "\nbody 10, arch 20")),
+        (items["UpgradeStand"][0].placed(yaw=yaw), label("UpgradeStand")),
+        (items["EggStation"][0].placed(yaw=yaw), label("EggStation")),
+    ]
+    gallery_sheet(
+        HERE_OUT / "gallery" / "07_stations_sizes.png",
+        "world1 stations (#144) next to the character and the ball at 100 % of D(z) for zone 1 and zone 10",
+        refs + stations + [marker_item],
+        character=c,
+        levels=(1.0, 2.0, 2.4, 4.0),
+        width=2600,
+        height=1100,
+        note=note,
+    )
+    barrier, _ = items["Barrier"]
+    gallery_sheet(
+        HERE_OUT / "gallery" / "08_barrier_full.png",
+        "world1 Barrier_1 (#144): 150 x 2 x 20, half transparent (MeshPart Transparency 0.5), whole width",
+        refs + [(barrier, label("Barrier"))],
+        character=c,
+        levels=(1.0, 4.0),
+        width=2600,
+        height=700,
+        note=note,
+    )
+    centre = barrier.cropped(-32.0, 32.0)
+    gallery_sheet(
+        HERE_OUT / "gallery" / "08b_barrier_centre.png",
+        "world1 Barrier_1: middle part (x from -32 to 32) with the padlock, next to the references",
+        refs + [(centre, "Barrier_1, middle\n(cut at x = +-32)")],
+        character=c,
+        levels=(1.0, 2.0, 4.0),
+        width=2400,
+        height=1000,
+        note=note,
+    )
+    look_yaw = 25.0
+    look = [(items[p][0].placed(yaw=look_yaw), items[p][1]["template"]) for p in ("Scale", "UpgradeStand", "EggStation")]
+    gallery_sheet(
+        HERE_OUT / "gallery" / "09_stations_look.png",
+        "world1 stations (#144): look, camera from above",
+        refs + look + [(centre.placed(yaw=look_yaw * 0.4), "Barrier_1 (middle)")],
+        character=c,
+        width=2800,
+        height=1100,
+        pitch=25.0,
+        note="Orthographic, camera pitch 25 deg (closer to the game camera). For the look; sizes are on sheets 07 and 08.",
+    )
+
+
 def main():
     global HERE_OUT
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", required=True)
     parser.add_argument("--parts", default=str(HERE / "parts.json"))
+    parser.add_argument("--only", choices=["all", "stations"], default="all", help="stations: only the #144 templates")
     args = parser.parse_args()
     HERE_OUT = Path(args.out).resolve()
     parts = json.loads(Path(args.parts).read_text(encoding="utf-8"))
     texture = Image.open(HERE_OUT / "world1_palette.png").convert("RGB")
     (HERE_OUT / "previews").mkdir(exist_ok=True)
     (HERE_OUT / "gallery").mkdir(exist_ok=True)
+    render_stations(parts, parts["character"])
+    if args.only == "stations":
+        print(f"wrote station previews and gallery to {HERE_OUT}")
+        return
     items = {}
     for entry in parts["templates"]:
+        if entry.get("issue") == 144:
+            continue
         item = load_item(HERE_OUT / entry["mesh"])
         items[entry["template"]] = (item, entry)
         info = f"seed {entry['seed']}   {entry['triangles']}/{entry['budget']} tris   size {entry['meshSize']} studs"
