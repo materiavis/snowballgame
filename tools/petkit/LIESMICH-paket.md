@@ -15,9 +15,10 @@ Alle 51 Pets aus dem Konzept «02 - Snow Rush» (Abschnitt 7.9 und Anhang Pet-Ka
 
 - Ein Mesh und eine Textur pro Pet (256 × 128 Pixel), unter 3'000 Dreiecken
 - 1 Einheit = 1 Stud, Y zeigt nach oben, die Vorderseite zeigt nach +Z, der Nullpunkt liegt unten in der Mitte
-- Grösse nach Seltenheit: Gewöhnlich 2.7, Ungewöhnlich 2.9, Selten 3.1, Episch 3.4, Legendär 3.7, Geheim 3.9 Studs (Körper ohne Glitzer und Heiligenschein; bei langen oder breiten Pets entsprechend weniger hoch). Die Masse in `pets.json` sind die ganze Box inklusive Glitzer.
+- Grösse bei allen Seltenheiten: Körper höchstens 2.25 Studs hoch, 2.5 breit und 4.0 lang (Entscheide Marco 09.12. und 10.12.2026), gemessen ohne Glitzer und Heiligenschein. Zu breite oder zu lange Pets werden gleichmässig verkleinert und sind dann weniger als 2.25 hoch. Die Masse in `pets.json` sind die ganze Box inklusive Glitzer.
 - Schatten und Farbverläufe stecken in der Textur, darum sehen die Pets auch mit einfachem Licht auf dem Handy plastisch aus
-- Glitzersterne und Heiligenscheine sind Teil des Modells
+- Glitzersterne und Heiligenscheine sind Teil des Modells (volle Version)
+- Leichte Version für fremde Pets (#134): höchstens 600 Dreiecke, ohne Glitzersterne und Heiligenschein (eigene Deko eines Pets bleibt); Skalierungsfaktor, Nullpunkt, Vorderseite und Textur wie bei der vollen Version; die Körperhöhe kann bis 0.05 Studs abweichen. Bau mit `bauen2.py <slug> --leicht`
 
 ## Import in Roblox Studio
 
@@ -35,7 +36,7 @@ Gold, Regenbogen und Frostig brauchen kein eigenes Modell: Es reicht, die Textur
 
 - Partikel und Licht in den zwei `effektfarben` aus `pets.json`
 - Je seltener, desto mehr: Gewöhnlich kurzer Schein, Selten Glitzer, Episch zusätzlich Lichtstrahlen, Legendär und Geheim zusätzlich die Einblendung, die im Konzept schon vorgesehen ist (7.9)
-- Die Pets sind nach Seltenheit unterschiedlich gross, das macht seltene Pets schon beim Mitlaufen erkennbar
+- Alle Pets passen in dieselbe Box (2.25 hoch, 2.5 breit, 4.0 lang); seltene Pets erkennt man an Zubehör, Glitzer und Heiligenschein
 
 ## Offen
 

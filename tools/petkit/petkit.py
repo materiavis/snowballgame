@@ -230,7 +230,7 @@ def uv_for(mat, ao):
     return np.stack([np.full(len(ao), (mat + 0.5) * SW / TEX), 0.01 + 0.98 * np.clip(ao, 0, 1)], 1)
 
 # ---------- GLB ----------
-def write_glb(path, name, pos, nrm, uv, idx, png):
+def write_glb(path, name, pos, nrm, uv, idx, png, extras=None):
     pos = pos.astype('<f4'); nrm = nrm.astype('<f4'); uv = uv.astype('<f4')
     assert len(pos) < 65535
     idx = idx.astype('<u2').ravel()
@@ -262,6 +262,7 @@ def write_glb(path, name, pos, nrm, uv, idx, png):
       ],
       'bufferViews': views, 'buffers': [{'byteLength': len(bin_)}],
     }
+    if extras: j['nodes'][0]['extras'] = extras
     js = json.dumps(j, separators=(',', ':')).encode()
     js += b' ' * ((-len(js)) % 4)
     total = 12 + 8 + len(js) + 8 + len(bin_)

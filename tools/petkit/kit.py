@@ -106,7 +106,11 @@ def shade(h):
     hh, ss, vv = colorsys.rgb_to_hsv(*c)
     c = np.array(colorsys.hsv_to_rgb(hh, min(1, ss * 1.25 + .06), vv)) * 255
     return '#%02X%02X%02X' % tuple(int(x) for x in np.clip(np.round(c), 0, 255))
-RARITY_SIZE = [2.7, 2.9, 3.1, 3.4, 3.7, 3.9]   # Zielgrösse in Studs, je seltener desto grösser
+RARITY_SIZE = [2.25] * 6   # Körperhöhe in Studs, alle Seltenheiten gleich (Entscheid Marco 09.12.2026: höchstens 2.25 bei Spielfigur 5)
+MAX_BREITE, MAX_LAENGE = 2.5, 4.0   # Körper höchstens so breit (X) und so lang (Z), in Studs (Entscheid Marco 10.12.2026)
+
+TRIS_VOLL, TRIS_LEICHT = 2950, 600   # Dreiecke: volle Version (eigenes Pet) und leichte Version (fremde Pets, #134)
+EXTRA = ('spark', 'halo')            # Glitzersterne und Heiligenschein: zählen nicht zur Grösse, fehlen in der leichten Version
 
 # ---------- Pet ----------
 class Pet:
@@ -206,7 +210,20 @@ class Pet:
         i = g[s.all(g) < .09]
         return i.min(0) - .12, i.max(0) + .12
 
-    def build(s, out, voxel=.022, target=2950):
+    def build(s, out, voxel=.022, target=None, leicht=False, voll=None):
+        """leicht=True baut die leichte Version: höchstens TRIS_LEICHT Dreiecke, ohne Glitzersterne und
+        Heiligenschein. Vorderseite und Textur bleiben wie bei der vollen Version. Die leichte Version wird
+        nicht selbst ausgerichtet: voll sind die Angaben der vollen Version (voll_aus_glb). Sie übernimmt deren
+        Skalierungsfaktor und Nullpunkt, die Geometrie bleibt unverändert (Entscheide Marco 10.12.2026). Weil
+        die Reduktion Spitzen leicht kappt, kann ihr Körper wenige Hundertstel kleiner sein als der volle."""
+        if target is None: target = TRIS_LEICHT if leicht else TRIS_VOLL
+        if not leicht: return s._build(out, voxel, target)
+        assert voll, f'{s.name}: die leichte Version braucht die Angaben der vollen Version (zuerst voll bauen)'
+        hardp = s.hardp; s.hardp = [h for h in hardp if h[1] not in EXTRA]   # Farben bleiben in der Textur
+        try: return s._build(out, voxel, target, voll)
+        finally: s.hardp = hardp
+
+    def _build(s, out, voxel, target, voll=None):
         s.layout(); lo, hi = s.bounds()
         layers = [s.fur] + [f for f, _ in s.hardp]
         field = s.all
@@ -249,19 +266,32 @@ class Pet:
             for h, w in ((.03, .5), (.07, .3), (.15, .2), (.3, .12), (.5, .06)):
                 occ += w * np.clip((h - ao_f(p + n * h)) / h, 0, 1)
             P.append(p); N.append(n); UV.append(uv(mat, 1 - occ, p)); I.append(inv.reshape(-1, 3) + base); base += len(p)
-            XT.append(np.full(len(p), mat in ('spark', 'halo')))
+            XT.append(np.full(len(p), mat in EXTRA))
         for pts, w, mat in s.rib:
             rv, rn, rf = ribbon(s.fur, pts, w)
             P.append(rv); N.append(rn); UV.append(uv(mat, np.ones(len(rv)), rv)); I.append(rf + base); base += len(rv)
             XT.append(np.zeros(len(rv), bool))
         P = np.concatenate(P); N = np.concatenate(N); UV = np.concatenate(UV); I = np.concatenate(I)
-        core = P[~np.concatenate(XT)]          # Glitzer und Heiligenschein zählen nicht zur Grösse
-        b0, b1 = core.min(0), core.max(0); b0[1] = P[:, 1].min() if not s.ground else b0[1]
-        ext = b1 - b0
-        if s.target: s.scale = s.target / max(ext[1], .72 * max(ext[0], ext[2]))
+        kern = np.where(~np.concatenate(XT))[0]   # Glitzer und Heiligenschein zählen nicht zur Grösse
+        core = P[kern]; k0, k1 = core.min(0), core.max(0)
+        if voll:
+            # Leichte Version: Faktor und Nullpunkt der vollen Version, gemessen wird nur für die Angabe in der Datei
+            b0, b1 = np.array(voll['box'], float); s.scale = voll['faktor']
+        else:
+            b0, b1 = k0.copy(), k1.copy(); b0[1] = P[:, 1].min() if not s.ground else b0[1]
+            ext = b1 - b0
+            # Körper so gross wie möglich innerhalb der drei Grenzen (Entscheide 09.12. und 10.12.2026): Höhe
+            # s.target, Breite MAX_BREITE, Länge MAX_LAENGE. Zu breite oder zu lange Pets werden gleichmässig verkleinert.
+            if s.target: s.scale = min(s.target / ext[1], MAX_BREITE / ext[0], MAX_LAENGE / ext[2])
         P = (P - np.array([(b0[0] + b1[0]) / 2, b0[1], (b0[2] + b1[2]) / 2])) * s.scale
-        write_glb(out, s.name, P, N, UV, I, s.palette())
-        return dict(tris=int(len(I)), size=[round(float(x), 2) for x in (b1 - b0) * s.scale])
+        # Körpermasse: bei der vollen Version die Box, nach der skaliert wurde; bei der leichten ihr eigener Körper
+        koerper = [round(float(x), 4) for x in ((k1 - k0) if voll else (b1 - b0)) * s.scale]
+        # Körpermasse, Faktor und die Boxen vor dem Skalieren stehen in der Datei: pruefen.py und die leichte Version lesen sie
+        extras = {'koerper': koerper, 'faktor': float(s.scale), 'box': [[float(x) for x in b0], [float(x) for x in b1]],
+                  'kern': [[float(x) for x in k0], [float(x) for x in k1]]}
+        write_glb(out, s.name, P, N, UV, I, s.palette(), extras=extras)
+        info = dict(tris=int(len(I)), size=[round(x, 2) for x in koerper], faktor=round(float(s.scale), 5))
+        return info
 
     def palette(s):
         img = np.zeros((TH, TW, 3), np.uint8) + 255
@@ -283,6 +313,12 @@ class Pet:
         def chunk(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
         return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', TW, TH, 8, 2, 0, 0, 0)) +
                 chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
+
+def voll_aus_glb(path):
+    """Angaben, mit denen eine volle .glb gebaut wurde (Faktor, Box): Vorgabe für die leichte Version."""
+    import json
+    b = open(path, 'rb').read(); j = json.loads(b[20:20 + struct.unpack('<I', b[12:16])[0]])
+    return j['nodes'][0]['extras']
 
 # ---------- Ohren ----------
 def ear(P, base, tip, r1, r2, n=(.25, .1, 1), f=.5, inner='inner', mid=None):
