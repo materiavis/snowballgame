@@ -3,9 +3,11 @@
     python tools/kit/world1/render.py --out <same folder as generate.py --out>
 
 Reads <out>/glb/*.glb and tools/kit/world1/parts.json. Writes <out>/previews/<Template>.png
-(four views each) and <out>/gallery/*.png (templates next to the reference sizes of issue #142).
+(four views each) and <out>/gallery/*.png (templates next to the reference sizes of the issues).
 Reference objects are plain grey/blue stand-ins, not assets: character 5 studs, ball at 40 % and
-100 % of D(1) = 4.00, a pet at 2.7 and 3.9 studs.
+100 % of D(1) = 4.00, a pet at 2.7 and 3.9 studs (zone 1 parts, #142); for the stations (#144) the
+ball at 100 % of D(1) and D(10) and one pet 2.25 studs high. The station sheets of the round after
+the Look review of 2026-12-12 are named r2_*.png.
 """
 
 from __future__ import annotations
@@ -64,6 +66,15 @@ class Item:
         xs = self.positions[self.indices][:, :, 0]
         keep = (xs.min(axis=1) >= xmin) & (xs.max(axis=1) <= xmax)
         return Item(self.positions, self.indices[keep], self.normals, self.uvs, self.colour, self.texture, self.alpha)
+
+    def clipped(self, lo, hi):
+        """Only the triangles whose middle lies inside the box lo..hi (a close-up of a detail)."""
+        mid = self.positions[self.indices].mean(axis=1)
+        keep = ((mid >= np.asarray(lo)) & (mid <= np.asarray(hi))).all(axis=1)
+        return Item(self.positions, self.indices[keep], self.normals, self.uvs, self.colour, self.texture, self.alpha)
+
+    def opaque(self):
+        return Item(self.positions, self.indices, self.normals, self.uvs, self.colour, self.texture, 1.0)
 
 
 def load_item(path, texture=None, alpha=1.0) -> Item:
@@ -126,10 +137,14 @@ def pet(height):
     return flat_item(mesh.transformed(np.eye(3) * (height / top)), colour)
 
 
-def render(items, width, height, *, pitch, yaw=0.0, pixels_per_stud=None, centre=None, texture=None):
-    """Orthographic render. Returns (image, project) where project maps world points to pixels."""
+def render(items, width, height, *, pitch, yaw=0.0, pixels_per_stud=None, centre=None, texture=None, focus=None):
+    """Orthographic render. Returns (image, project) where project maps world points to pixels.
+    `focus` = (world point, studs across the picture) zooms in on a detail."""
     w, h = width * SS, height * SS
     view = mk.rot_x(pitch) @ mk.rot_y(yaw)
+    if focus is not None:
+        point = np.asarray(focus[0], dtype=np.float64) @ view.T
+        centre, pixels_per_stud = (point[0], point[1]), width / focus[1]
     all_points = np.vstack([it.positions[np.unique(it.indices)] for it in items]) @ view.T
     lo, hi = all_points.min(axis=0), all_points.max(axis=0)
     if pixels_per_stud is None:
@@ -150,12 +165,15 @@ def render(items, width, height, *, pitch, yaw=0.0, pixels_per_stud=None, centre
     sheet_tex = None if texture is None else np.asarray(texture, dtype=np.float64) / 255
     seen = np.zeros((h, w), dtype=bool)
     # Opaque items first, then see-through ones back to front over them (no depth write).
+    # A see-through item is drawn as a solid object into its own layer (with its own depth test,
+    # so its parts hide each other correctly) and the layer is then laid over the picture.
     for item in sorted(items, key=lambda it: it.alpha < 1):
         tex = sheet_tex if item.texture is None else np.asarray(item.texture, dtype=np.float64) / 255
         screen = project(item.positions)
         order = item.indices
+        scene_colour, scene_depth = colour_buf, depth
         if item.alpha < 1:
-            order = order[np.argsort(screen[order][:, :, 2].mean(axis=1))]
+            colour_buf, depth = colour_buf.copy(), depth.copy()
         for tri in order:
             p = screen[tri]
             x0, x1 = int(max(0, np.floor(p[:, 0].min()))), int(min(w - 1, np.ceil(p[:, 0].max())))
@@ -195,12 +213,13 @@ def render(items, width, height, *, pitch, yaw=0.0, pixels_per_stud=None, centre
                 shade = (0.55 + 0.45 * lambert)[..., None]
             region = colour_buf[y0 : y1 + 1, x0 : x1 + 1]
             colour = np.clip(base * shade, 0, 1)
-            if item.alpha < 1:
-                region[mask] = region[mask] * (1 - item.alpha) + colour[mask] * item.alpha
-                seen[y0 : y1 + 1, x0 : x1 + 1] |= mask
-            else:
-                region[mask] = colour[mask]
-                sub[mask] = z[mask]
+            region[mask] = colour[mask]
+            sub[mask] = z[mask]
+        if item.alpha < 1:
+            drawn = depth > scene_depth
+            scene_colour[drawn] = scene_colour[drawn] * (1 - item.alpha) + colour_buf[drawn] * item.alpha
+            seen |= drawn
+            colour_buf, depth = scene_colour, scene_depth
     image = Image.fromarray(np.round(colour_buf * 255).astype(np.uint8), "RGB")
     image = image.resize((width, height), Image.LANCZOS)
     covered = np.isfinite(depth) | seen
@@ -225,11 +244,12 @@ def lineup(entries, gap=1.0):
     """Place items left to right on a line at z = 0. entries: (item, label)."""
     placed, labels, x = [], [], 0.0
     for item, label in entries:
-        used = item.positions[np.unique(item.indices)]
+        group = item if isinstance(item, list) else [item]  # a list = shapes that stay together
+        used = np.vstack([it.positions[np.unique(it.indices)] for it in group])
         lo, hi = used.min(axis=0), used.max(axis=0)
         width = hi[0] - lo[0]
         shift = x - lo[0]
-        placed.append(item.placed(offset=(shift, 0.0, -(lo[2] + hi[2]) / 2)))
+        placed += [it.placed(offset=(shift, 0.0, -(lo[2] + hi[2]) / 2)) for it in group]
         labels.append((label, x + width / 2, hi[1]))
         x += width + gap
     return placed, labels, x - gap
@@ -323,6 +343,49 @@ def box_item(size, colour):
     return flat_item(mk.Mesh(corners, faces, np.zeros(len(faces), dtype=int)), colour)
 
 
+def outline_item(size, colour, thickness=0.07):
+    """The twelve edges of a box standing on the origin: a stand-in outline, not an asset."""
+    w, h, d = size
+    t = thickness / 2
+    mesh = mk.Mesh()
+    for axis, length in enumerate((w, h, d)):
+        others = [k for k in range(3) if k != axis]
+        for a in (-1, 1):
+            for b in (-1, 1):
+                lo, hi = np.zeros(3), np.zeros(3)
+                lo[axis], hi[axis] = -length / 2 - t, length / 2 + t
+                for k, sign in zip(others, (a, b)):
+                    half = (w, h, d)[k] / 2
+                    lo[k], hi[k] = sign * half - t, sign * half + t
+                bar = box_item(hi - lo, colour)
+                centre = (lo + hi) / 2
+                bar_mesh = mk.Mesh(bar.positions + np.array([centre[0], centre[1] - (hi[1] - lo[1]) / 2 + h / 2, centre[2]]), bar.indices, np.zeros(len(bar.indices), dtype=int))
+                mesh = mesh.add(bar_mesh)
+    return flat_item(mesh, colour)
+
+
+def detail_sheet(path, title, note, panels, *, columns, tile=(900, 760)):
+    """Close-ups: `panels` = (caption, items, pitch, yaw[, focus]). A panel is fitted to its
+    items, or zooms in on `focus` = (world point, studs across the panel)."""
+    rows = math.ceil(len(panels) / columns)
+    top = 96
+    sheet = Image.new("RGB", (tile[0] * columns, top + tile[1] * rows), BACKGROUND)
+    draw = ImageDraw.Draw(sheet)
+    draw.text((24, 16), title, fill=(30, 34, 60), font=font(30))
+    draw.text((24, 58), note, fill=(70, 76, 110), font=font(18))
+    for index, (caption, items, pitch, yaw, *rest) in enumerate(panels):
+        image, _, _ = render(items, tile[0], tile[1] - 40, pitch=pitch, yaw=yaw, focus=rest[0] if rest else None)
+        x, y = (index % columns) * tile[0], top + (index // columns) * tile[1]
+        sheet.paste(image, (x, y + 40))
+        draw.text((x + 16, y + 8), caption, fill=(30, 34, 60), font=font(20))
+    sheet.save(path, format="PNG", optimize=False, compress_level=9)
+
+
+ROUND = "r2_"  # gallery sheets of the round after the Look review of 2026-12-12
+EGG_OUTLINE = (2.5, 3.5, 2.5)  # Egg1_1 of kit `eggs` (#174): width x height x depth
+PET_HEIGHT = 2.25
+
+
 def render_stations(parts, c):
     """Previews and gallery sheets of the issue #144 templates (stations and the marker)."""
     station_tex = Image.open(HERE_OUT / parts["stationTexture"]["file"]).convert("RGB")
@@ -342,66 +405,164 @@ def render_stations(parts, c):
     ball_colour = (200, 214, 255)
     ball_1 = (sphere(BALL_Z01 / 2, ball_colour), f"ball 100 % Z01\nD = {BALL_Z01:.2f}")
     ball_10 = (sphere(BALL_Z10 / 2, ball_colour), f"ball 100 % Z10\nD = {BALL_Z10:.2f}")
-    refs = [figure, ball_1, ball_10]
+    pet_ref = (pet(PET_HEIGHT), f"pet\n{PET_HEIGHT:g}")
+    refs = [figure, ball_1, ball_10, pet_ref]
 
     def label(part, extra=""):
         _, e = items[part]
         w, h, d = e["size"]
         return f"{e['template']}\n{w:g} x {d:g} x {h:g}{extra}"
 
+    scale, scale_entry = items["Scale"]
+    stand, _ = items["UpgradeStand"]
+    egg, egg_entry = items["EggStation"]
+    barrier, _ = items["Barrier"]
+    seat = next(a for a in egg_entry["attachments"] if a["name"] == "EggSeat")["worldPosition"]
+    anchor = next(a for a in egg_entry["attachments"] if a["name"] == "LabelAnchor")["worldPosition"]
+    outline = outline_item(EGG_OUTLINE, (120, 60, 170)).placed(offset=seat)
+    egg_group = [egg, outline]
+    ew, eh, ed = EGG_OUTLINE
+    egg_label = f"EggStation_1\n4 x 4 x 2.5\noutline: Egg1 (#174)\n{ew:g} x {ed:g} x {eh:g} on EggSeat\n(y {seat[1]:g}, top {seat[1] + eh:g})\nLabelAnchor y {anchor[1]:g}"
+
     marker = next(e for e in entries if e["part"] == "FindPointMarker")
     foot = next(b for b in marker["boxes"] if b["primaryPart"])
     marker_item = (box_item(foot["size"], (250, 204, 60)), "FindPointMarker_1\nfoot 1 x 1 x 0.2\n(invisible in game)")
-    note = "Front view, orthographic: heights are exact. Dashed lines mark multiples of the character height C = 5. Grey/blue = size references only."
-    yaw = 0.0
-    stations = [
-        (items["Scale"][0].placed(yaw=yaw), label("Scale", "\nbody 10, arch 20")),
-        (items["UpgradeStand"][0].placed(yaw=yaw), label("UpgradeStand")),
-        (items["EggStation"][0].placed(yaw=yaw), label("EggStation")),
-    ]
+    note = "Front view, orthographic: heights are exact. Dashed lines mark multiples of the character height C = 5. Grey/blue/tan = size references only. Purple outline = the egg of kit eggs (#174), not part of this kit."
     gallery_sheet(
-        HERE_OUT / "gallery" / "07_stations_sizes.png",
-        "world1 stations (#144) next to the character and the ball at 100 % of D(z) for zone 1 and zone 10",
-        refs + stations + [marker_item],
+        HERE_OUT / "gallery" / f"{ROUND}07_stations_sizes.png",
+        "world1 stations (#144, after the Look review): next to the character, the ball at 100 % of D(z) for zone 1 and zone 10, and a pet",
+        refs + [(scale, label("Scale", "\ncanes 10 high")), (stand, label("UpgradeStand")), (egg_group, egg_label), marker_item],
         character=c,
-        levels=(1.0, 2.0, 2.4, 4.0),
-        width=2600,
+        levels=(0.3, 0.5, 1.0, 2.0),
+        width=2800,
         height=1100,
         note=note,
+        gap=3.0,
     )
-    barrier, _ = items["Barrier"]
     gallery_sheet(
-        HERE_OUT / "gallery" / "08_barrier_full.png",
+        HERE_OUT / "gallery" / f"{ROUND}08_barrier_full.png",
         "world1 Barrier_1 (#144): 150 x 2 x 20, half transparent (MeshPart Transparency 0.5), whole width",
         refs + [(barrier, label("Barrier"))],
         character=c,
         levels=(1.0, 4.0),
-        width=2600,
-        height=700,
+        width=3200,
+        height=760,
         note=note,
     )
     centre = barrier.cropped(-32.0, 32.0)
     gallery_sheet(
-        HERE_OUT / "gallery" / "08b_barrier_centre.png",
-        "world1 Barrier_1: middle part (x from -32 to 32) with the padlock, next to the references",
+        HERE_OUT / "gallery" / f"{ROUND}08b_barrier_centre.png",
+        "world1 Barrier_1: middle part (x from -32 to 32) with the padlock, next to the references, half transparent as in the game",
         refs + [(centre, "Barrier_1, middle\n(cut at x = +-32)")],
         character=c,
         levels=(1.0, 2.0, 4.0),
-        width=2400,
+        width=2800,
         height=1000,
         note=note,
     )
     look_yaw = 25.0
-    look = [(items[p][0].placed(yaw=look_yaw), items[p][1]["template"]) for p in ("Scale", "UpgradeStand", "EggStation")]
+    look = [
+        (scale.placed(yaw=look_yaw), "Scale_1"),
+        (stand.placed(yaw=look_yaw), "UpgradeStand_1"),
+        ([it.placed(yaw=look_yaw) for it in egg_group], "EggStation_1\n+ outline Egg1 (#174)"),
+    ]
+    look_note = "Orthographic, camera pitch 28 deg (close to the game camera). For the look; sizes are on sheets 07 and 08."
     gallery_sheet(
-        HERE_OUT / "gallery" / "09_stations_look.png",
-        "world1 stations (#144): look, camera from above",
-        refs + look + [(centre.placed(yaw=look_yaw * 0.4), "Barrier_1 (middle)")],
+        HERE_OUT / "gallery" / f"{ROUND}09_stations_look_game_camera.png",
+        "world1 stations (#144): look from the game-camera angle (from above)",
+        refs + look,
         character=c,
-        width=2800,
-        height=1100,
-        pitch=25.0,
-        note="Orthographic, camera pitch 25 deg (closer to the game camera). For the look; sizes are on sheets 07 and 08.",
+        width=3000,
+        height=1300,
+        pitch=28.0,
+        note=look_note,
+        gap=2.0,
+    )
+    gallery_sheet(
+        HERE_OUT / "gallery" / f"{ROUND}09b_barrier_look_game_camera.png",
+        "world1 Barrier_1 (#144), middle part: look from the game-camera angle, half transparent as in the game",
+        [figure, ball_10, pet_ref, (centre.placed(yaw=10.0), "Barrier_1 (middle, cut at x = +-32)")],
+        character=c,
+        width=3000,
+        height=1300,
+        pitch=28.0,
+        note=look_note,
+        gap=2.0,
+    )
+
+    # Close-ups: every detail the Look review asks for must be recognisable here.
+    detail_sheet(
+        HERE_OUT / "gallery" / f"{ROUND}10_scale_closeups.png",
+        "Scale_1 close-ups: kitchen scale in metallic grey on short feet, snow, four candy canes with strings of lights",
+        f"seed {scale_entry['seed']}, {scale_entry['triangles']} triangles. Bulbs: red, gold, blue, warm white in turn; the glow is in the texture.",
+        [
+            ("whole scale, from above", [scale], 30.0, 30.0),
+            ("candy cane with the string of lights wound around it", [scale], 12.0, 35.0, ((7.0, 5.2, 7.0), 15.0)),
+            ("dial at the back, facing the front (+Z)", [scale], 10.0, 12.0, ((0.0, 4.2, -7.5), 9.0)),
+            ("low view: short feet, the plate is a step of 0.5", [scale], 5.0, 25.0, ((6.0, 0.9, 6.0), 7.0)),
+        ],
+        columns=2,
+        tile=(1100, 820),
+    )
+    detail_sheet(
+        HERE_OUT / "gallery" / f"{ROUND}11_upgradestand_closeups.png",
+        "UpgradeStand_1 close-ups: Christmas market hut with snow cap, icicles, lights on the roof edge, counter props, gold arrow sign",
+        "On the counter from left to right: shovel, pair of gloves, sled.",
+        [
+            ("front (+Z)", [stand], 10.0, 0.0),
+            ("from above, turned", [stand], 30.0, 35.0),
+            ("roof edge: bulbs and icicles", [stand], 6.0, 25.0, ((2.6, 5.9, 2.7), 5.5)),
+            ("counter from above: shovel, gloves, sled", [stand], 30.0, 0.0, ((0.0, 4.4, 1.8), 9.0)),
+            ("arrow sign in glowing gold on the ridge", [stand], 10.0, 15.0, ((0.0, 8.7, 0.0), 6.0)),
+            ("back (-Z)", [stand], 12.0, 180.0),
+        ],
+        columns=3,
+        tile=(900, 760),
+    )
+    trio = []
+    for k in (-1, 0, 1):
+        trio += [it.placed(offset=(4.0 * k, 0.0, 0.0)) for it in egg_group]
+    person = character(c).placed(offset=(-9.5, 0.0, 0.0))
+    detail_sheet(
+        HERE_OUT / "gallery" / f"{ROUND}12_eggstation_closeups.png",
+        "EggStation_1 close-ups: base 1.5 + nest 1.0 with a string of lights; no egg in the mesh (purple outline = Egg1 of #174 on EggSeat)",
+        "Mesh 4 x 4 x 2.5 with the bulbs. The nest hollow is 2.6 wide; EggSeat is its floor.",
+        [
+            ("with the egg outline, from above", egg_group, 28.0, 25.0),
+            ("mesh only, from above", [egg], 32.0, 25.0),
+            ("top view: the hollow for the egg", [egg], 89.0, 0.0),
+            ("front, with the egg outline", egg_group, 4.0, 0.0),
+        ],
+        columns=4,
+        tile=(700, 760),
+    )
+    detail_sheet(
+        HERE_OUT / "gallery" / f"{ROUND}13_eggstations_3_side_by_side.png",
+        "Three EggStation_1 side by side (4 studs apart, touching), each with the outline of Egg1 (#174), next to the character",
+        "The later update places up to 5 eggs side by side, each on its own base: the units stand next to each other without overlap.",
+        [
+            ("front", [person] + trio, 4.0, 0.0),
+            ("game-camera angle", [person] + trio, 28.0, 20.0),
+        ],
+        columns=2,
+        tile=(1300, 760),
+    )
+    solid = barrier.opaque()
+    lock, rail, ice = ((0.0, 10.5, 0.0), 22.0), ((16.0, 16.6, 0.0), 22.0), ((-30.0, 10.0, 0.0), 38.0)
+    detail_sheet(
+        HERE_OUT / "gallery" / f"{ROUND}14_barrier_closeups.png",
+        "Barrier_1 close-ups: ice crystals of different heights, snowflakes in the glowing curtain, lights and icicles on the rail, gold padlock",
+        "Upper row: half transparent as in the game (Transparency 0.5). Lower row: the same views drawn opaque, to judge the shapes.",
+        [
+            ("padlock in the middle", [barrier], 6.0, 12.0, lock),
+            ("rail: string of lights, icicles, snow", [barrier], 10.0, 14.0, rail),
+            ("ice crystals and snowflakes", [barrier], 6.0, 10.0, ice),
+            ("padlock (opaque)", [solid], 6.0, 12.0, lock),
+            ("rail (opaque)", [solid], 10.0, 14.0, rail),
+            ("ice crystals and snowflakes (opaque)", [solid], 6.0, 10.0, ice),
+        ],
+        columns=3,
+        tile=(1000, 700),
     )
 
 

@@ -4,6 +4,12 @@ Checks every issue-#144 template in parts.json against its .glb and against issu
 triangle budget, origin, front +Z, UVs, the station palette, tags and on which object they sit
 (cross-checked with TagKinds in src/shared/Config/WorldRules.luau), the invisible parts, the
 attachments, no scale range and no design values.
+
+The Look review of 2026-12-12 on issue #144 adds: a string of lights in the four bulb colours on
+every station; the scale is about 10 high with nothing above it, its deck is a step of at most
+0.5 and the zone-10 ball (12.5) fits between the four cane pillars; the egg station is
+4 x 4 x 2.5, has no egg, a nest hollow at least 2.5 wide, an untagged EggSeat and the LabelAnchor
+at y 7.
 """
 
 from __future__ import annotations
@@ -22,23 +28,47 @@ HERE = Path(__file__).resolve().parent
 RULES = HERE.parent.parent.parent / "src" / "shared" / "Config" / "WorldRules.luau"
 TOL = 1e-3
 
-# Issue #144, section Parts (sizes: owner decision 2026-12-08). size = (x, y, z) =
-# (width, height, depth); model tags on the Model; tags on invisible parts; tags on attachments.
+# Issue #144, section Parts, with the sizes of the Look review of 2026-12-12 (Scale, EggStation)
+# and the owner decision of 2026-12-08 (UpgradeStand, Barrier). size = (x, y, z) =
+# (width, height, depth); model tags on the Model; tags on invisible parts; tags on attachments;
+# "attachments" = every attachment the template has, by name.
 SPEC = {
     "Scale": {
-        "size": (16.0, 20.0, 16.0),
-        "bodyHeight": 10.0,
+        "size": (16.0, 10.0, 16.0),
         "budget": 3000,
         "modelTags": [],
         "partTags": {"ScalePlate": (14.0, 4.0, 14.0)},
         "attachmentTags": {"ScaleAnchor"},
+        "attachments": {"ScaleAnchor"},
         "label": False,
         "transparency": None,
     },
-    "UpgradeStand": {"size": (10.0, 10.0, 6.0), "budget": 3000, "modelTags": ["UpgradeStand"], "label": True, "transparency": None},
-    "EggStation": {"size": (10.0, 12.0, 10.0), "budget": 3000, "modelTags": ["EggStation"], "label": True, "transparency": None},
-    "Barrier": {"size": (150.0, 20.0, 2.0), "budget": 3000, "modelTags": ["Barrier"], "label": True, "transparency": 0.5},
-    "FindPointMarker": {"size": (1.0, 0.2, 1.0), "budget": 0, "modelTags": [], "attachmentTags": {"FindPoint"}, "label": False, "transparency": None},
+    "UpgradeStand": {"size": (10.0, 10.0, 6.0), "budget": 3000, "modelTags": ["UpgradeStand"], "attachments": {"LabelAnchor"}, "label": True, "transparency": None},
+    "EggStation": {
+        "size": (4.0, 2.5, 4.0),
+        "budget": 3000,
+        "modelTags": ["EggStation"],
+        "attachments": {"LabelAnchor", "EggSeat"},
+        "label": True,
+        "labelY": 7.0,
+        "transparency": None,
+    },
+    "Barrier": {"size": (150.0, 20.0, 2.0), "budget": 3000, "modelTags": ["Barrier"], "attachments": {"LabelAnchor"}, "label": True, "transparency": 0.5},
+    "FindPointMarker": {"size": (1.0, 0.2, 1.0), "budget": 0, "modelTags": [], "attachmentTags": {"FindPoint"}, "attachments": {"FindPoint"}, "label": False, "transparency": None},
+}
+# Look review 2026-12-12.
+DECK_STEP_MAX = 0.5  # the step a ball rolls up onto the scale
+BALL_Z10 = 12.5  # must fit between the cane pillars and on the plate
+BALL_MARGIN = 0.25  # room on each side of that ball
+EGG_BASE, EGG_NEST = 1.5, 1.0  # heights of the base and of the nest on it
+EGG_WIDTH, EGG_HEIGHT, EGG_TOP_MAX = 2.5, 3.5, 6.0  # Egg1_1 of kit `eggs` (#174); not built here
+BULB_BANDS = (sk.BULB_RED, sk.BULB_GOLD, sk.BULB_BLUE, sk.BULB_WHITE)
+# Colours a station must show (palette bands), per part: the details the Look review lists.
+MUST_SHOW = {
+    "Scale": {"metallic grey": sk.METAL, "snow": sk.SNOW, "candy-cane red": sk.RED, "candy-cane white": sk.WHITE},
+    "UpgradeStand": {"snow": sk.SNOW, "icicles": sk.ICE, "glowing gold arrow": sk.GLOWGOLD, "shovel blade": sk.BLUE, "gloves": sk.GREEN, "roof": sk.ROOF},
+    "EggStation": {"nest": sk.STRAW, "snow": sk.SNOW},
+    "Barrier": {"glowing curtain": sk.GLOW, "snowflakes": sk.FLAKE, "ice crystals and icicles": sk.ICE, "gold padlock": sk.GOLD, "rail white": sk.WHITE},
 }
 # Kinds the issue gives for each tag. Must agree with TagKinds in the world rules.
 ISSUE_KINDS = {"ScaleAnchor": "Point", "ScalePlate": "Part", "UpgradeStand": "Group", "EggStation": "Group", "Barrier": "Group", "FindPoint": "Point"}
@@ -161,32 +191,42 @@ def check_mesh(entry, spec, out, palette, problem, where) -> int:
         problem(where, "meshSize in parts.json differs from the glb")
 
     bands = sk.band_of_uv(uvs)
-    if entry["part"] == "Scale":
-        # Platform body up to 10; only the landmark (arch and balance) rises above it.
-        body = spec["bodyHeight"]
-        high = positions[:, 1] > body + TOL
-        arch = np.abs(positions[:, 2]) <= 1.5  # the arch stands across the middle of the plate
-        if (high & ~arch).any():
-            problem(where, f"only the landmark may rise above the body height {body}")
-        if hi[1] < 18.0:
-            problem(where, "the landmark must reach about 20 studs")
     tri = positions[faces]
     face_n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     area = np.linalg.norm(face_n, axis=1)
     face_band = bands[faces[:, 0]]
+    centres = tri.mean(axis=1)
     red = face_band == sk.RED
     if not red.any():
         problem(where, "stations carry the Swiss red accent")
-    # Front +Z: the stand's counter with its red panel and the awning are at the front; the
-    # scale's dial stands at the back and faces the front. (Egg station and barrier are symmetric.)
-    centres = tri.mean(axis=1)
+    for what, band in MUST_SHOW.get(entry["part"], {}).items():
+        if not (face_band == band).any():
+            problem(where, f"the mesh shows no {what}")
+
+    # String of lights: bulbs in all four colours, about equally many, and they glow in the
+    # texture (their own palette bands), so nothing else may use those bands.
+    bulb_faces = np.isin(face_band, BULB_BANDS)
+    bulbs = entry.get("bulbs") or 0
+    if bulbs < 8:
+        problem(where, f"needs a string of lights (at least 8 bulbs), has {bulbs}")
+    per_colour = [int((face_band == band).sum()) for band in BULB_BANDS]
+    if min(per_colour) == 0:
+        problem(where, "the bulbs must alternate red, gold, blue and warm white (a colour is missing)")
+    elif bulbs and max(per_colour) - min(per_colour) > per_colour[0] / max(1, bulbs // 4):
+        problem(where, f"the four bulb colours must alternate evenly, triangle counts are {per_colour}")
+    if int(bulb_faces.sum()) != (entry.get("triangleGroups") or {}).get("bulbs"):
+        problem(where, "triangles in the bulb bands differ from triangleGroups.bulbs in parts.json")
+    if sum((entry.get("triangleGroups") or {}).values()) != triangles:
+        problem(where, "triangleGroups in parts.json do not add up to the triangle count")
+
+    # Front +Z: the stand's counter with its red panel is at the front; the scale's dial stands
+    # at the back and faces the front. (Egg station and barrier are symmetric.)
     if entry["part"] == "UpgradeStand" and red.any() and np.average(centres[red, 2], weights=area[red]) <= 0:
-        problem(where, "the red counter panel and awning must be at the front (+Z)")
-    white = face_band == sk.WHITE
-    if entry["part"] == "Scale" and white.any() and np.average(centres[white, 2], weights=area[white]) >= 0:
-        problem(where, "the dial must stand at the back and face the front (+Z)")
-    if entry["part"] == "Barrier" and not (face_band == sk.GLOW).any():
-        problem(where, "the barrier gate glows (glow colour in the mesh)")
+        problem(where, "the red counter panel must be at the front (+Z)")
+    if entry["part"] == "Scale":
+        check_scale_mesh(positions, face_band, centres, area, problem, where)
+    if entry["part"] == "EggStation":
+        check_egg_mesh(entry, positions, problem, where)
 
     if (area < 1e-10).any():
         problem(where, "has degenerate triangles")
@@ -206,6 +246,50 @@ def check_mesh(entry, spec, out, palette, problem, where) -> int:
     if palette is not None and glb["png"] != palette:
         problem(where, "embedded texture is not the station palette")
     return triangles
+
+
+def check_scale_mesh(positions, face_band, centres, area, problem, where):
+    """Look review 2026-12-12: a kitchen scale about 10 high, raised on short feet, with a deck a
+    ball can roll onto and room for the zone-10 ball between the four candy canes."""
+    face = face_band == sk.FLAKE  # the white dial face
+    if not face.any() or np.average(centres[face, 2], weights=area[face]) >= 0:
+        problem(where, "the dial must stand at the back and face the front (+Z)")
+    # The deck: nothing but snow rises above the step height where the ball rolls.
+    x, y, z = positions[:, 0], positions[:, 1], positions[:, 2]
+    middle = (np.abs(x) < 5.5) & (np.abs(z) < 5.5)
+    if middle.any() and y[middle].max() > DECK_STEP_MAX + 0.5:
+        problem(where, "something stands in the middle of the plate")
+    radius = BALL_Z10 / 2 + BALL_MARGIN
+    ball_y = DECK_STEP_MAX + BALL_Z10 / 2
+    above = y > 1.0  # the ball rolls over the deck and its snow
+    dial = (np.abs(x) < 3.5) & (z < -6.4)  # the dial closes the back on purpose
+    lift = (y - ball_y) ** 2
+    front = above & ~dial & (z > -6.4) & (x**2 + lift < radius**2)
+    if front.any():
+        problem(where, f"the zone-10 ball ({BALL_Z10}) plus {BALL_MARGIN} does not pass between the front pillars")
+    side = above & ~dial & (z**2 + lift < radius**2)
+    if side.any():
+        problem(where, f"the zone-10 ball ({BALL_Z10}) plus {BALL_MARGIN} does not pass between the side pillars")
+    # Short feet: the body does not lie flat on the ground.
+    low = positions[y < 0.05]
+    if len(low) and (np.abs(low[:, 0]).max() > 7.9 or np.abs(low[:, 2]).max() > 7.9):
+        problem(where, "the scale must stand on short feet, not flat on the ground")
+
+
+def check_egg_mesh(entry, positions, problem, where):
+    """Look review 2026-12-12: base and nest only, a hollow for the egg of kit `eggs`."""
+    seat = next((a for a in entry.get("attachments", []) if a.get("name") == "EggSeat"), None)
+    if seat is None:
+        return  # reported by check_parts
+    seat_y = seat["worldPosition"][1]
+    radius = np.hypot(positions[:, 0], positions[:, 2])
+    inside = positions[(positions[:, 1] > seat_y + 0.02)]
+    hollow = 2 * np.hypot(inside[:, 0], inside[:, 2]).min() if len(inside) else 0.0
+    if hollow < EGG_WIDTH:
+        problem(where, f"the nest hollow must fit an egg {EGG_WIDTH} wide, is {hollow:.3f} wide above EggSeat")
+    floor = positions[(radius < EGG_WIDTH / 2)]
+    if not len(floor) or abs(floor[:, 1].max() - seat_y) > 0.02:
+        problem(where, "EggSeat must lie on the floor of the nest hollow")
 
 
 def check_parts(entry, spec, problem, where):
@@ -260,6 +344,28 @@ def check_parts(entry, spec, problem, where):
         plate = next((b for b in boxes if "ScalePlate" in b.get("tags", [])), None)
         if plate and abs((plate["position"][1] - plate["size"][1] / 2) - foot["size"][1]) > TOL:
             problem(where, "the ScalePlate stands on top of the platform")
+        if foot["size"][1] > DECK_STEP_MAX + TOL:
+            problem(where, f"the deck is a step of at most {DECK_STEP_MAX}, is {foot['size'][1]}")
+        canes = [b for b in boxes if b["name"].startswith("Cane")]
+        if len(canes) != 4 or {(np.sign(b["position"][0]), np.sign(b["position"][2])) for b in canes} != {(1, 1), (1, -1), (-1, 1), (-1, -1)}:
+            problem(where, "needs four cane pillar boxes, one at each corner")
+        for b in canes:
+            inner = min(abs(b["position"][0]) - b["size"][0] / 2, abs(b["position"][2]) - b["size"][2] / 2)
+            if 2 * inner < BALL_Z10 + 2 * BALL_MARGIN - TOL:
+                problem(f"{where}.{b['name']}", f"clearance between the cane pillars is {2 * inner:.3f}, must be at least {BALL_Z10 + 2 * BALL_MARGIN}")
+            if b["position"][1] + b["size"][1] / 2 < spec["size"][1] - 1.0:
+                problem(f"{where}.{b['name']}", "a cane pillar is about 10 studs high")
+        if {b["name"] for b in boxes} - {"Foot", "Dial", "ScalePlate"} - {b["name"] for b in canes}:
+            problem(where, "leftover parts: the scale has the foot, the dial, four canes and the ScalePlate")
+    if entry["part"] == "EggStation":
+        names = {b["name"] for b in boxes}
+        if names != {"Foot", "Nest"}:
+            problem(where, f"parts must be Foot (base) and Nest, are {sorted(names)} (no egg, roof or posts)")
+        if abs(foot["size"][1] - EGG_BASE) > TOL:
+            problem(where, f"the base is {EGG_BASE} high")
+        nest = next((b for b in boxes if b["name"] == "Nest"), None)
+        if nest and (abs(nest["size"][1] - EGG_NEST) > TOL or abs(nest["position"][1] - nest["size"][1] / 2 - EGG_BASE) > TOL):
+            problem(where, f"the nest is {EGG_NEST} high and lies on the base")
     if entry["part"] == "Barrier" and not (foot.get("canCollide") and np.abs(np.array(foot["size"]) - np.array(spec["size"])).max() <= TOL):
         problem(where, "the barrier's blocking part covers the whole gate and collides")
 
@@ -287,6 +393,20 @@ def check_parts(entry, spec, problem, where):
                 problem(awhere, "LabelAnchor is found by name and carries no tag")
             if world[1] < spec["size"][1] - TOL:
                 problem(awhere, "LabelAnchor sits above the station")
+            if "labelY" in spec and (abs(world[1] - spec["labelY"]) > TOL or abs(world[0]) > TOL or abs(world[2]) > TOL):
+                problem(awhere, f"LabelAnchor sits above the egg, at y {spec['labelY']}")
+        if a["name"] == "EggSeat":
+            if a.get("tags"):
+                problem(awhere, "EggSeat is found by name and carries no tag")
+            if abs(world[0]) > TOL or abs(world[2]) > TOL:
+                problem(awhere, "EggSeat is in the middle of the nest")
+            if not EGG_BASE - TOL <= world[1] <= EGG_BASE + EGG_NEST + TOL:
+                problem(awhere, "EggSeat lies in the nest")
+            if world[1] + EGG_HEIGHT > EGG_TOP_MAX + TOL:
+                problem(awhere, f"the top of the egg ({EGG_HEIGHT} high) must be at most y {EGG_TOP_MAX}")
+    names = [a.get("name") for a in attachments]
+    if sorted(names) != sorted(spec.get("attachments", set())):
+        problem(where, f"attachments must be {sorted(spec.get('attachments', set()))}, are {sorted(names)}")
     if want_tags - found:
         problem(where, f"missing attachment tags {sorted(want_tags - found)}")
     if labels != (1 if spec["label"] else 0):

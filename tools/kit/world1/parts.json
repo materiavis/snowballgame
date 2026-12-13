@@ -30,7 +30,7 @@
       256,
       128
     ],
-    "sha256": "4dd50fd23d44cbe8a40182ed11c8c9038b1c1809e74a182ccbb007da46624df1",
+    "sha256": "11b80d1e1a48730064e328335816fa06992eb0957949431284f04003468aa3e8",
     "bands": [
       "snow",
       "wood",
@@ -38,16 +38,22 @@
       "roof",
       "red",
       "white",
-      "rock",
       "metal",
+      "steel",
       "gold",
       "glow",
-      "common",
-      "uncommon",
-      "rare",
-      "epic",
+      "flake",
+      "ice",
       "straw",
-      "fir"
+      "twig",
+      "green",
+      "blue",
+      "bulb red",
+      "bulb gold",
+      "bulb blue",
+      "bulb warm white",
+      "glowing gold",
+      "dark"
     ]
   },
   "templates": [
@@ -974,7 +980,7 @@
     {
       "template": "Scale_1",
       "part": "Scale",
-      "role": "station shell: scale with sell plate and arch landmark (not a tagged Model)",
+      "role": "station shell: kitchen scale with sell plate and four candy-cane pillars (not a tagged Model)",
       "kind": "station",
       "issue": 144,
       "zone": null,
@@ -982,23 +988,23 @@
       "seed": 14410,
       "mesh": "glb/Scale_1.glb",
       "texture": "world1_stations_palette.png",
-      "glbSha256": "8940ad5b0da1088d3b142da3253a9a59f3df5235ac3872ad6b89ae125eabc0e8",
-      "triangles": 2548,
+      "glbSha256": "aea602ce2fe1899e9f178eb2b7fbd0a1c4154fe89371a97ed794f048dbc63fb4",
+      "triangles": 2892,
       "budget": 3000,
       "size": [
         16.0,
-        20.0,
+        10.0,
         16.0
       ],
-      "height": 20.0,
+      "height": 10.0,
       "meshSize": [
         16.0,
-        20.0,
+        10.0,
         16.0
       ],
       "meshCentre": [
         0.0,
-        10.0,
+        5.0,
         0.0
       ],
       "meshTransparency": null,
@@ -1006,7 +1012,15 @@
       "scaleMax": null,
       "modelTags": [],
       "streamingMode": null,
-      "bodyHeight": 10.0,
+      "bulbs": 40,
+      "triangleGroups": {
+        "feet": 96,
+        "body": 192,
+        "snow": 192,
+        "dial": 444,
+        "candy canes": 1248,
+        "bulbs": 720
+      },
       "boxes": [
         {
           "name": "Foot",
@@ -1029,48 +1043,82 @@
           "name": "Dial",
           "primaryPart": false,
           "size": [
-            7.4,
-            8.85,
-            0.87
+            5.4,
+            6.5,
+            1.0
           ],
           "position": [
             0.0,
-            4.925,
-            -7.565
+            3.75,
+            -7.5
           ],
           "tags": [],
           "attributes": {},
           "canCollide": true
         },
         {
-          "name": "PillarLeft",
+          "name": "CaneFrontLeft",
           "primaryPart": false,
           "size": [
-            0.87,
-            14.7,
-            1.1
+            0.9,
+            9.5,
+            0.9
           ],
           "position": [
-            -7.565,
-            7.85,
-            0.0
+            -7.25,
+            5.25,
+            7.25
           ],
           "tags": [],
           "attributes": {},
           "canCollide": true
         },
         {
-          "name": "PillarRight",
+          "name": "CaneFrontRight",
           "primaryPart": false,
           "size": [
-            0.87,
-            14.7,
-            1.1
+            0.9,
+            9.5,
+            0.9
           ],
           "position": [
-            7.565,
-            7.85,
-            0.0
+            7.25,
+            5.25,
+            7.25
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "CaneBackLeft",
+          "primaryPart": false,
+          "size": [
+            0.9,
+            9.5,
+            0.9
+          ],
+          "position": [
+            -7.25,
+            5.25,
+            -7.25
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        },
+        {
+          "name": "CaneBackRight",
+          "primaryPart": false,
+          "size": [
+            0.9,
+            9.5,
+            0.9
+          ],
+          "position": [
+            7.25,
+            5.25,
+            -7.25
           ],
           "tags": [],
           "attributes": {},
@@ -1119,7 +1167,7 @@
     {
       "template": "UpgradeStand_1",
       "part": "UpgradeStand",
-      "role": "station shell: upgrade stand",
+      "role": "station shell: upgrade stand (Christmas market hut)",
       "kind": "station",
       "issue": 144,
       "zone": null,
@@ -1127,8 +1175,8 @@
       "seed": 14420,
       "mesh": "glb/UpgradeStand_1.glb",
       "texture": "world1_stations_palette.png",
-      "glbSha256": "05f85b0414c36e91ac104977ba20a6887f9221943d866c53009c41a564af3d8d",
-      "triangles": 2240,
+      "glbSha256": "effc5e1f74e7ae6627b078451f3986f494fcffdff44d73efa5fce4b029a88ec7",
+      "triangles": 2292,
       "budget": 3000,
       "size": [
         10.0,
@@ -1153,19 +1201,30 @@
         "UpgradeStand"
       ],
       "streamingMode": "Atomic",
+      "bulbs": 36,
+      "triangleGroups": {
+        "body": 388,
+        "roof and snow": 344,
+        "icicles": 300,
+        "arrow sign": 148,
+        "props: shovel": 104,
+        "props: gloves": 184,
+        "props: sled": 176,
+        "bulbs": 648
+      },
       "boxes": [
         {
           "name": "Foot",
           "primaryPart": true,
           "size": [
             9.6,
-            3.5,
-            5.603
+            3.45,
+            5.7
           ],
           "position": [
             0.0,
-            1.75,
-            0.0
+            1.725,
+            0.05
           ],
           "tags": [],
           "attributes": {},
@@ -1176,13 +1235,13 @@
           "primaryPart": false,
           "size": [
             9.0,
-            3.75,
-            1.1506
+            2.55,
+            0.5
           ],
           "position": [
             0.0,
-            5.375,
-            -2.1261
+            4.725,
+            -2.3
           ],
           "tags": [],
           "attributes": {},
@@ -1192,13 +1251,13 @@
           "name": "Roof",
           "primaryPart": false,
           "size": [
-            10.0,
-            1.75,
-            6.0032
+            9.45,
+            2.15,
+            5.0
           ],
           "position": [
             0.0,
-            8.125,
+            6.775,
             0.0
           ],
           "tags": [],
@@ -1212,8 +1271,8 @@
           "box": "Foot",
           "position": [
             0.0,
-            9.25,
-            0.0
+            9.275,
+            -0.05
           ],
           "worldPosition": [
             0.0,
@@ -1227,7 +1286,7 @@
     {
       "template": "EggStation_1",
       "part": "EggStation",
-      "role": "station shell: egg station (zones 1 and 5)",
+      "role": "station shell: base and nest of the egg station (zones 1 and 5); the egg is a template of kit eggs",
       "kind": "station",
       "issue": 144,
       "zone": null,
@@ -1235,23 +1294,23 @@
       "seed": 14430,
       "mesh": "glb/EggStation_1.glb",
       "texture": "world1_stations_palette.png",
-      "glbSha256": "134044c6a1482585b244ee9a7e82722a5f93ab85a711e64bd60b6d3133963dca",
-      "triangles": 1808,
+      "glbSha256": "f3702ecb545776270c56f88d85e83c4c3dc890356371077c79675b48140df13f",
+      "triangles": 1168,
       "budget": 3000,
       "size": [
-        10.0,
-        12.0,
-        10.0
+        4.0,
+        2.5,
+        4.0
       ],
-      "height": 12.0,
+      "height": 2.5,
       "meshSize": [
-        10.0,
-        12.0,
-        10.0
+        4.0,
+        2.5,
+        4.0
       ],
       "meshCentre": [
         0.0,
-        6.0,
+        1.25,
         0.0
       ],
       "meshTransparency": null,
@@ -1261,18 +1320,25 @@
         "EggStation"
       ],
       "streamingMode": "Atomic",
+      "bulbs": 12,
+      "triangleGroups": {
+        "base": 368,
+        "snow": 160,
+        "nest": 352,
+        "bulbs": 288
+      },
       "boxes": [
         {
           "name": "Foot",
           "primaryPart": true,
           "size": [
-            8.5,
-            0.8,
-            8.5
+            3.4,
+            1.5,
+            3.4
           ],
           "position": [
             0.0,
-            0.4,
+            0.75,
             0.0
           ],
           "tags": [],
@@ -1280,102 +1346,17 @@
           "canCollide": true
         },
         {
-          "name": "Egg",
+          "name": "Nest",
           "primaryPart": false,
           "size": [
-            3.315,
-            5.85,
-            3.315
+            3.4,
+            1.0,
+            3.4
           ],
           "position": [
             0.0,
-            3.725,
+            2.0,
             0.0
-          ],
-          "tags": [],
-          "attributes": {},
-          "canCollide": true
-        },
-        {
-          "name": "Roof",
-          "primaryPart": false,
-          "size": [
-            10.0,
-            3.15,
-            10.0
-          ],
-          "position": [
-            0.0,
-            9.825,
-            0.0
-          ],
-          "tags": [],
-          "attributes": {},
-          "canCollide": true
-        },
-        {
-          "name": "PostFrontLeft",
-          "primaryPart": false,
-          "size": [
-            0.56,
-            7.45,
-            0.56
-          ],
-          "position": [
-            -3.3,
-            4.525,
-            3.3
-          ],
-          "tags": [],
-          "attributes": {},
-          "canCollide": true
-        },
-        {
-          "name": "PostFrontRight",
-          "primaryPart": false,
-          "size": [
-            0.56,
-            7.45,
-            0.56
-          ],
-          "position": [
-            3.3,
-            4.525,
-            3.3
-          ],
-          "tags": [],
-          "attributes": {},
-          "canCollide": true
-        },
-        {
-          "name": "PostBackLeft",
-          "primaryPart": false,
-          "size": [
-            0.56,
-            7.45,
-            0.56
-          ],
-          "position": [
-            -3.3,
-            4.525,
-            -3.3
-          ],
-          "tags": [],
-          "attributes": {},
-          "canCollide": true
-        },
-        {
-          "name": "PostBackRight",
-          "primaryPart": false,
-          "size": [
-            0.56,
-            7.45,
-            0.56
-          ],
-          "position": [
-            3.3,
-            4.525,
-            -3.3
           ],
           "tags": [],
           "attributes": {},
@@ -1384,16 +1365,31 @@
       ],
       "attachments": [
         {
-          "name": "LabelAnchor",
+          "name": "EggSeat",
           "box": "Foot",
           "position": [
             0.0,
-            12.6,
+            1.05,
             0.0
           ],
           "worldPosition": [
             0.0,
-            13.0,
+            1.8,
+            0.0
+          ],
+          "tags": []
+        },
+        {
+          "name": "LabelAnchor",
+          "box": "Foot",
+          "position": [
+            0.0,
+            6.25,
+            0.0
+          ],
+          "worldPosition": [
+            0.0,
+            7.0,
             0.0
           ],
           "tags": []
@@ -1411,8 +1407,8 @@
       "seed": 14440,
       "mesh": "glb/Barrier_1.glb",
       "texture": "world1_stations_palette.png",
-      "glbSha256": "7e236fa432e92150a5f913947a6b67c2792b7e2e321ebe3b1e8411560df8970b",
-      "triangles": 2260,
+      "glbSha256": "b0970cdb512965a31259c640a7dae97988d94ae2882501ddd8d685d9dcdc7a4a",
+      "triangles": 2992,
       "budget": 3000,
       "size": [
         150.0,
@@ -1437,6 +1433,17 @@
         "Barrier"
       ],
       "streamingMode": "Atomic",
+      "bulbs": 33,
+      "triangleGroups": {
+        "ice crystals": 522,
+        "snow": 300,
+        "curtain": 60,
+        "snowflakes": 624,
+        "rail": 248,
+        "icicles": 336,
+        "padlock": 308,
+        "bulbs": 594
+      },
       "boxes": [
         {
           "name": "Foot",

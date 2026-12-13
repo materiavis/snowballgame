@@ -570,10 +570,14 @@ def build_stations(out: Path, png: bytes):
         else:
             rng = np.random.default_rng(seed)
             raw, meta = builder(rng)
-            mesh, mapping = sk.fit(raw, size)
+            # The bulbs of the string of lights come last: they glow in the texture (core value
+            # per vertex) instead of being shaded like the rest.
+            bulbs, bulb_core = meta["lights"].mesh()
+            core = np.concatenate([np.full(len(raw.vertices), np.nan), bulb_core])
+            mesh, mapping = sk.fit(raw.add(bulbs), size)
             low = 0.08 * rng.random()
             gradient = (low, 1.0 - 0.08 * rng.random())
-            positions, normals, uvs, indices = mk.bake(mesh, gradient, uv=sk.band_uv)
+            positions, normals, uvs, indices = sk.bake(mesh, core, gradient)
             data = mk.write_glb(out / "glb" / f"{name}.glb", name, positions, normals, uvs, indices, png, "world1_stations_palette")
             lo, hi = positions.min(axis=0), positions.max(axis=0)
             entry.update(
@@ -586,8 +590,10 @@ def build_stations(out: Path, png: bytes):
                     "meshCentre": [r4((hi[0] + lo[0]) / 2), r4((hi[1] + lo[1]) / 2), r4((hi[2] + lo[2]) / 2)],
                 }
             )
-            if part == "Scale":
-                entry["bodyHeight"] = st.SCALE_BODY_HEIGHT
+            groups = dict(meta["groups"])
+            groups["bulbs"] = bulbs.triangle_count
+            entry["bulbs"] = meta["lights"].count
+            entry["triangleGroups"] = groups
         boxes = [station_box(n, lo, hi, tags, options, i == 0, mapping) for i, (n, lo, hi, tags, options) in enumerate(meta["boxes"])]
         by_name = {b["name"]: b for b in boxes}
         attachments = []
