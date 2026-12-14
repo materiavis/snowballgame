@@ -1,10 +1,11 @@
 --!strict
--- Writes world/kits/world1.rbxmx (asset round 2 of #142). Run from the repository root:
+-- Writes world/kits/world1.rbxmx (asset round 2 of #142 and #144). Run from the repository root:
 --   lune run tools/kit/world1/buildkit
 -- Everything comes from two files: parts.json (the generator's templates, mesh sizes and boxes)
 -- and upload-list.json (asset IDs a human uploaded). Nothing here is typed in by hand, so the kit
 -- always matches the meshes and the upload. A template without an upload entry stays out of the
--- kit and is listed as waiting for upload. The kit check runs before the file is written.
+-- kit and is listed as waiting for upload; a template without a mesh (the find point marker) needs
+-- no upload. The kit check runs before the file is written.
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -14,6 +15,7 @@ local serde = require("@lune/serde")
 local KitContract = require("../KitContract")
 local Rules = require("../../../src/shared/Config/WorldRules")
 
+local Enum = (roblox :: any).Enum
 local Instance = roblox.Instance
 local CFrame = roblox.CFrame
 local Vector3 = roblox.Vector3
@@ -72,7 +74,8 @@ local built: { string } = {}
 
 -- Collision and contact part: invisible, anchored box. It keeps the Part defaults CanCollide,
 -- CanQuery and CanTouch on, because the game finds Obstacle parts by an overlap query and the
--- fixed obstacles must block.
+-- fixed obstacles must block. A box may turn them off (canCollide/canQuery/canTouch false): the
+-- ScalePlate is a sell volume a ball enters, the find point foot is only a marker.
 local function box(spec: any, template: string, parent: any): any
 	local part = Instance.new("Part")
 	part.Name = spec.name
@@ -81,6 +84,15 @@ local function box(spec: any, template: string, parent: any): any
 	part.CastShadow = false
 	part.Size = vec3(spec.size, `{template}.{spec.name}.size`)
 	part.CFrame = CFrame.new(vec3(spec.position, `{template}.{spec.name}.position`))
+	if spec.canCollide == false then
+		part.CanCollide = false
+	end
+	if spec.canQuery == false then
+		part.CanQuery = false
+	end
+	if spec.canTouch == false then
+		part.CanTouch = false
+	end
 	for _, tag in spec.tags or {} do
 		part:AddTag(tag)
 	end
@@ -99,10 +111,14 @@ end
 
 for _, entry in parts.templates do
 	local name: string = entry.template
+	local hasMesh = entry.mesh ~= nil
 	local upload = uploadList[name]
-	if upload == nil then
+	if hasMesh and upload == nil then
 		table.insert(waiting, name)
 		continue
+	end
+	if not hasMesh and upload ~= nil then
+		fail(`{UPLOAD_FILE}: {name} has no mesh, so it needs no upload entry`)
 	end
 
 	local model = Instance.new("Model")
@@ -111,28 +127,43 @@ for _, entry in parts.templates do
 		model:SetAttribute("ScaleMin", entry.scaleMin)
 		model:SetAttribute("ScaleMax", entry.scaleMax)
 	end
-
-	-- The mesh is only the look. Roblox centres a mesh's bounding box on the MeshPart, so the
-	-- part sits at the generator's bounding centre (origin bottom centre: the underside is y 0).
-	local meshSize = vec3(entry.meshSize, `{name}.meshSize`)
-	local mesh = Instance.new("MeshPart")
-	mesh.Name = "Mesh"
-	mesh.MeshId = assetUri(upload.meshId)
-	if upload.textureId ~= nil then
-		mesh.TextureID = assetUri(upload.textureId)
+	-- Stations (ADR 0009): the tag on the Model, streamed in as one piece.
+	for _, tag in entry.modelTags or {} do
+		model:AddTag(tag)
 	end
-	mesh.InitialSize = meshSize
-	mesh.Size = meshSize
-	mesh.CFrame = CFrame.new(vec3(entry.meshCentre, `{name}.meshCentre`))
-	mesh.Anchored = true
-	mesh.CanCollide = false
-	mesh.CanQuery = false
-	mesh.CanTouch = false
-	mesh.Parent = model
+	if entry.streamingMode ~= nil then
+		model.ModelStreamingMode = Enum.ModelStreamingMode[entry.streamingMode]
+	end
+
+	if hasMesh then
+		-- The mesh is only the look. Roblox centres a mesh's bounding box on the MeshPart, so the
+		-- part sits at the generator's bounding centre (origin bottom centre: the underside is y 0).
+		local meshSize = vec3(entry.meshSize, `{name}.meshSize`)
+		local mesh = Instance.new("MeshPart")
+		mesh.Name = "Mesh"
+		mesh.MeshId = assetUri(upload.meshId)
+		if upload.textureId ~= nil then
+			mesh.TextureID = assetUri(upload.textureId)
+		end
+		mesh.InitialSize = meshSize
+		mesh.Size = meshSize
+		mesh.CFrame = CFrame.new(vec3(entry.meshCentre, `{name}.meshCentre`))
+		mesh.Anchored = true
+		mesh.CanCollide = false
+		mesh.CanQuery = false
+		mesh.CanTouch = false
+		-- The barrier's gate is half transparent (#144); the glow is in its texture.
+		if entry.meshTransparency ~= nil then
+			mesh.Transparency = entry.meshTransparency
+		end
+		mesh.Parent = model
+	end
 
 	local foot = nil
+	local byName: { [string]: any } = {}
 	for _, spec in entry.boxes do
 		local part = box(spec, name, model)
+		byName[spec.name] = part
 		if spec.primaryPart then
 			if foot ~= nil then
 				fail(`{name} has two boxes marked primaryPart`)
@@ -144,6 +175,21 @@ for _, entry in parts.templates do
 		fail(`{name} has no box marked primaryPart (the foot)`)
 	end
 	model.PrimaryPart = foot
+
+	-- Points the game reads (ScaleAnchor, FindPoint) and where code puts a label (LabelAnchor).
+	for _, spec in entry.attachments or {} do
+		local parent = byName[spec.box]
+		if parent == nil then
+			fail(`{name}.{spec.name} sits in {spec.box}, which is not a box of the template`)
+		end
+		local attachment = Instance.new("Attachment")
+		attachment.Name = spec.name
+		attachment.Position = vec3(spec.position, `{name}.{spec.name}.position`)
+		for _, tag in spec.tags or {} do
+			attachment:AddTag(tag)
+		end
+		attachment.Parent = parent
+	end
 	model.Parent = root
 	table.insert(built, name)
 end
