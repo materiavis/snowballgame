@@ -1,33 +1,32 @@
-"""Generator of the world1 kit: zone 1 (issue #142, F14) and the stations (issue #144).
+"""Generator of set zone01 of the world1 kit: the obstacles of zone 1 (issue #142, F14).
 
-    python tools/kit/world1/generate.py --out <folder outside the repo>
+    python tools/kit/world1/zone01/generate.py --out <folder outside the repo>
 
-Writes <out>/glb/<Template>.glb, <out>/world1_palette.png (zone 1 parts),
-<out>/world1_stations_palette.png (stations) and tools/kit/world1/parts.json.
-Every template comes from the fixed seed in PARTS or stations.STATIONS: running it twice gives
-identical files. Sizes, budgets, roles, tags and scale ranges are the ones of the issues; only the
-shape details (Spielraum) are chosen here.
+Writes <out>/glb/<Template>.glb, <out>/world1_palette.png and tools/kit/world1/zone01/parts.json.
+Every template comes from the fixed seed in PARTS: running it twice gives identical files. Sizes,
+budgets, roles, tags and scale ranges are the ones of the issue; only the shape details
+(Spielraum) are chosen here. Everything a later zone needs too is in ../shared (issue #182).
 """
 
 from __future__ import annotations
 
-import argparse
-import hashlib
-import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
 
-import meshkit as mk
-import stationkit as sk
-import stations as st
-from meshkit import FIR, RED, ROCK, SNOW, TRUNK, WOOD
-
 HERE = Path(__file__).resolve().parent
-KIT = "world1"
+# The shared code of the kit is no package on purpose: every set starts as a plain script.
+sys.path.insert(0, str(HERE.parent / "shared"))
+
+import meshkit as mk  # noqa: E402
+import setkit as kit  # noqa: E402
+from meshkit import FIR, RED, ROCK, SNOW, TRUNK, WOOD  # noqa: E402
+from setkit import FIXED, KNOCK  # noqa: E402
+
+SET = "zone01"
 ZONE = 1
-CHARACTER = 5.00  # C, issue #142 (F14)
 D_ZONE = 4.00  # D(1), concept 7.3
 # Round shapes: a box as wide as the mesh would stick out at the corners (an invisible wall),
 # so the contact boxes of firs, rocks, pebbles and cones cover this share of the mesh width.
@@ -362,8 +361,6 @@ def build_signpost(rng):
 # Templates (issue #142)
 # ---------------------------------------------------------------------------
 
-FIXED, KNOCK = "fixed", "knock-over"
-
 # part, role, kind, height, budget, scale range, builder, fixed seeds (recorded in parts.json)
 PARTS = [
     ("Taennchen", "obstacle, fixed (small fir, stepped cone with snow caps)", FIXED, 4.00, 400, (1.0, 1.3), build_taennchen, [14201, 14202]),
@@ -376,34 +373,8 @@ PARTS = [
 ]
 
 
-def template_name(part: str, kind: str, variant: int) -> str:
-    # Knock-over parts exist in one size per zone (plan 4.1): <Part>_Z01_<Variant>.
-    return f"{part}_Z{ZONE:02d}_{variant}" if kind == KNOCK else f"{part}_{variant}"
-
-
-def r4(value: float) -> float:
-    return float(round(float(value), 4))
-
-
-def box_entry(name, lo, hi, primary, share=1.0, attributes=None):
-    lo, hi = np.asarray(lo, dtype=np.float64), np.asarray(hi, dtype=np.float64)
-    centre, size = (lo + hi) / 2, hi - lo
-    size = np.array([size[0] * share, size[1], size[2] * share])
-    return {
-        "name": name,
-        "primaryPart": primary,
-        "size": [r4(size[0]), r4(size[1]), r4(size[2])],
-        "position": [r4(centre[0]), r4(centre[1]), r4(centre[2])],
-        "tags": ["Obstacle"],
-        "attributes": attributes or {},
-    }
-
-
-def band_box(points, name, y0, y1, primary, share=ROUND_BOX_SHARE, attributes=None):
-    band = points[(points[:, 1] >= y0 - 1e-6) & (points[:, 1] <= y1 + 1e-6)]
-    lo, hi = band.min(axis=0), band.max(axis=0)
-    lo[1], hi[1] = y0, y1
-    return box_entry(name, lo, hi, primary, share, attributes)
+def band_box(points, name, y0, y1, primary, attributes=None):
+    return kit.band_box(points, name, y0, y1, primary, ROUND_BOX_SHARE, attributes)
 
 
 def contact_boxes(part, kind, height, mesh: mk.Mesh, meta, mapping):
@@ -416,7 +387,7 @@ def contact_boxes(part, kind, height, mesh: mk.Mesh, meta, mapping):
         for i, (name, lo, hi) in enumerate(meta["boxes"]):
             lo, hi = mapping([lo])[0], mapping([hi])[0]
             lo[1], hi[1] = max(0.0, lo[1]), min(height, hi[1])
-            boxes.append(box_entry(name, lo, hi, i == 0))
+            boxes.append(kit.box_entry(name, lo, hi, i == 0))
         return boxes
     if part == "LargeFir":
         return [
@@ -426,7 +397,7 @@ def contact_boxes(part, kind, height, mesh: mk.Mesh, meta, mapping):
         ]
     # Firs: every tier is its own shell, take all points. RockBlock: the tallest shell is the
     # main rock; a low second shell is the side boulder and gets its own box.
-    shells = _shells(mesh) if part == "RockBlock" else [np.arange(len(points))]
+    shells = kit.shells(mesh) if part == "RockBlock" else [np.arange(len(points))]
     main = max(shells, key=lambda s: points[s][:, 1].max())
     main_points = points[main]
     split = 0.45 if part == "Taennchen" else 0.55
@@ -442,220 +413,34 @@ def contact_boxes(part, kind, height, mesh: mk.Mesh, meta, mapping):
     return boxes
 
 
-def _shells(mesh: mk.Mesh):
-    parent = list(range(len(mesh.vertices)))
-
-    def find(a):
-        while parent[a] != a:
-            parent[a] = parent[parent[a]]
-            a = parent[a]
-        return a
-
-    for a, b, c in mesh.faces:
-        for x, y in ((a, b), (b, c)):
-            rx, ry = find(int(x)), find(int(y))
-            if rx != ry:
-                parent[max(rx, ry)] = min(rx, ry)
-    groups = {}
-    for v in range(len(mesh.vertices)):
-        groups.setdefault(find(v), []).append(v)
-    return [np.array(groups[k]) for k in sorted(groups)]
-
-
-def build_all(out: Path):
-    (out / "glb").mkdir(parents=True, exist_ok=True)
-    png = mk.palette_png_bytes()
-    (out / "world1_palette.png").write_bytes(png)
-    templates = []
-    for part, role, kind, height, budget, scale, builder, seeds in PARTS:
-        for variant, seed in enumerate(seeds, start=1):
-            rng = np.random.default_rng(seed)
-            raw, meta = builder(rng)
-            mesh, mapping = mk.normalise(raw, height)
-            # Colour variation from the seed: each variant uses its own stretch of the gradients.
-            low = 0.08 * rng.random()
-            gradient = (low, 1.0 - 0.08 * rng.random())
-            positions, normals, uvs, indices = mk.bake(mesh, gradient)
-            name = template_name(part, kind, variant)
-            data = mk.write_glb(out / "glb" / f"{name}.glb", name, positions, normals, uvs, indices, png)
-            lo, hi = positions.min(axis=0), positions.max(axis=0)
-            entry = {
-                "template": name,
-                "part": part,
-                "role": role,
-                "kind": kind,
-                "zone": ZONE,
-                "variant": variant,
-                "seed": seed,
-                "mesh": f"glb/{name}.glb",
-                "glbSha256": hashlib.sha256(data).hexdigest(),
-                "triangles": int(len(indices)),
-                "budget": budget,
-                "height": height,
-                "meshSize": [r4(hi[0] - lo[0]), r4(hi[1] - lo[1]), r4(hi[2] - lo[2])],
-                "meshCentre": [r4((hi[0] + lo[0]) / 2), r4((hi[1] + lo[1]) / 2), r4((hi[2] + lo[2]) / 2)],
-                "scaleMin": scale[0] if scale else None,
-                "scaleMax": scale[1] if scale else None,
-                "boxes": contact_boxes(part, kind, height, mesh, meta, mapping),
-            }
-            if "signs" in meta:
-                signs = []
-                for slo, shi in meta["signs"]:
-                    slo, shi = mapping([slo])[0], mapping([shi])[0]
-                    signs.append({"bottom": r4(slo[1]), "top": r4(shi[1])})
-                entry["post"] = {"from": meta["post"][0], "to": meta["post"][1]}
-                entry["sign"] = {"length": SIGN_LENGTH, "height": SIGN_HEIGHT, "depth": SIGN_DEPTH}
-                entry["signs"] = signs
-            templates.append(entry)
-    station_png = sk.palette_png_bytes()
-    (out / STATION_TEXTURE).write_bytes(station_png)
-    templates += build_stations(out, station_png)
-    return png, station_png, templates
-
-
-STATION_TEXTURE = "world1_stations_palette.png"
-
-
-def station_box(name, lo, hi, tags, options, primary, mapping):
-    lo, hi = mapping([lo])[0], mapping([hi])[0]
-    centre, size = (lo + hi) / 2, hi - lo
-    entry = {
-        "name": name,
-        "primaryPart": primary,
-        "size": [r4(size[0]), r4(size[1]), r4(size[2])],
-        "position": [r4(centre[0]), r4(centre[1]), r4(centre[2])],
-        "tags": list(tags),
-        "attributes": {},
-    }
-    entry.update(options)
-    return entry
-
-
-def build_stations(out: Path, png: bytes):
-    """Templates of issue #144: one variant each, no scale range, tags on the Model or on
-    invisible parts and attachments, never on the mesh."""
-    templates = []
-    for part, role, size, budget, model_tags, builder, seed, transparency in st.STATIONS:
-        name = f"{part}_1"
-        entry = {
-            "template": name,
-            "part": part,
-            "role": role,
-            "kind": "station" if builder else "marker",
-            "issue": 144,
-            "zone": None,
-            "variant": 1,
-            "seed": seed,
-            "mesh": None,
-            "texture": None,
-            "glbSha256": None,
-            "triangles": 0,
-            "budget": budget,
-            "size": list(size),
-            "height": size[1],
-            "meshSize": None,
-            "meshCentre": None,
-            "meshTransparency": transparency,
-            "scaleMin": None,
-            "scaleMax": None,
-            "modelTags": list(model_tags),
-            "streamingMode": "Atomic" if model_tags else None,
-        }
-        if builder is None:
-            meta = st.marker_meta()
-
-            def mapping(points):
-                return np.asarray(points, dtype=np.float64)
-
-        else:
-            rng = np.random.default_rng(seed)
-            raw, meta = builder(rng)
-            # The bulbs of the string of lights come last: they glow in the texture (core value
-            # per vertex) instead of being shaded like the rest.
-            bulbs, bulb_core = meta["lights"].mesh()
-            core = np.concatenate([np.full(len(raw.vertices), np.nan), bulb_core])
-            mesh, mapping = sk.fit(raw.add(bulbs), size)
-            low = 0.08 * rng.random()
-            gradient = (low, 1.0 - 0.08 * rng.random())
-            positions, normals, uvs, indices = sk.bake(mesh, core, gradient)
-            data = mk.write_glb(out / "glb" / f"{name}.glb", name, positions, normals, uvs, indices, png, "world1_stations_palette")
-            lo, hi = positions.min(axis=0), positions.max(axis=0)
-            entry.update(
-                {
-                    "mesh": f"glb/{name}.glb",
-                    "texture": STATION_TEXTURE,
-                    "glbSha256": hashlib.sha256(data).hexdigest(),
-                    "triangles": int(len(indices)),
-                    "meshSize": [r4(hi[0] - lo[0]), r4(hi[1] - lo[1]), r4(hi[2] - lo[2])],
-                    "meshCentre": [r4((hi[0] + lo[0]) / 2), r4((hi[1] + lo[1]) / 2), r4((hi[2] + lo[2]) / 2)],
-                }
-            )
-            groups = dict(meta["groups"])
-            groups["bulbs"] = bulbs.triangle_count
-            entry["bulbs"] = meta["lights"].count
-            entry["triangleGroups"] = groups
-        boxes = [station_box(n, lo, hi, tags, options, i == 0, mapping) for i, (n, lo, hi, tags, options) in enumerate(meta["boxes"])]
-        by_name = {b["name"]: b for b in boxes}
-        attachments = []
-        for a_name, box_name, point, tags in meta["attachments"]:
-            world = mapping([point])[0]
-            local = world - np.array(by_name[box_name]["position"])
-            attachments.append(
-                {
-                    "name": a_name,
-                    "box": box_name,
-                    "position": [r4(local[0]), r4(local[1]), r4(local[2])],
-                    "worldPosition": [r4(world[0]), r4(world[1]), r4(world[2])],
-                    "tags": list(tags),
-                }
-            )
-        entry["boxes"] = boxes
-        entry["attachments"] = attachments
-        templates.append(entry)
-    return templates
+def signpost_fields(entry, meta, mapping):
+    """parts.json fields only the signpost has: where the post ends and where each sign sits."""
+    if "signs" not in meta:
+        return
+    signs = []
+    for slo, shi in meta["signs"]:
+        slo, shi = mapping([slo])[0], mapping([shi])[0]
+        signs.append({"bottom": kit.r4(slo[1]), "top": kit.r4(shi[1])})
+    entry["post"] = {"from": meta["post"][0], "to": meta["post"][1]}
+    entry["sign"] = {"length": SIGN_LENGTH, "height": SIGN_HEIGHT, "depth": SIGN_DEPTH}
+    entry["signs"] = signs
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--out", required=True, help="folder for .glb and the palette (outside the repo)")
-    parser.add_argument("--parts", default=str(HERE / "parts.json"), help="where to write parts.json")
-    args = parser.parse_args()
-    out = Path(args.out).resolve()
-    repo = HERE.parent.parent.parent
-    if repo in out.parents or out == repo:
-        raise SystemExit("--out must be outside the repository: binary files go to Materiavis Files")
-    png, station_png, templates = build_all(out)
+    out, parts_path = kit.generator_arguments(__doc__, HERE)
+    png, templates = kit.build_zone_templates(out, ZONE, PARTS, contact_boxes, signpost_fields)
     parts = {
-        "kit": KIT,
-        "issues": [142, 144],
-        "units": "1 unit = 1 stud, Y up, front +Z, origin at the bottom centre",
+        "kit": kit.KIT,
+        "set": SET,
+        "issues": [142],
+        "units": kit.UNITS,
         "zone": ZONE,
-        "character": CHARACTER,
+        "character": kit.CHARACTER,
         "ballMaxD": D_ZONE,
-        "texture": {
-            "file": "world1_palette.png",
-            "size": [mk.TEX_W, mk.TEX_H],
-            "sha256": hashlib.sha256(png).hexdigest(),
-            "bands": mk.MATERIAL_NAMES,
-        },
-        "stationTexture": {
-            "file": STATION_TEXTURE,
-            "size": [sk.TEX_W, sk.TEX_H],
-            "sha256": hashlib.sha256(station_png).hexdigest(),
-            "bands": sk.MATERIAL_NAMES,
-        },
+        "texture": kit.texture_entry(kit.PALETTE_FILE, (mk.TEX_W, mk.TEX_H), png, mk.MATERIAL_NAMES),
         "templates": templates,
     }
-    text = json.dumps(parts, indent=2, ensure_ascii=True) + "\n"
-    with open(args.parts, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(text)
-    for entry in templates:
-        print(
-            f"{entry['template']:<18} seed {entry['seed']}  {entry['triangles']:>4} / {entry['budget']} tris"
-            f"  size {entry['meshSize']}  boxes {len(entry['boxes'])}"
-            + (f"  signs {entry['signs']}" if "signs" in entry else "")
-        )
-    print(f"wrote {len(templates)} meshes to {out}")
+    kit.write_parts(parts_path, parts, out)
 
 
 if __name__ == "__main__":

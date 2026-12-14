@@ -19,7 +19,8 @@ export type Rules = {
 	PositiveAttributes: { { Tag: string, Attribute: string } },
 }
 
--- Asset IDs a human uploaded, from tools/kit/<kit>/upload-list.json. Only these may appear.
+-- Asset IDs a human uploaded, from the upload lists of all sets of the kit
+-- (tools/kit/<kit>/<set>/upload-list.json). Only these may appear.
 export type Uploads = { meshIds: { [number]: boolean }, textureIds: { [number]: boolean } }
 
 -- Rotation error tolerated on the PrimaryPart before it counts as turned.
@@ -78,7 +79,7 @@ local function isAxisAligned(cframe: any): boolean
 		and math.abs(r22 - 1) < AXIS_TOLERANCE
 end
 
--- Reads tools/kit/<kit>/upload-list.json contents (already decoded) into id sets.
+-- Reads the contents of an upload list (already decoded) into id sets.
 -- Format: { "<mesh name>": { "meshId": <number>, "textureId": <number or null> } }.
 function KitContract.uploadsFrom(list: any): (Uploads?, string?)
 	if type(list) ~= "table" then

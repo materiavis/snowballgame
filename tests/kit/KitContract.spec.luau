@@ -2,7 +2,8 @@
 -- Kit check (tools/kit/KitContract.luau). Part 1 proves the check with invented rules and
 -- invented names, and that a kit that passes it builds a zone the world-builder accepts.
 -- Part 2 checks every world/kits/<kit>.rbxmx in this repository against this game's
--- Config.WorldRules and its upload list tools/kit/<kit>/upload-list.json.
+-- Config.WorldRules and the upload lists of all its sets, tools/kit/<kit>/<set>/upload-list.json
+-- (#182; a kit without sets has one list, tools/kit/<kit>/upload-list.json).
 
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
@@ -340,7 +341,71 @@ return T.suite("tests/kit/KitContract", function(test)
 		expectGameProblem(text, "KnockOverSize must be a positive number")
 	end)
 
-	test("every kit in world/kits follows this game's world rules and upload list", function()
+	-- The upload lists of one kit folder: its own (a kit without sets) and one per set folder.
+	local function uploadListPaths(kitDir: string): { string }
+		local paths: { string } = {}
+		if not fs.isDir(kitDir) then
+			return paths
+		end
+		if fs.isFile(`{kitDir}/upload-list.json`) then
+			table.insert(paths, `{kitDir}/upload-list.json`)
+		end
+		for _, entry in fs.readDir(kitDir) do
+			local path = `{kitDir}/{entry}/upload-list.json`
+			if fs.isDir(`{kitDir}/{entry}`) and fs.isFile(path) then
+				table.insert(paths, path)
+			end
+		end
+		table.sort(paths)
+		return paths
+	end
+
+	-- The ids of all lists together: a mesh of any set may appear in the kit file.
+	local function uploadsOf(paths: { string }): (KitContract.Uploads, { string })
+		local uploads: KitContract.Uploads = { meshIds = {}, textureIds = {} }
+		local problems: { string } = {}
+		for _, path in paths do
+			local decoded, listError = KitContract.uploadsFrom(serde.decode("json", fs.readFile(path)))
+			if not decoded then
+				table.insert(problems, `{path}: {listError}`)
+				continue
+			end
+			for id in decoded.meshIds do
+				uploads.meshIds[id] = true
+			end
+			for id in decoded.textureIds do
+				uploads.textureIds[id] = true
+			end
+		end
+		return uploads, problems
+	end
+
+	test("the upload lists of all sets of a kit are read", function()
+		local dir = "build/tmp-kit-upload-lists"
+		if fs.isDir(dir) then
+			fs.removeDir(dir)
+		end
+		fs.writeDir(`{dir}/setA`)
+		fs.writeDir(`{dir}/setB`)
+		fs.writeDir(`{dir}/shared`)
+		fs.writeFile(`{dir}/setA/upload-list.json`, serde.encode("json", { Rock_1 = { meshId = 5, textureId = 6 } }))
+		fs.writeFile(`{dir}/setB/upload-list.json`, serde.encode("json", { Hut_1 = { meshId = 7, textureId = 8 } }))
+		local paths = uploadListPaths(dir)
+		T.equal(table.concat(paths, ","), `{dir}/setA/upload-list.json,{dir}/setB/upload-list.json`)
+		local uploads, problems = uploadsOf(paths)
+		T.equal(#problems, 0, table.concat(problems, " | "))
+		T.isTrue(uploads.meshIds[5] and uploads.meshIds[7], "mesh ids of both sets")
+		T.isTrue(uploads.textureIds[6] and uploads.textureIds[8], "texture ids of both sets")
+		fs.writeFile(`{dir}/setB/upload-list.json`, serde.encode("json", { Hut_1 = { meshId = "7" } }))
+		local _, broken = uploadsOf(uploadListPaths(dir))
+		T.isTrue(
+			#broken == 1 and string.find(broken[1], "setB/upload-list.json", 1, true) ~= nil,
+			"names the broken list"
+		)
+		fs.removeDir(dir)
+	end)
+
+	test("every kit in world/kits follows this game's world rules and the upload lists of its sets", function()
 		local dir = "world/kits"
 		if not fs.isDir(dir) then
 			return
@@ -351,15 +416,10 @@ return T.suite("tests/kit/KitContract", function(test)
 			if not kitName then
 				continue
 			end
-			local uploads: KitContract.Uploads = { meshIds = {}, textureIds = {} }
-			local listPath = `tools/kit/{kitName}/upload-list.json`
-			if fs.isFile(listPath) then
-				local decoded, listError = KitContract.uploadsFrom(serde.decode("json", fs.readFile(listPath)))
-				if not decoded then
-					table.insert(problems, `{listPath}: {listError}`)
-					continue
-				end
-				uploads = decoded
+			local uploads, listProblems = uploadsOf(uploadListPaths(`tools/kit/{kitName}`))
+			if #listProblems > 0 then
+				table.move(listProblems, 1, #listProblems, #problems + 1, problems)
+				continue
 			end
 			local roots = roblox.deserializeModel(fs.readFile(`{dir}/{file}`))
 			if #roots ~= 1 then
