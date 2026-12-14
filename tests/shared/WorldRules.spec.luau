@@ -3,6 +3,7 @@
 -- formed: every tag the rules mention has a known kind, and every limit makes sense.
 
 local T = require("../TestKit")
+local BallConfig = require("../../src/shared/Config/Ball")
 local Rules = require("../../src/shared/Config/WorldRules")
 
 local KINDS = { Point = true, Part = true, Group = true }
@@ -51,16 +52,66 @@ return T.suite("src/shared/Config/WorldRules", function(test)
 		T.isTrue(Rules.TagKinds[Rules.StartTag] == "Point", "StartTag is a Point")
 	end)
 
-	test("no limits are set yet", function()
+	test("no limits are set for every world", function()
 		T.isTrue(next(Rules.Counts) == nil, "Counts")
 		T.isTrue(next(Rules.Shares) == nil, "Shares")
-		T.isTrue(next(Rules.Worlds) == nil, "Worlds")
+	end)
+
+	-- #182: exactly the limits of the issue (concept 6.2, plan 4.3), entered once for all zones.
+	test("world1 holds exactly the limits of #182", function()
+		local worlds = {}
+		for world in Rules.Worlds do
+			table.insert(worlds, world)
+		end
+		T.equal(table.concat(worlds, ","), "world1", "only world1 has limits")
+		local limits = Rules.Worlds.world1
+
+		-- { Min, Max }; false = no bound.
+		local expected: { [string]: { any } } = {
+			Obstacle = { 15, 25 },
+			DeepSnow = { 2, 3 },
+			FindPoint = { 8, 12 },
+			ScaleAnchor = { 1, 1 },
+			ScalePlate = { 1, 1 },
+			UpgradeStand = { 1, 1 },
+			EggStation = { false, 1 },
+			Barrier = { false, 1 },
+			WorldGate = { false, 1 },
+		}
+		local counts = limits.Counts :: { [string]: any }
+		for tag, range in expected do
+			T.isTrue(counts[tag] ~= nil, `Counts.{tag} is missing`)
+			T.equal(counts[tag].Min or false, range[1], `Counts.{tag}.Min`)
+			T.equal(counts[tag].Max or false, range[2], `Counts.{tag}.Max`)
+		end
+		for tag in counts do
+			T.isTrue(expected[tag] ~= nil, `Counts.{tag} is not a limit of #182`)
+		end
+
+		local shares = limits.Shares :: { any }
+		T.equal(#shares, 1, "one share")
+		T.equal(shares[1].Tag, "Obstacle")
+		T.equal(shares[1].Attribute, "KnockOverSize")
+		T.equal(shares[1].Min, 0.4)
+		T.equal(shares[1].Max, 0.6)
+		for key in limits :: { [string]: any } do
+			T.isTrue(key == "Counts" or key == "Shares", `Worlds.world1.{key} is not part of the limits format`)
+		end
 	end)
 
 	test("limits name tags with a kind and stay in range", function()
+		local surfaceTags: { [string]: boolean } = {}
+		for _, tag in BallConfig.Surfaces do
+			surfaceTags[tag] = true
+		end
 		local function checkLimits(counts: { [string]: any }?, shares: { any }?, label: string)
 			for tag, range in counts or {} do
-				T.isTrue(Rules.TagKinds[tag] ~= nil or tag == Rules.StartTag, `{label} Counts.{tag} has a kind`)
+				-- A counted tag is one the game knows: it has a kind, or it is a surface tag
+				-- (ADR 0009: ground parts; the zone check counts them without a kind).
+				T.isTrue(
+					Rules.TagKinds[tag] ~= nil or tag == Rules.StartTag or surfaceTags[tag] ~= nil,
+					`{label} Counts.{tag} has a kind or is a surface tag`
+				)
 				T.isTrue(range.Min == nil or range.Max == nil or range.Min <= range.Max, `{label} Counts.{tag}`)
 			end
 			for i, share in shares or {} do

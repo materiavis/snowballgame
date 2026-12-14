@@ -56,7 +56,39 @@ return table.freeze({
 	Counts = table.freeze({}) :: { [string]: Range },
 	Shares = table.freeze({}) :: { Share },
 	-- Per-world limits replace the ones above: Worlds["<folder name>"] = { Counts = ..., Shares = ... }.
-	Worlds = table.freeze({}) :: { [string]: Limits },
+	-- #182: the limits of World 1 are entered once for all its zones, so no world task edits this
+	-- file for limits again. They hold for every zone of world/world1. Decoration limits (plan
+	-- F10) differ per zone and the rules only know limits per world: they stay a review item of
+	-- the world task (docs/kits/welt1-plan.md, section 12).
+	Worlds = table.freeze({
+		world1 = table.freeze({
+			Counts = table.freeze({
+				-- Concept 6.2 (#29, Fix): "15 bis 25 Hindernisse".
+				Obstacle = table.freeze({ Min = 15, Max = 25 }),
+				-- Concept 6.2 (#29, Fix): "2 bis 3 Tiefschnee-Felder". One ground block per field.
+				DeepSnow = table.freeze({ Min = 2, Max = 3 }),
+				-- Concept 6.2 (#29, Fix): "8 bis 12 Fundstück-Punkte"; plan 4.3: marker in zones 1-10.
+				FindPoint = table.freeze({ Min = 8, Max = 12 }),
+				-- Plan 4.3: the scale stands in zones 1-10 (concept 6.2: "Am Ende Waage"), exactly one.
+				ScaleAnchor = table.freeze({ Min = 1, Max = 1 }),
+				-- Plan 4.3: the scale's sell volume, one per scale.
+				ScalePlate = table.freeze({ Min = 1, Max = 1 }),
+				-- Plan 4.3: the upgrade stand stands in zones 1-10, exactly one.
+				UpgradeStand = table.freeze({ Min = 1, Max = 1 }),
+				-- Plan 4.3: the egg station stands in zones 1 and 5 only. The world task says which
+				-- zone has it; here only "never two".
+				EggStation = table.freeze({ Max = 1 }),
+				-- Plan 4.3: the barrier stands in zones 1-9; the world task says which zone has it.
+				Barrier = table.freeze({ Max = 1 }),
+				-- Plan 4.3: the world gate stands in zone 10; the world task says which zone has it.
+				WorldGate = table.freeze({ Max = 1 }),
+			}),
+			Shares = table.freeze({
+				-- Concept 6.2 (#29, Fix): "etwa die Hälfte umrollbar". 0.4-0.6 is a starting value (#182).
+				table.freeze({ Tag = "Obstacle", Attribute = "KnockOverSize", Min = 0.4, Max = 0.6 }),
+			}),
+		}),
+	}) :: { [string]: Limits },
 	-- Kit sizes, not used by the builder or the zone check. Share of a zone's visual ball maximum
 	-- (concept 7.3) at which a small obstacle becomes knock-over-able: the asset-builder sets
 	-- KnockOverSize = KnockOverShare x D(zone) / Config.Ball.KnockOverSizeRatio. PLAYTEST TUNING,

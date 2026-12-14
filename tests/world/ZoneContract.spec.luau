@@ -193,6 +193,17 @@ return T.suite("tests/world/ZoneContract", function(test)
 		expectProblem(root, "TagPart objects: 2, allows at most 1", { Counts = { TagPart = { Max = 1 } } })
 	end)
 
+	test("a tag without a kind is counted too", function()
+		-- Tags the rules give no kind (e.g. ground surfaces) can still have a count limit.
+		local root = goodZone(1)
+		part("FieldA", root, { "TagLoose" })
+		part("FieldB", root, { "TagLoose" })
+		T.equal(#ZoneContract.check(root, nil, RULES, { Counts = { TagLoose = { Min = 2, Max = 3 } } }), 0)
+		expectProblem(root, "TagLoose objects: 2, needs at least 3", { Counts = { TagLoose = { Min = 3 } } })
+		expectProblem(root, "TagLoose objects: 2, allows at most 1", { Counts = { TagLoose = { Max = 1 } } })
+		expectProblem(goodZone(1), "TagLoose objects: 0, needs at least 2", { Counts = { TagLoose = { Min = 2 } } })
+	end)
+
 	test("shares: OnePartObject has Strength, TwoPartObject not, so the share is 0.5", function()
 		local root = goodZone(1)
 		local half = { Tag = "TagPart", Attribute = "Strength", Min = 0.5, Max = 0.5 }
