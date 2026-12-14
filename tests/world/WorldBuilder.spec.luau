@@ -159,17 +159,73 @@ return T.suite("tests/world/WorldBuilder", function(test)
 		T.isTrue(root == nil and string.find(mistakes[1], "not a Roblox material", 1, true) ~= nil)
 	end)
 
-	test("run writes the zone files and their fingerprints", function()
+	test("run writes the zone files and one fingerprint file per zone", function()
 		setUp({ plan(1), plan(2) })
 		local report = Builder.run(TMP, "test", nil, RULES)
 		T.isTrue(report.ok, table.concat(report.lines, " | "))
 		T.isTrue(fs.isFile(`{TMP}/world/test/Zone01.rbxmx`) and fs.isFile(`{TMP}/world/test/Zone02.rbxmx`))
-		local fingerprints = serde.decode("json", fs.readFile(`{TMP}/tools/world/test/fingerprints.json`))
-		T.equal(fingerprints["Zone01.rbxmx"], Builder.fingerprint(fs.readFile(`{TMP}/world/test/Zone01.rbxmx`)))
+		for _, zone in { "Zone01", "Zone02" } do
+			local stored = fs.readFile(`{TMP}/tools/world/test/{zone}.fingerprint`)
+			local fingerprint = Builder.fingerprint(fs.readFile(`{TMP}/world/test/{zone}.rbxmx`))
+			T.equal(stored, fingerprint .. "\n", `{zone}.fingerprint is one line`)
+			T.equal(Builder.decodeFingerprint(stored), fingerprint)
+		end
+		-- No file that two zones share (#182).
+		T.isTrue(not fs.isFile(`{TMP}/tools/world/test/fingerprints.json`), "no shared fingerprint file")
+		local files = fs.readDir(`{TMP}/tools/world/test`)
+		table.sort(files)
+		T.equal(table.concat(files, ","), "Zone01.fingerprint,Zone01.plan.json,Zone02.fingerprint,Zone02.plan.json")
 		-- Building again without changes is allowed and gives the same file.
 		local before = fs.readFile(`{TMP}/world/test/Zone01.rbxmx`)
 		T.isTrue(Builder.run(TMP, "test", 1, RULES).ok)
 		T.isTrue(fs.readFile(`{TMP}/world/test/Zone01.rbxmx`) == before)
+		tearDown()
+	end)
+
+	test("building zone A does not change the fingerprint file of zone B", function()
+		setUp({ plan(1), plan(2) })
+		T.isTrue(Builder.run(TMP, "test", nil, RULES).ok)
+		local dir = `{TMP}/tools/world/test`
+		local zoneA, zoneB = fs.readFile(`{dir}/Zone01.fingerprint`), fs.readFile(`{dir}/Zone02.fingerprint`)
+
+		-- Zone 1 gets a new plan and is built alone.
+		local changed = plan(1)
+		changed.objects[1].position = { -20, 0, 5 }
+		fs.writeFile(`{dir}/Zone01.plan.json`, serde.encode("json", changed))
+		local report = Builder.run(TMP, "test", 1, RULES)
+		T.isTrue(report.ok, table.concat(report.lines, " | "))
+		T.isTrue(fs.readFile(`{dir}/Zone01.fingerprint`) ~= zoneA, "zone 1 has a new fingerprint")
+		T.isTrue(fs.readFile(`{dir}/Zone02.fingerprint`) == zoneB, "zone 2's fingerprint file must stay as it is")
+
+		-- The same when the whole world is built: an unchanged zone keeps its bytes.
+		zoneA = fs.readFile(`{dir}/Zone01.fingerprint`)
+		changed.objects[1].position = { -25, 0, 5 }
+		fs.writeFile(`{dir}/Zone01.plan.json`, serde.encode("json", changed))
+		T.isTrue(Builder.run(TMP, "test", nil, RULES).ok)
+		T.isTrue(fs.readFile(`{dir}/Zone01.fingerprint`) ~= zoneA, "zone 1 has a new fingerprint again")
+		T.isTrue(
+			fs.readFile(`{dir}/Zone02.fingerprint`) == zoneB,
+			"zone 2's fingerprint file is unchanged by a full build"
+		)
+		tearDown()
+	end)
+
+	test("a zone file without its fingerprint file was not built by the builder", function()
+		setUp({ plan(1), plan(2) })
+		T.isTrue(Builder.run(TMP, "test", nil, RULES).ok)
+		-- Zone 2's fingerprint does not vouch for zone 1.
+		fs.removeFile(`{TMP}/tools/world/test/Zone01.fingerprint`)
+		local before = fs.readFile(`{TMP}/world/test/Zone01.rbxmx`)
+		local report = Builder.run(TMP, "test", 1, RULES)
+		T.isTrue(not report.ok)
+		T.isTrue(string.find(table.concat(report.lines, " "), "Zone01.rbxmx: changed by hand", 1, true) ~= nil)
+		T.isTrue(fs.readFile(`{TMP}/world/test/Zone01.rbxmx`) == before)
+		-- Zone 2 is still the builder's and builds alone.
+		T.isTrue(Builder.run(TMP, "test", 2, RULES).ok)
+		-- A person hands zone 1 back by deleting the zone file.
+		fs.removeFile(`{TMP}/world/test/Zone01.rbxmx`)
+		T.isTrue(Builder.run(TMP, "test", 1, RULES).ok)
+		T.isTrue(fs.isFile(`{TMP}/tools/world/test/Zone01.fingerprint`))
 		tearDown()
 	end)
 
@@ -183,6 +239,9 @@ return T.suite("tests/world/WorldBuilder", function(test)
 		T.isTrue(not report.ok)
 		T.isTrue(string.find(table.concat(report.lines, " "), "changed by hand", 1, true) ~= nil)
 		T.isTrue(fs.readFile(path) == edited, "the edited file must stay as it is")
+		-- The fingerprint file still holds the last build, so the edit stays visible.
+		local stored = Builder.decodeFingerprint(fs.readFile(`{TMP}/tools/world/test/Zone01.fingerprint`))
+		T.isTrue(stored ~= nil and stored ~= Builder.fingerprint(edited), "the fingerprint file is not updated")
 		tearDown()
 	end)
 
