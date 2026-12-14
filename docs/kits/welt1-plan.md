@@ -1,7 +1,9 @@
 # Welt-1-Baukasten: Plan
 
-Stand 12.12.2026 · Refs #29 · Status: **F2–F16 entschieden (Abschnitt 10), offen nur F1 (Terrain)**.
-Zone 1 hat seit F14 eigene Grössen (Abschnitt 4.1a); F5 und F8 gelten dort nicht mehr.
+Stand 14.12.2026 · Refs #29 · Status: **F2–F17 entschieden (Abschnitt 10), offen nur F1 (Terrain)**.
+Seit F17 (14.12.) werden die Teile **aller** Zonen an der Spielfigur gemessen (Ansatz von F14).
+F5 und F8 gelten für keine Zone mehr; die Formeln `K(z)` und `H(z)` in den Abschnitten 3 und 4.1
+sind nur noch Verlauf. Die Grössen der Zonen 2–10 legt das Look Review der jeweiligen Zone fest.
 
 Plan für den ganzen Welt-1-Baukasten (Alpen, Zonen 1–10), damit `asset-builder` und
 `world-builder` an der ganzen Welt getestet werden statt Teil für Teil. Dieses Dokument
@@ -49,6 +51,15 @@ Quellen:
    wird relevant, sobald jemand eine gebaute Zone in Studio nachbessert.
 
 ## 3. Grössen aus 7.3 und 7.4
+
+> **Überholt durch F17 (Marco für die Owner, 14.12.2026):** Die Grössen `K(z)` (kleine Hindernisse)
+> und `H(z)` (grosse Hindernisse) aus diesem Abschnitt gelten für keine Zone mehr. Alle Zonen
+> messen ihre Teile an der Spielfigur (`C = 5` Studs), wie Zone 1 in Abschnitt 4.1a. Die genaue
+> Grösse pro Teil und welche Teile umrollbar sind, legt das Look Review der Zone fest (Gate 1).
+> Weiter gültig aus diesem Abschnitt: `D(z)` und die Umroll-Regel aus 7.3/7.4 (der Ball rollt ein
+> Teil um, wenn sein Durchmesser mindestens `3 × KnockOverSize` ist), die ASCII-Regel für
+> Template-Namen und `ScaleMin = 1`/`ScaleMax = 1.3` für feste Teile mit Spanne (F13, D1).
+> Der Rest steht als Verlauf da.
 
 - Sichtbarer Balldurchmesser am Zonenmaximum (7.3): `D(z) = 4 + 0.94 × (z − 1)` Studs.
   Innerhalb einer Zone wächst er von 40 % auf 100 % von `D(z)`.
@@ -105,6 +116,11 @@ fällt weg, weil das Mesh nur das Aussehen trägt. Gruppen (Tannengruppe, Felsgr
 mehrere Boxen in einem Model. Die Dreiecks-Budgets stammen aus der Look-Referenz.
 
 ### 4.1 Hindernisse pro Zone (entschieden, F13)
+
+> **Seit F17 (14.12.2026):** Die Teileliste pro Zone (F6, F13) gilt weiter. Nicht mehr gültig sind
+> die Spalten `K(z)` und `H(z)`, die festen Grössen im Absatz «Gemeinsam für alle» und die
+> Einteilung «klein = umrollbar, gross = fest»: Grösse und Rolle jedes Teils legt das Look Review
+> der Zone fest. Bis dahin gelten die Startwerte aus D2 (Abschnitt 10).
 
 Jede Zone bekommt ein eigenes Set aus 3 kleinen und 2 grossen Teilen (F6). Kein Teil kommt aus
 einer früheren Zone (Ausnahme: Übergang grosser Teile, Abschnitt 3). Die Teile folgen den
@@ -273,10 +289,10 @@ Zonen-Check ein.
 | F2 | Abnahme der Look-Referenz durch Yowaldy | Batch 1 baut nach ihr. Sie ist bisher ein Entwurf. |
 | F3 | Lighting, Atmosphere und Sky von Welt 1: eigenes Issue anlegen? | Gehört nicht zum asset-builder (Entscheid 24.11.). |
 | F4 | Wo in der Zone wird ein kleines Hindernis umrollbar? (Vorschlag f = 0.7, also ab 70 % des Zonenmaximums) | Legt alle Werte für `KnockOverSize` fest. Spielgefühl. |
-| F5 | Ist ein kleines Hindernis in Zone 1 mit höchstens 1.33 Studs (kniehoch) gewollt? | Folgt aus 7.3 und 7.4. Ein grösseres Hindernis wäre in Zone 1 nie umrollbar. **Entschieden 26.11.** |
+| F5 | Ist ein kleines Hindernis in Zone 1 mit höchstens 1.33 Studs (kniehoch) gewollt? | Folgt aus 7.3 und 7.4. Ein grösseres Hindernis wäre in Zone 1 nie umrollbar. **Entschieden 26.11.**, **überholt durch F17 (14.12.)** |
 | F6 | Welche zusätzlichen kleinen Teile bekommen die Zonen 4, 7, 8 und 9 (und 2, 5, 10)? | Ohne sie wirken diese Zonen kopiert (Abschnitt 6). **Entschieden 26.11.** |
 | F7 | Pistenstange und Liftmast: Deko ohne Kollision oder Hindernis? Steht Deko im Laufweg? | Die Look-Referenz sagt «nie im Laufweg», auf einer Skipiste stehen Stangen aber mitten im Weg. **Entschieden 26.11.** |
-| F8 | Grosse Hindernisse mindestens 2 × Balldurchmesser hoch? | «Deutlich höher» (Look-Referenz) braucht eine Zahl für das Asset-Issue. **Entschieden 26.11.** |
+| F8 | Grosse Hindernisse mindestens 2 × Balldurchmesser hoch? | «Deutlich höher» (Look-Referenz) braucht eine Zahl für das Asset-Issue. **Entschieden 26.11.**, **überholt durch F17 (14.12.)** |
 | F9 | Konzept 11 erlaubt für den Baukasten Creator-Store-Modelle (nach Model-Audit). Bauen wir alles selbst? | Dieser Plan nimmt an: alles selbst gebaut. |
 | F10 | Höchstens 6 Deko-Teile in den Zonen 1, 3 und 5 (Budget)? | Sonst über 40'000 Dreiecke. |
 | F11 | Wie viele Seeds pro Teil? (Vorschlag: klein 3 bzw. 2, gross 2, Deko und Stationen 1) | Bestimmt den Upload-Aufwand: 36 Meshes ohne Batch 6, 45 mit. |
@@ -293,22 +309,29 @@ Zonen-Check ein.
 | F9 | Alles wird selbst gebaut. Teile aus dem Creator Store kommen nur nach einem Model Audit dazu (Look-Referenz, CLAUDE.md Abschnitt 10). | Development Manager | Abschnitt `Fix` in jedem Asset task |
 | F10 | In den Zonen 1 und 5 höchstens 6 Deko-Teile, in Zone 3 höchstens 5 neben der Alphütte. Mesh-Boden zählt mit. | Development Manager | Limits im World task, Hinweis in #145 |
 | F11 | Seeds: kleine Hindernisse 3 (Tännchen, Fels, Latschen) bzw. 2 (übrige), grosse 2, Deko und Stationen 1. Das ergibt 36 Meshes ohne Batch 6. **Überholt durch F13:** 2 Seeds pro Hindernis, 108 Meshes ohne Batch 6. | Development Manager | Asset tasks #142–#146 |
-| F5 | Kleine Hindernisse in Zone 1 sind kniehoch (höchstens 1.33 Studs, bei f = 0.7 0.93 Studs) und wachsen Zone für Zone. | Marco (26.11.) | Abschnitt 3 |
+| F5 | Kleine Hindernisse in Zone 1 sind kniehoch (höchstens 1.33 Studs, bei f = 0.7 0.93 Studs) und wachsen Zone für Zone. **Überholt durch F17:** gilt für keine Zone mehr. | Marco (26.11.) | Abschnitt 3 |
 | F6 | Keine Teile aus früheren Zonen wiederverwenden: jede Zone bekommt ein eigenes Set neuer Teile. | Marco (26.11.) | Abschnitte 4.1, 6, 7 |
 | F7 | Deko darf im Laufweg stehen. Pistenstange = kleines umrollbares Hindernis (Zone 6), Liftmast = Deko am Rand mit Kollision ohne Grössenverlust. | Marco (26.11.) | Abschnitte 4.1, 4.2 |
-| F8 | Grosse Hindernisse sind `1.5 × D(z)` hoch (6 Studs in Zone 1, 18.69 in Zone 10). | Marco (26.11.) | Abschnitt 3 |
+| F8 | Grosse Hindernisse sind `1.5 × D(z)` hoch (6 Studs in Zone 1, 18.69 in Zone 10). **Überholt durch F17:** gilt für keine Zone mehr. | Marco (26.11.) | Abschnitt 3 |
 | F12 | Ein `chore` trägt vor Runde 2 von Batch 1 die ADR-0009-Tags in `TagKinds`/`PositiveAttributes` ein, ohne Limits. | Marco (26.11.) | #149 |
 | F13 | Teileliste pro Zone (4.1) freigegeben, dazu: grosse Teile `ScaleMax = 1.3`, Übergang grosser Teile höchstens 2× in die nächste Zone, Stationen in allen Zonen gleich, 2 Seeds pro Hindernis. | Marco (26.11.) | Asset tasks #142–#146, #150–#155 |
 | F14 | **Look review: FAIL** (Gate 1, Runde 1 von 3) für #142 / PR #160. Grössen relativ zur Figur: Tannen 0.8–2 C, Wegweiser 0.8 C (Pfosten 0–0.5 C, Schilder 0.5–0.8 C, eine Schildgrösse), Steine 0.4–1.5 C. Tännchen, kleiner Fels und Wegweiser werden **feste** Hindernisse. Neu umrollbar: kleine Steine (≤ 0.2 C), Tannenzapfen (≤ 0.1 C), Eis aus dem Boden, das zerbricht, wenn eine Figur hindurchläuft. `KnockOverSize` = echte Grösse des Teils (Steine 0.93, Zapfen 0.5). **Ändert F5 und F8 für Zone 1.** Frage: Wie gross sind die Zone-1-Teile und welche sind umrollbar? Grund: Look Review der Galerie. Verworfen: F5/F8-Grössen (kniehoch, 1.5 × D); einheitlich `KnockOverSize = 0.93` für alle umrollbaren Teile. | Marco (02.12.) | Abschnitt 4.1a, #142 |
 | F15 | Das Eis kommt aus #142 heraus in ein eigenes Issue, bis sein Verhalten gegenüber dem Ball festgelegt ist. Höhe 0.93 (wie die Steine). Verworfen: Eis wie kleine Steine in #142; Ball und Figur zerbrechen es beide. | Marco (02.12.) | #162 |
 | D1 | Abbildung von F14 auf Vorlagen: Figur `C = 5` Studs; feste Teile mit Spanne bekommen `ScaleMin = 1`/`ScaleMax = 1.3` (F13), kleinstes Teil bei Skalierung 1, grösstes bei 1.3 an der Obergrenze; Wegweiser ohne Skalierung (Masse fest vorgegeben); feste Teile ohne `KnockOverSize` heissen `<Teil>_<v>`, umrollbare `<Teil>_Z01_<v>`; Budgets 400/1'200 wie bisher, Kiesel und Zapfen 200 (winzig, schont das Zonenbudget aus Abschnitt 5). Grund: hält die Owner-Spannen ein und braucht keine neue Regel im Kit-Format. Verworfen: Tännchen und kleiner Fels ohne Skalierung (weniger Abwechslung); 1'200 für alle festen Teile (Zone 1 läge über 40'000). | Development Manager (02.12.) | Abschnitt 4.1a, #142 |
 | F16 | Grössen der Stationen (Breite × Tiefe × Höhe, Studs): Waage 16 × 16 × 10 mit `ScalePlate` 14 × 4 × 14 auf einem niedrigen Boden, Upgrade-Stand 10 × 6 × 10, Ei-Station 10 × 10 × 12, Barriere 150 × 2 × 20. Die Waage bekommt zusätzlich ein hohes Erkennungszeichen (Mast oder Bogen, etwa 20 Studs = 4 C), damit man sie vom Zonenanfang (300 Studs) ohne Beschriftung sieht. Frage: Wie gross sind die Stationen? Grund: Lesbarkeit vom Zonenanfang, die Waage als wichtigste Station ohne Beschriftung. Verworfen: nur die vorgeschlagenen Grössen, Erkennung allein über die Beschriftung. **Geändert am 12.12. durch Look review: FAIL (Gate 1, Runde 1 von 3) für #144 / PR #168**, Grund: Die Stationen sehen zu langweilig und zu standardmässig aus. Neue Grössen (Figur `C = 5`): **Waage** als Küchenwaage auf kurzen Füssen (nur Optik, Trittkante höchstens 0.5 Studs), Grundfläche 16 × 16 und `ScalePlate` 14 × 4 × 14 bleiben; an den 4 Ecken Zuckerstangen von etwa 10 Studs (2 C). **Es gibt kein Erkennungszeichen von 20 Studs mehr** (Entscheid 09.12.): Die Waage ist inklusive Zuckerstangen etwa 10 Studs hoch. **Upgrade-Stand** bleibt 10 × 6 × 10. **Ei-Station** neu 4 × 4 × 2.5 (Sockel 1.5 = 0.3 C, Nest 1 = 0.2 C), **ohne Ei im Mesh**: Das Ei (3.5 Studs = 0.7 C) ist die Vorlage aus dem Kit `eggs` (#174, Ei 1 in Zone 1, Ei 2 in Zone 5) und steht auf dem Attachment `EggSeat`; später bis zu 5 Einheiten nebeneinander. **Barriere** bleibt 150 × 2 × 20. Galerie: Vergleichs-Pet 2.25 Studs (statt 2.7 und 3.9). Budget bleibt 3'000 Dreiecke pro Station; passt das Detail nicht, hält der asset-builder an und meldet den Bedarf. Verworfen: Ei im Stations-Mesh nachgebaut (weicht von Jans Modell ab), Platzhalter-Ei im Mesh (neuer Upload nötig), 2 bis 5 Eier in Seltenheitsfarben, Bogen oder Zuckerstangen von 20 Studs. Look im Detail: Kommentar in #144 vom 12.12. | Marco (08.12., 09.12., 12.12.) | #144, PR #168 |
+| F17 | Für die Zonen 2–10 werden die Teile wie in Zone 1 an der Spielfigur gemessen (Ansatz von F14), damit Tannen, Steine usw. überall realistisch gross aussehen. Die genauen Grössen pro Teil und welche Teile umrollbar sind, legen die Owner beim Look Review der jeweiligen Zone fest. **F5 und F8 gelten damit für keine Zone mehr.** Frage: Welche Grössenregel gilt für die Zonen 2–10 (F14 galt nur für Zone 1)? Grund: Die Teile sollen in jeder Zone realistisch gross aussehen. Verworfen: F5 und F8 für die Zonen 2–10 behalten (kleine Teile `K(z)` hoch, grosse `1.5 × D(z)`). | Marco für die Owner (14.12.) | Abschnitte 3, 4.1; Asset tasks #143, #145, #146, #150–#155 |
+| D2 | Startwerte für Runde 1 einer Zone, bis ihr Look Review entscheidet: Der Development Manager trägt im Asset task pro Teil eine Startgrösse relativ zur Figur (`C = 5` Studs) und eine Start-Rolle (fest oder umrollbar) als **Vorschlag** ein. Für umrollbare Teile gilt wie in F14 `KnockOverSize` = echte Höhe des Teils. Abbildung auf Vorlagen wie D1 (feste Teile `<Teil>_<v>`, umrollbare `<Teil>_Z<NN>_<v>`, feste Teile mit Spanne `ScaleMin = 1`/`ScaleMax = 1.3`). Die Mindesthöhe `H(z+1)` für den Übergang grosser Teile (F13) entfällt, weil es `H(z)` nicht mehr gibt; «höchstens zweimal in der Folgezone» bleibt. Frage: Was baut der asset-builder in Runde 1, wenn die Grössen erst das Look Review festlegt? Grund: Das Look Review braucht eine Galerie; ohne Startwerte gäbe es keine. Verworfen: `K(z)`/`H(z)` als Startwerte (widerspricht F17); Runde 1 erst nach einer Grössenliste der Owner starten (das Look Review ist der vereinbarte Ort dafür). | Development Manager (14.12.) | Asset tasks #143, #145, #146, #150–#155 |
 
 Noch offen:
 - F1 (Terrain) bleibt beim Test auf Jans Handy, Batch 6 ist BLOCKED.
 - Die Look-Referenz in Notion muss die Teileliste aus 4.1 und F7 (Deko im Laufweg) übernehmen (Creative/Product).
 - ~~Vor Runde 2 von Batch 1 muss der F12-chore #149 gemergt sein, sonst stoppt Runde 2.~~ Erledigt: #149 mit PR #157 gemergt (29.11.).
 - Offene Grössen (Alphütte, Liftmast, Gipfelkreuz, Welten-Tor) stehen als OPEN in den Asset tasks. Stationen: F16.
+- Folgen von F17, noch nicht umgesetzt:
+  - Die Asset tasks #143, #145, #146 und #150–#155 nennen noch `K(z)` und `H(z)`. Ihr Abschnitt `Parts` wird vor dem Start der jeweiligen Zone nach D2 neu geschrieben; bis dahin ist Runde 1 dieser Zone `Not ready`.
+  - `WorldRules.KnockOverShare` (F4) bestimmt keine Kit-Grösse mehr. Ob der Wert bleibt, entscheidet ein eigenes Issue; dieser Plan ändert keinen Code.
+  - Das Dreiecks-Budget (Abschnitt 5) zählt platzierte Teile und ändert sich nicht. Die Aufteilung «13 klein, 12 gross» ist nur noch eine Annahme für den Maximalfall.
+  - Die Look-Referenz in Notion nennt für die Zonen 2–10 noch keine Grössen relativ zur Figur (Creative/Product, nach dem Look Review jeder Zone).
 
 ## 11. Protokoll: ungeplante Eingriffe von Menschen
 
