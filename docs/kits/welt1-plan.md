@@ -316,3 +316,31 @@ Noch offen:
 |---|---|---|---|
 | 24.11.2026 | Marco | Commit `bce7ae9` auf PR #138, während der Development Manager den asset-builder auf denselben Branch brachte: `TagKinds` und `PositiveAttributes` werden leer. | Regel 4 des asset-builders und die Vorlage «Asset task» angepasst (Tag-Art kommt aus dem Issue). Der Kit-Check prüft die Tags erst, wenn sie eingetragen sind (Blocker 2, F12). |
 | 24.11.2026 | Yowaldy | Meldung: `uv` installiert und `NC_AGENT_APP_PASSWORD` gesetzt. | In der Umgebung des Development Managers ist beides nicht sichtbar: kein `uvx` im PATH, Variable leer (auch in einer Login-Shell). Vermutlich auf einem anderen Rechner oder nach dem Start dieser Session gesetzt. Batch 1 startet nicht. |
+
+## 12. Baukasten pro Zone: Entscheide des Development Managers (14.12.2026, #182)
+
+Seit #182 hat jedes Set des Baukastens einen eigenen Ordner unter `tools/kit/world1/` (`zone01`,
+später `zone02` …, `stations`) mit eigenem Generator, eigener `parts.json` und eigener
+`upload-list.json`. Gemeinsamer Code liegt in `tools/kit/world1/shared/`. `buildkit` fügt alle
+Sets zu `world/kits/world1.rbxmx` zusammen: zuerst die Sets `zone<NN>` nach Zonennummer, dann
+alle anderen nach Namen, innerhalb eines Sets in der Reihenfolge der `parts.json`. Eine neue
+Zone ist ein neuer Ordner. Layout und Ablauf: `tools/kit/README.md`. Kein Mesh und keine
+Asset-ID hat sich dabei geändert.
+
+| # | Frage | Entscheid | Grund | Verworfen | Quelle |
+|---|---|---|---|---|---|
+| 12.1 | Wie verhindern wir Merge-Konflikte in `world/kits/world1.rbxmx`, wenn zwei Personen gleichzeitig je ein Set bauen? | Die Kit-Datei bleibt in Git. Sie wird nur von `buildkit` geschrieben und nie von Hand bearbeitet oder gemergt. Nach jedem Merge von `main` in einen Branch wird sie neu geschrieben. Bei einem Git-Konflikt in der Datei: eine Seite nehmen, `buildkit` ausführen, das Ergebnis committen. Ein Test in `lune run tests` (`tests/kit/KitSets.spec.luau`) schlägt fehl, wenn die Datei im Repo nicht dem entspricht, was `buildkit` aus den Sets baut, und nennt den Befehl. | Der world-builder und die Vorbedingung «Kit auf `main` gemergt» lesen die Datei aus dem Repository. Der Test hält sie aktuell, ohne dass jemand daran denken muss. | Kit-Datei nicht versionieren und in CI bauen (world-builder und Vorbedingung lesen sie aus dem Repo); Git-Merge-Driver (GitHub führt ihn nicht aus). | #182 |
+| 12.2 | Wohin schreibt der world-builder die Fingerabdrücke der Zonen-Dateien, damit zwei Zonen-Aufgaben nicht dieselbe Datei ändern? | Eine Datei pro Zone neben ihrem Plan: `tools/world/<world>/ZoneNN.fingerprint` mit einer Zeile (SHA-256 der Zonen-Datei). Ein Bau schreibt nur die Dateien der gebauten Zonen. Der Schutz «von Hand geändert» gilt wie bisher; eine Zonen-Datei ohne Fingerabdruck-Datei gilt als nicht vom Builder gebaut. | Zwei Zonen-PRs berühren so nie dieselbe Datei. Noch keine Welt hat eine Fingerabdruck-Datei, darum wird nichts migriert. | Eine gemeinsame `fingerprints.json` (zwei Zonen-PRs fügen benachbarte Zeilen ein und kollidieren). | #182 |
+| 12.3 | Wer trägt die Limits für den Zonen-Check von Welt 1 ein, und welche? | Einmal für alle Zonen in `WorldRules.Worlds.world1`, jede Zeile mit Quelle als Kommentar. Kein World task ändert `WorldRules.luau` mehr für Limits. Pro Zone: `Obstacle` 15–25; Anteil der `Obstacle`-Objekte mit `KnockOverSize` 0.4–0.6 («etwa die Hälfte umrollbar», die Spanne ist ein Startwert); `DeepSnow` 2–3; `FindPoint` 8–12; `ScaleAnchor`, `ScalePlate` und `UpgradeStand` je genau 1; `EggStation`, `Barrier` und `WorldGate` je höchstens 1 (sie unterscheiden sich pro Zone, der World task sagt, welche Zone sie hat). | Die Zahlen stammen aus Konzept 6.2 (#29, Abschnitt Fix) und Abschnitt 4.3 und gelten für jede Zone. Stehen sie einmal im Repo, ändern parallele World tasks die Datei nicht mehr. | Limits in jedem World task eintragen (Abschnitt 8, letzter Absatz: jeder World task ändert dieselbe Datei). Das Regel-Format um Limits pro Zone erweitern: Die Deko-Limits (F10) unterscheiden sich pro Zone, die Regeln kennen nur Limits pro Welt; sie bleiben ein Review-Punkt des World task. | #182 |
+
+Folgen für die World tasks:
+- Der letzte Absatz von Abschnitt 8 («Jeder World task trägt die Grenzen … als Limits für den
+  Zonen-Check ein») gilt für die Limits aus 6.2 nicht mehr: Sie stehen bereits in den
+  Welt-Regeln. Die Deko-Grenzen aus Abschnitt 5 (F10) prüft der World task weiterhin selbst und
+  listet sie im PR.
+- Der Zonen-Check zählt pro Objekt. Ein Tiefschnee-Feld ist darum genau ein Boden-Block mit
+  `DeepSnow`; ein Feld aus mehreren Blöcken würde mehrfach zählen.
+- Die Limits gelten für jede Zone unter `world/world1/`. Eine Zone ohne Waage und
+  Upgrade-Stand besteht den Zonen-Check nicht mehr. Der «Workflow-Test ohne Stationen» aus
+  Abschnitt 7 (Batch 2) und Abschnitt 8 (WT-1) ist damit nur noch mit Stationen möglich; die
+  Stationen sind seit PR #168 im Baukasten.

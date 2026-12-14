@@ -258,7 +258,7 @@ If an asset task names no reviewer, uploader or style reference, mark the depend
 
 ### Gate 2: Upload
 
-- After a Look Review PASS, the Development Manager opens one issue `Upload <kit>` with the label `needs-upload` and assigns it to the uploader named in the asset task. The issue lists the PR link, the assets to upload and the expected entries of `tools/kit/<kit>/upload-list.json`.
+- After a Look Review PASS, the Development Manager opens one issue `Upload <kit>` with the label `needs-upload` and assigns it to the uploader named in the asset task. The issue lists the PR link, the assets to upload and the expected entries of `tools/kit/<kit>/<set>/upload-list.json`.
 - The uploader uploads the assets in Studio, checks import and scale there, and enters the asset IDs in the upload list.
 - The gate passes only when the upload list in the repo is filled, its entries match the uploaded assets and the kit checks pass. A message like "uploaded", or removing the label, is not enough.
 - If the uploader commits to the PR branch, the fetch-before-push rule in section 7 applies.
