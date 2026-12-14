@@ -5,7 +5,7 @@ labels: ["assets"]
 ---
 
 ## Kit
-<!-- Kit name: world/kits/<kit>.rbxmx and tools/kit/<kit>/. -->
+<!-- Kit name and set: world/kits/<kit>.rbxmx and tools/kit/<kit>/<set>/ (one set per task: zone01, zone02, ..., stations). -->
 
 ## Style reference
 <!-- Link (Notion or Materiavis Files). The Look reviewer compares the assets with it (Gate 1). Only the look comes from it; parts, sizes and numbers come from this issue. -->
@@ -36,10 +36,11 @@ labels: ["assets"]
 
 ## Acceptance criteria
 - [ ] Every template is generated from a seed; the generator gives the same files twice
-- [ ] Every mesh is within its triangle budget (check.py)
-- [ ] `world/kits/<kit>.rbxmx` passes the kit check in `lune run tests`
+- [ ] Every mesh is within its triangle budget (the set's check.py)
+- [ ] Only the set folder `tools/kit/<kit>/<set>/` and the generated kit file change
+- [ ] `world/kits/<kit>.rbxmx` is written by `lune run tools/kit/<kit>/buildkit` (never edited or merged by hand) and passes the kit check in `lune run tests`
 - [ ] [human] Look review PASS on the PR (Gate 1)
-- [ ] [human] Assets uploaded, IDs in `tools/kit/<kit>/upload-list.json`, kit check green (Gate 2)
+- [ ] [human] Assets uploaded, IDs in `tools/kit/<kit>/<set>/upload-list.json`, kit check green (Gate 2)
 
 ## Agent
 asset-builder

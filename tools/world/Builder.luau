@@ -271,25 +271,29 @@ function Builder.fingerprint(contents: string): string
 	return serde.hash("sha256", contents)
 end
 
--- Fingerprints as JSON with sorted keys, so the same zones give the same file.
-function Builder.encodeFingerprints(fingerprints: { [string]: string }): string
-	local names = {}
-	for name in fingerprints do
-		table.insert(names, name)
-	end
-	table.sort(names)
-	local lines = {}
-	for _, name in names do
-		table.insert(lines, `  "{name}": "{fingerprints[name]}"`)
-	end
-	return "{\n" .. table.concat(lines, ",\n") .. "\n}\n"
+-- The fingerprint file of a zone, next to its plan: ZoneNN.plan.json -> ZoneNN.fingerprint.
+-- One file per zone, holding one line, so two people who build two zones never write the same
+-- file (one shared file gave a merge conflict whenever two zones were built in parallel).
+function Builder.fingerprintFileName(planFile: string): string
+	return (string.gsub(planFile, "%.plan%.json$", ".fingerprint"))
+end
+
+-- The fingerprint stored in a fingerprint file, nil when it holds none. Spaces and line ends
+-- around it do not count, so a checkout that changes line endings does not look like a change.
+function Builder.decodeFingerprint(contents: string): string?
+	return string.match(contents, "^%s*(%x+)%s*$")
+end
+
+function Builder.encodeFingerprint(fingerprint: string): string
+	return fingerprint .. "\n"
 end
 
 export type Report = { ok: boolean, lines: { string } }
 
 -- Builds the zones of one world from their plans and writes them, but only when every plan is
 -- correct and every zone passes the zone check. Nothing is written otherwise. A zone file whose
--- fingerprint differs from the last build was changed by hand: it is never overwritten.
+-- fingerprint differs from its fingerprint file (the last build) was changed by hand: it is never
+-- overwritten. Only the fingerprint files of the zones built in this run are written.
 -- `baseDir` is the repository root (tests use a temporary folder). `onlyZone` builds one zone.
 function Builder.run(baseDir: string, world: string, onlyZone: number?, rules: any): Report
 	local lines: { string } = {}
@@ -301,15 +305,10 @@ function Builder.run(baseDir: string, world: string, onlyZone: number?, rules: a
 
 	local planDir = `{baseDir}/tools/world/{world}`
 	local zoneDir = `{baseDir}/world/{world}`
-	local fingerprintFile = `{planDir}/fingerprints.json`
 	if not fs.isDir(planDir) then
 		fail(`no plan folder tools/world/{world}`)
 		return { ok = false, lines = lines }
 	end
-	local fingerprints: { [string]: string } = if fs.isFile(fingerprintFile)
-		then serde.decode("json", fs.readFile(fingerprintFile))
-		else {}
-
 	local planFiles = {}
 	for _, file in fs.readDir(planDir) do
 		local digits = string.match(file, "^Zone(%d%d)%.plan%.json$")
@@ -324,9 +323,10 @@ function Builder.run(baseDir: string, world: string, onlyZone: number?, rules: a
 	end
 
 	local kits: { [string]: { [string]: any } } = {}
-	local built: { { file: string, contents: string, root: any } } = {}
+	local built: { { file: string, fingerprintFile: string, contents: string, root: any } } = {}
 	for _, planFile in planFiles do
 		local zoneFile = (string.gsub(planFile, "%.plan%.json$", ".rbxmx"))
+		local fingerprintFile = Builder.fingerprintFileName(planFile)
 		local okDecode, plan = pcall(serde.decode, "json" :: any, fs.readFile(`{planDir}/{planFile}`))
 		if not okDecode then
 			fail(`{planFile}: not valid JSON ({plan})`)
@@ -340,7 +340,10 @@ function Builder.run(baseDir: string, world: string, onlyZone: number?, rules: a
 		-- Never overwrite a zone changed by hand.
 		local zonePath = `{zoneDir}/{zoneFile}`
 		if fs.isFile(zonePath) then
-			local known = fingerprints[zoneFile]
+			local fingerprintPath = `{planDir}/{fingerprintFile}`
+			local known = if fs.isFile(fingerprintPath)
+				then Builder.decodeFingerprint(fs.readFile(fingerprintPath))
+				else nil
 			if known == nil or known ~= Builder.fingerprint(fs.readFile(zonePath)) then
 				fail(`{zoneFile}: changed by hand or not built by the builder, left untouched`)
 				continue
@@ -375,7 +378,12 @@ function Builder.run(baseDir: string, world: string, onlyZone: number?, rules: a
 			end
 			continue
 		end
-		table.insert(built, { file = zoneFile, contents = roblox.serializeModel({ root }, true), root = root })
+		table.insert(built, {
+			file = zoneFile,
+			fingerprintFile = fingerprintFile,
+			contents = roblox.serializeModel({ root }, true),
+			root = root,
+		})
 	end
 
 	if not ok then
@@ -388,10 +396,9 @@ function Builder.run(baseDir: string, world: string, onlyZone: number?, rules: a
 	end
 	for _, zone in built do
 		fs.writeFile(`{zoneDir}/{zone.file}`, zone.contents)
-		fingerprints[zone.file] = Builder.fingerprint(zone.contents)
+		fs.writeFile(`{planDir}/{zone.fingerprintFile}`, Builder.encodeFingerprint(Builder.fingerprint(zone.contents)))
 		table.insert(lines, `OK   world/{world}/{zone.file}`)
 	end
-	fs.writeFile(fingerprintFile, Builder.encodeFingerprints(fingerprints))
 	return { ok = true, lines = lines }
 end
 

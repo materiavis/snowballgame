@@ -9,11 +9,11 @@ come from its world rules, `src/shared/Config/WorldRules.luau`.
 | File | What it does |
 |---|---|
 | `build.luau` | The command: `lune run tools/world/build <world> [zone]`. Builds zones from plans. |
-| `Builder.luau` | Reads plans and the kit, places the objects, writes zone files and fingerprints. |
+| `Builder.luau` | Reads plans and the kit, places the objects, writes zone files and their fingerprint files. |
 | `ZoneContract.luau` | The zone check. Says what is wrong with a zone file, by the world rules. |
 | `templates/Zone.plan.json` | Starting point for a new plan. |
 | `<world>/ZoneNN.plan.json` | One plan per zone (written by the agent). |
-| `<world>/fingerprints.json` | Fingerprint of every zone file the builder wrote. |
+| `<world>/ZoneNN.fingerprint` | One per zone, next to its plan: the fingerprint (SHA-256, one line) of the zone file the builder wrote last. |
 
 Tests: `tests/world/ZoneContract.spec.luau` (the check, with invented rules, plus every real
 zone file) and `tests/world/WorldBuilder.spec.luau` (the builder, with an invented kit).
@@ -29,9 +29,14 @@ issue (world-task) -> plan per zone -> lune run tools/world/build <world>
 ```
 
 If one plan has a mistake or one zone fails the check, nothing is written.
-A zone file whose fingerprint differs from the last build was changed by hand (in Studio). The
-builder never overwrites it and reports `changed by hand`. To let the builder take it over again,
-a person deletes the zone file or its entry in `fingerprints.json`.
+A zone file whose fingerprint differs from its `ZoneNN.fingerprint` (the last build), or that has
+no fingerprint file, was changed by hand (in Studio) or not built by the builder. The builder
+never overwrites it and reports `changed by hand`. To let the builder take it over again, a
+person deletes the zone file.
+
+There is one fingerprint file per zone and no file all zones share: a build writes only the
+fingerprint files of the zones it built, so two people who build two zones at the same time never
+write the same file. Never edit a fingerprint file by hand.
 
 ## Plan
 
@@ -68,7 +73,10 @@ Checks every `world/<world>/ZoneNN.rbxmx`:
 4. Attributes the rules list as positive are positive numbers.
 5. A folder with invisible, colliding, anchored walls.
 6. Optional: how many objects carry a tag (a Model counts once), and what share of them carries
-   an attribute. The limits are in the world rules, per world under `Worlds`.
+   an attribute. The limits are in the world rules, per world under `Worlds`. They hold for every
+   zone of that world and are entered once per world, not by every world task. A counted tag
+   needs no kind. A limit that differs per zone cannot be expressed there: the world task lists
+   it as a review item.
 7. No zone number is used twice in a world.
 
 ## For another game

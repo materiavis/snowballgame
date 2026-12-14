@@ -1,9 +1,13 @@
-"""Mesh and template check of the world1 stations (issue #144). Called by check.py.
+"""Mesh and template check of set stations of the world1 kit (issue #144).
 
-Checks every issue-#144 template in parts.json against its .glb and against issue #144: size,
+    python tools/kit/world1/stations/check.py --out <folder written by stations/generate.py>
+
+Checks every template in tools/kit/world1/stations/parts.json against its .glb and against issue
+#144: size,
 triangle budget, origin, front +Z, UVs, the station palette, tags and on which object they sit
 (cross-checked with TagKinds in src/shared/Config/WorldRules.luau), the invisible parts, the
-attachments, no scale range and no design values.
+attachments, no scale range and no design values. Exits with 1 and lists every problem if one
+fails. The checks every mesh of the kit shares are in ../shared/meshcheck.py.
 
 The Look review of 2026-12-12 on issue #144 adds: a string of lights in the four bulb colours on
 every station; the scale is about 10 high with nothing above it, its deck is a step of at most
@@ -14,19 +18,20 @@ at y 7.
 
 from __future__ import annotations
 
-import hashlib
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
-
-import meshkit as mk
-import stationkit as sk
 
 HERE = Path(__file__).resolve().parent
-RULES = HERE.parent.parent.parent / "src" / "shared" / "Config" / "WorldRules.luau"
-TOL = 1e-3
+# The shared code of the kit is no package on purpose: every set starts as a plain script.
+sys.path.insert(0, str(HERE.parent / "shared"))
+
+import meshcheck  # noqa: E402
+import setkit as kit  # noqa: E402
+import stationkit as sk  # noqa: E402
+from meshcheck import TOL  # noqa: E402
 
 # Issue #144, section Parts, with the sizes of the Look review of 2026-12-12 (Scale, EggStation)
 # and the owner decision of 2026-12-08 (UpgradeStand, Barrier). size = (x, y, z) =
@@ -75,7 +80,7 @@ ISSUE_KINDS = {"ScaleAnchor": "Point", "ScalePlate": "Part", "UpgradeStand": "Gr
 
 
 def tag_kinds() -> dict:
-    text = RULES.read_text(encoding="utf-8")
+    text = kit.WORLD_RULES.read_text(encoding="utf-8")
     block = re.search(r"TagKinds = table\.freeze\(\{(.*?)\}\)", text, re.S)
     return dict(re.findall(r"(\w+) = \"(Point|Part|Group)\"", block.group(1))) if block else {}
 
@@ -92,27 +97,10 @@ def check_stations(parts: dict, out: Path):
         if kinds.get(tag) != kind:
             problem("WorldRules", f"issue #144 puts {tag} on a {kind}, TagKinds says {kinds.get(tag)}")
 
-    texture = parts.get("stationTexture", {})
-    palette_path = out / texture.get("file", "world1_stations_palette.png")
-    palette = palette_path.read_bytes() if palette_path.is_file() else None
-    if palette is None:
-        problem("stationTexture", f"{palette_path} is missing")
-    else:
-        if hashlib.sha256(palette).hexdigest() != texture.get("sha256"):
-            problem("stationTexture", "palette sha256 differs from parts.json")
-        with Image.open(palette_path) as image:
-            if image.size != (sk.TEX_W, sk.TEX_H):
-                problem("stationTexture", f"palette must be {sk.TEX_W} x {sk.TEX_H}, is {image.size}")
-        if palette != sk.palette_png_bytes():
-            problem("stationTexture", "palette file is not the one the generator makes")
+    palette = meshcheck.check_palette(problem, out, parts.get("texture", {}), sk)
 
     counts = {}
     for entry in parts.get("templates", []):
-        if entry.get("issue") != 144:
-            # Rarity colours only on stations: the zone-1 parts use the other palette.
-            if entry.get("texture") not in (None, parts.get("texture", {}).get("file")):
-                problem(entry.get("template", "?"), "zone parts must use the batch-1 palette")
-            continue
         name, part = entry.get("template", "?"), entry.get("part")
         where = name
         counts[part] = counts.get(part, 0) + 1
@@ -159,43 +147,16 @@ def check_stations(parts: dict, out: Path):
 
 
 def check_mesh(entry, spec, out, palette, problem, where) -> int:
-    path = out / (entry.get("mesh") or "")
-    if not path.is_file():
-        problem(where, f"{path} is missing")
+    mesh = meshcheck.check_glb(problem, where, entry, out, spec["budget"], palette, sk)
+    if mesh is None:
         return 0
-    if hashlib.sha256(path.read_bytes()).hexdigest() != entry.get("glbSha256"):
-        problem(where, "glb sha256 differs from parts.json (generate again)")
-    glb = mk.read_glb(path)
-    document = glb["document"]
-    positions, normals, uvs, faces = glb["positions"], glb["normals"], glb["uvs"], glb["indices"]
-    triangles = len(faces)
-    if triangles != entry.get("triangles"):
-        problem(where, f"glb has {triangles} triangles, parts.json says {entry.get('triangles')}")
-    if triangles > spec["budget"]:
-        problem(where, f"{triangles} triangles is over the budget of {spec['budget']}")
-    if len(document.get("nodes", [])) != 1 or len(document.get("meshes", [])) != 1:
-        problem(where, "glb must hold exactly one node with one mesh")
-    for key in ("matrix", "rotation", "translation", "scale"):
-        if key in document["nodes"][0]:
-            problem(where, f"node has a {key}; the mesh must be stored as it stands")
+    positions, faces, bands, area = mesh["positions"], mesh["faces"], mesh["bands"], mesh["area"]
+    triangles = mesh["triangles"]
+    if np.abs(mesh["size"] - np.array(spec["size"])).max() > TOL:
+        problem(where, f"mesh size {mesh['size'].round(4)} must be {spec['size']}")
 
-    lo, hi = positions.min(axis=0), positions.max(axis=0)
-    size = hi - lo
-    if abs(lo[1]) > TOL:
-        problem(where, f"bottom must be at y = 0, is {lo[1]:.4f}")
-    if abs((lo[0] + hi[0]) / 2) > TOL or abs((lo[2] + hi[2]) / 2) > TOL:
-        problem(where, "bounding box must be centred on x and z")
-    if np.abs(size - np.array(spec["size"])).max() > TOL:
-        problem(where, f"mesh size {size.round(4)} must be {spec['size']}")
-    if np.abs(size - np.array(entry.get("meshSize") or [0, 0, 0])).max() > TOL:
-        problem(where, "meshSize in parts.json differs from the glb")
-
-    bands = sk.band_of_uv(uvs)
-    tri = positions[faces]
-    face_n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
-    area = np.linalg.norm(face_n, axis=1)
     face_band = bands[faces[:, 0]]
-    centres = tri.mean(axis=1)
+    centres = positions[faces].mean(axis=1)
     red = face_band == sk.RED
     if not red.any():
         problem(where, "stations carry the Swiss red accent")
@@ -228,23 +189,6 @@ def check_mesh(entry, spec, out, palette, problem, where) -> int:
     if entry["part"] == "EggStation":
         check_egg_mesh(entry, positions, problem, where)
 
-    if (area < 1e-10).any():
-        problem(where, "has degenerate triangles")
-    volume = np.einsum("ij,ij->i", tri[:, 0], np.cross(tri[:, 1], tri[:, 2])).sum() / 6
-    if volume <= 0:
-        problem(where, "faces point inward (negative volume)")
-    if np.abs(np.linalg.norm(normals, axis=1) - 1).max() > 1e-3:
-        problem(where, "normals are not unit length")
-    if uvs.min() < 0 or uvs.max() > 1:
-        problem(where, "UVs outside 0..1")
-    if (bands[faces].min(axis=1) != bands[faces].max(axis=1)).any():
-        problem(where, "a triangle spans two palette bands")
-    if bands.max() >= len(sk.MATERIAL_NAMES):
-        problem(where, "UV in an unused palette band")
-    if len(document.get("materials", [])) != 1 or len(document.get("images", [])) != 1:
-        problem(where, "glb must have one material and one image (the station palette)")
-    if palette is not None and glb["png"] != palette:
-        problem(where, "embedded texture is not the station palette")
     return triangles
 
 
@@ -415,3 +359,13 @@ def check_parts(entry, spec, problem, where):
         point = next((a for a in attachments if "FindPoint" in a.get("tags", [])), None)
         if point and abs(point["worldPosition"][1]) > TOL:
             problem(where, "the find point lies on the ground (y = 0)")
+
+
+def main():
+    parts, out = meshcheck.check_arguments(__doc__, HERE)
+    problems, rows = check_stations(parts, out)
+    meshcheck.report(problems, rows)
+
+
+if __name__ == "__main__":
+    main()
