@@ -1,0 +1,182 @@
+{
+  "kit": "finds",
+  "issue": 179,
+  "units": "1 unit = 1 stud, Y up, front +Z, origin at the bottom centre",
+  "largestDimension": 2.5,
+  "texture": {
+    "file": "finds_palette.png",
+    "size": [
+      256,
+      128
+    ],
+    "sha256": "287a5ea8535a4c79651272be373c8bd2e37d58f7ac4e2bf1c0377f5569c5e5b2",
+    "bands": [
+      "snow",
+      "chocolate",
+      "red",
+      "white",
+      "gold",
+      "ice",
+      "rock"
+    ]
+  },
+  "templates": [
+    {
+      "template": "ChocolateBar_1",
+      "part": "ChocolateBar",
+      "role": "prop (find): upright chocolate bar, lower half in a red wrapper",
+      "variant": 1,
+      "seed": 17901,
+      "mesh": "glb/ChocolateBar_1.glb",
+      "glbSha256": "428fabc0f8c663b2b334e048f6f7db6aafb42e3ac91a076000634ad974c7674e",
+      "triangles": 352,
+      "budget": 400,
+      "size": [
+        1.7,
+        2.5,
+        0.6
+      ],
+      "meshSize": [
+        1.7,
+        2.5,
+        0.6
+      ],
+      "meshCentre": [
+        0.0,
+        1.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "tags": [],
+      "attributes": {}
+    },
+    {
+      "template": "Edelweiss_1",
+      "part": "Edelweiss",
+      "role": "prop (find): edelweiss blossom facing +Z, no stem",
+      "variant": 1,
+      "seed": 17902,
+      "mesh": "glb/Edelweiss_1.glb",
+      "glbSha256": "4d2056568e5e0b4b7bb2a042b7436fc7e66191acfe20afc5e69172681aa7cdea",
+      "triangles": 388,
+      "budget": 400,
+      "size": [
+        2.5,
+        2.5,
+        0.8
+      ],
+      "meshSize": [
+        2.5,
+        2.5,
+        0.8
+      ],
+      "meshCentre": [
+        0.0,
+        1.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "tags": [],
+      "attributes": {}
+    },
+    {
+      "template": "RockCrystal_1",
+      "part": "RockCrystal",
+      "role": "prop (find): three blunt crystals on a small rock base",
+      "variant": 1,
+      "seed": 17903,
+      "mesh": "glb/RockCrystal_1.glb",
+      "glbSha256": "9af70c5789c8ec81a0dbf82b13f3448cae4828f5ade4eb6e048997c45ce764dd",
+      "triangles": 150,
+      "budget": 400,
+      "size": [
+        1.8,
+        2.5,
+        1.8
+      ],
+      "meshSize": [
+        1.8,
+        2.5,
+        1.8
+      ],
+      "meshCentre": [
+        0.0,
+        1.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "tags": [],
+      "attributes": {}
+    },
+    {
+      "template": "GoldenCowbell_1",
+      "part": "GoldenCowbell",
+      "role": "prop (find): bulging golden cowbell with a red strap loop",
+      "variant": 1,
+      "seed": 17904,
+      "mesh": "glb/GoldenCowbell_1.glb",
+      "glbSha256": "97989c49bf168681a061c94fdd8b4010ae7d6f83eb328d9a4e25be08a6a1d6dc",
+      "triangles": 394,
+      "budget": 400,
+      "size": [
+        2.0,
+        2.5,
+        1.5
+      ],
+      "meshSize": [
+        2.0,
+        2.5,
+        1.5
+      ],
+      "meshCentre": [
+        0.0,
+        1.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "tags": [],
+      "attributes": {}
+    },
+    {
+      "template": "YetiFootprint_1",
+      "part": "YetiFootprint",
+      "role": "prop (find): upright snow slab in the outline of a foot",
+      "variant": 1,
+      "seed": 17905,
+      "mesh": "glb/YetiFootprint_1.glb",
+      "glbSha256": "780f83577190d5fa8fbef036880a2ffeacb260aa59f0c6f49edb050324ce6a2b",
+      "triangles": 388,
+      "budget": 400,
+      "size": [
+        2.0,
+        2.5,
+        0.6
+      ],
+      "meshSize": [
+        2.0,
+        2.5,
+        0.6
+      ],
+      "meshCentre": [
+        0.0,
+        1.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "tags": [],
+      "attributes": {}
+    }
+  ],
+  "notBuilt": [
+    {
+      "part": "PineCone",
+      "status": "Not ready",
+      "reason": "waits for the owner decision on open question 1 of issue #179; no mesh, no seed, no upload"
+    }
+  ]
+}
