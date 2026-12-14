@@ -54,5 +54,21 @@
   "PineCone_Z01_2": {
     "meshId": 97804917453093,
     "textureId": 100698422265621
+  },
+  "Scale_1": {
+    "meshId": 129934392198767,
+    "textureId": 102036557160967
+  },
+  "UpgradeStand_1": {
+    "meshId": 130212018463491,
+    "textureId": 102036557160967
+  },
+  "EggStation_1": {
+    "meshId": 122400299090645,
+    "textureId": 102036557160967
+  },
+  "Barrier_1": {
+    "meshId": 135509714497093,
+    "textureId": 102036557160967
   }
 }
