@@ -26,7 +26,7 @@ local Ui = {
 	Margin = 10, -- screen edge to HUD
 	Gap = 8, -- between HUD elements
 	ButtonBase = 52, -- square button side and HUD row height before the 44 px floor
-	CornerRadius = 8,
+	CornerRadius = 12,
 	StrokeThickness = 2,
 
 	Hud = {
@@ -162,6 +162,7 @@ local Ui = {
 	TextSize = {
 		Caption = 14,
 		Value = 24,
+		KeyValue = 22, -- prices: 19 px at the smallest scale (floor 18)
 		Button = 20,
 		Title = 24,
 		Body = 18,
@@ -169,26 +170,45 @@ local Ui = {
 		Popup = 28,
 	},
 
+	-- Enum.Font names. Display is for titles, numbers and the buttons of the component set;
+	-- Regular and Bold are the readable pair for everything else (ADR 0020).
 	Fonts = {
-		Regular = "GothamMedium",
-		Bold = "GothamBold",
+		Regular = "BuilderSansMedium",
+		Bold = "BuilderSansBold",
+		Display = "FredokaOne",
 	},
 
-	-- Materiavis direction: red, dark grey, white.
+	-- Theme colours (concept 11: Materiavis red, dark grey, white; soft and friendly). One meaning
+	-- has one colour, and never colour alone. tests/client/Ui/Theme.spec checks the contrast of
+	-- every text and surface pair, panels also over white snow.
 	Colours = {
 		Brand = table.freeze({ 151, 0, 7 }),
-		Surface = table.freeze({ 34, 34, 38 }),
-		SurfaceRaised = table.freeze({ 56, 56, 62 }),
+		-- Primary action: a lighter step of the brand red, so the button gradient ends near it.
+		Primary = table.freeze({ 184, 20, 28 }),
+		Secondary = table.freeze({ 74, 82, 102 }), -- every other button
+		Confirm = table.freeze({ 27, 127, 58 }), -- yes, on, full
+		Surface = table.freeze({ 43, 48, 59 }),
+		SurfaceRaised = table.freeze({ 60, 67, 82 }),
+		Outline = table.freeze({ 26, 29, 37 }), -- stroke round panels and buttons
+		Edge = table.freeze({ 86, 96, 118 }), -- quiet stroke on cards, scrollbars
+		Snow = table.freeze({ 255, 255, 255 }),
 		Text = table.freeze({ 255, 255, 255 }),
-		TextMuted = table.freeze({ 200, 200, 205 }),
+		TextMuted = table.freeze({ 201, 209, 222 }),
+		TextDark = table.freeze({ 26, 29, 37 }), -- on Snow
+		Coins = table.freeze({ 255, 210, 60 }),
+		SnowCoins = table.freeze({ 155, 225, 255 }),
+		Success = table.freeze({ 123, 228, 149 }),
+		Warning = table.freeze({ 255, 184, 77 }), -- missing amount, full
+		Error = table.freeze({ 255, 168, 163 }), -- rejected, failed
+		Select = table.freeze({ 155, 225, 255 }), -- selected, gamepad selection
 		-- The ball-size caption while the ball is at MAX (same yellow as the MAX arrow, 7.4).
 		Max = table.freeze({ 255, 210, 60 }),
 		-- Progress bar to the zone maximum (#90): track and fill. The bar also carries its value
 		-- as text, so the fill colour is never the only cue.
-		ProgressTrack = table.freeze({ 20, 20, 24 }),
-		ProgressFill = table.freeze({ 90, 140, 200 }),
+		ProgressTrack = table.freeze({ 26, 29, 37 }),
+		ProgressFill = table.freeze({ 43, 111, 184 }),
 	},
-	PanelTransparency = 0.15,
+	PanelTransparency = 0.1,
 
 	-- Enum.KeyCode names. Keyboard and gamepad keys of one window share a list.
 	Keybinds = {
