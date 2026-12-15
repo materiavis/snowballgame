@@ -23,6 +23,16 @@ local function fade(top: number, bottom: number): ColorSequence
 	return ColorSequence.new(grey(top), grey(bottom))
 end
 
+-- Snow shades to ice blue instead of grey, so the face under it has to be Colours.Snow.
+local function snow(hold: number, fadeEnd: number): ColorSequence
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.Colours.Snow),
+		ColorSequenceKeypoint.new(hold, Theme.Colours.Snow),
+		ColorSequenceKeypoint.new(fadeEnd, Theme.Colours.Ice),
+		ColorSequenceKeypoint.new(1, Theme.Colours.Ice),
+	})
+end
+
 local LIP = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, grey(1)),
 	ColorSequenceKeypoint.new(1 - Gradient.LipFraction - 0.01, grey(Gradient.ButtonBottom)),
@@ -35,7 +45,9 @@ Style.Sequence = table.freeze({
 	Lip = LIP,
 	Pressed = fade(Gradient.PressedTop, Gradient.ButtonBottom),
 	Header = fade(1, Gradient.HeaderBottom),
-	Snow = fade(1, Gradient.SnowBottom),
+	Snow = snow(Gradient.SnowHold, 0.99),
+	SnowLip = snow(1 - Gradient.LipFraction - 0.01, 1 - Gradient.LipFraction),
+	SnowPressed = ColorSequence.new(Theme.Colours.Ice, Theme.Colours.Snow),
 	Progress = fade(1, Gradient.ProgressBottom),
 	Plain = fade(1, 1),
 })

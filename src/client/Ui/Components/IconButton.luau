@@ -23,8 +23,9 @@ export type Spec = {
 }
 export type IconButton = {
 	root: TextButton,
-	-- Disabled needs a reason: a tap shows it next to the button, on touch as well.
-	setState: (state: ButtonState.State, reason: string?) -> (),
+	-- Disabled needs a reason: a tap shows it next to the button, on touch as well. `autoLocalize`
+	-- false when the reason carries a value.
+	setState: (state: ButtonState.State, reason: string?, autoLocalize: boolean?) -> (),
 	setBadge: (value: (number | boolean)?) -> (),
 	-- Never runs while the button is waiting or disabled.
 	onActivated: (callback: () -> ()) -> (),
@@ -38,7 +39,6 @@ function IconButton.new(spec: Spec): IconButton
 	root.Name = spec.name
 	root.Text = ""
 	root.Font = Theme.FontDisplay
-	root.AutoLocalize = false
 	root.ZIndex = z
 	local face = Button.dress(root, UDim.new(0, Tokens.Radius.Normal))
 
@@ -54,17 +54,19 @@ function IconButton.new(spec: Spec): IconButton
 	local explain = Tooltip.attach(root, { text = spec.label, key = spec.key })
 	local state: ButtonState.State = "Normal"
 	local reason: string? = nil
+	local localizeReason = true
 	root.Activated:Connect(function()
 		if state == "Disabled" and reason then
-			explain(reason, Tokens.Request.MessageSeconds)
+			explain(reason, Tokens.Request.MessageSeconds, localizeReason)
 		end
 	end)
 
 	return table.freeze({
 		root = root,
-		setState = function(nextState: ButtonState.State, nextReason: string?)
+		setState = function(nextState: ButtonState.State, nextReason: string?, autoLocalize: boolean?)
 			assert(nextState ~= "Disabled" or nextReason, `IconButton {spec.name}: Disabled needs a reason`)
 			state, reason = nextState, nextReason
+			localizeReason = autoLocalize ~= false
 			face.apply("Secondary", nextState)
 			icon.setTransparency(if nextState == "Disabled" then Tokens.IconButton.DisabledIconTransparency else 0)
 			root:SetAttribute("State", nextState)

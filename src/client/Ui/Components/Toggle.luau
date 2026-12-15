@@ -29,7 +29,6 @@ function Toggle.new(name: string, zIndex: number): Toggle
 	root.Text = ""
 	root.Font = Theme.FontBold
 	root.TextColor3 = Theme.Text
-	root.AutoLocalize = false
 	root.AutoButtonColor = false
 	root.BackgroundTransparency = 1
 	root.BackgroundColor3 = Theme.Surface

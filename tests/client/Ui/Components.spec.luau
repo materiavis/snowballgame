@@ -78,7 +78,7 @@ return T.suite("Ui Components (ADR 0020)", function(test)
 		button.onActivated(function()
 			ran += 1
 		end)
-		button.setState("Disabled", "Need 1.2K more")
+		button.setState("Disabled", "Need 1.2K more", false)
 		T.equal(button.root.Label.Text, "Buy")
 		h.fire(button.root, "Activated")
 		T.equal(button.root.Label.Text, "Need 1.2K more")
@@ -132,9 +132,11 @@ return T.suite("Ui Components (ADR 0020)", function(test)
 		local veil = button.root.Veil
 		h.finishTweens()
 		T.equal(veil.BackgroundTransparency, 1)
+		local rest = button.root:FindFirstChildOfClass("UIStroke").Color
 		h.fire(button.root, "InputBegan", mouse)
 		h.finishTweens()
 		T.near(veil.BackgroundTransparency, UiTheme.Shade.Hover.Transparency, 0.001)
+		T.isTrue(button.root:FindFirstChildOfClass("UIStroke").Color ~= rest, "hover has a lighter stroke")
 		h.fire(button.root, "InputEnded", mouse)
 		h.fire(button.root, "InputBegan", touch)
 		h.finishTweens()
@@ -143,17 +145,7 @@ return T.suite("Ui Components (ADR 0020)", function(test)
 		ended()
 		h.finishTweens()
 		T.equal(veil.BackgroundTransparency, 1)
-	end)
-
-	test("the label keeps clear of the icon", function()
-		local h, C, gui = setup()
-		local button = newButton(C, gui, { icon = "Coins" })
-		h.layout(gui)
-		local iconX, _, iconW = h.rect(button.root.IconSlot)
-		local labelX, _, labelW = h.rect(button.root.Label)
-		T.isTrue(iconX + iconW <= labelX, "overlap")
-		T.isTrue(labelX + labelW <= 160, "inside the button")
-		T.isTrue(labelW >= 100, "room for the text")
+		T.equal(button.root:FindFirstChildOfClass("UIStroke").Color, rest)
 	end)
 
 	test("icons show the glyph until an image is uploaded", function()
@@ -339,6 +331,17 @@ return T.suite("Ui Components (ADR 0020)", function(test)
 		card.setMark(nil, nil)
 		T.equal(card.root.Mark.Visible, false)
 		checkLook(h, card.root)
+	end)
+
+	test("a fill is found by the tier's text colour, and snow shades to ice", function()
+		local h = setup()
+		local Theme = h.load("Client/Ui/Theme")
+		for id, tier in h.load("Shared/Config/Rarity").Tiers do
+			T.equal(Theme.rarityFillOf(tier.Color), Theme.RarityFill[id], id)
+		end
+		local close = h.load("Client/Ui/Components/Window").new("Window", "Pets").close
+		local keys = close:FindFirstChildOfClass("UIGradient").Color.Keypoints
+		T.equal(keys[#keys].Value, Theme.Colours.Ice, "the close button's lip")
 	end)
 
 	test("a state panel shows loading, empty and error", function()

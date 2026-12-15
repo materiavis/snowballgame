@@ -4,11 +4,16 @@
 --
 --   local buy = Button.new({ name = "Buy", text = "Buy", zIndex = z, variant = "Primary" })
 --   buy.onActivated(function() ... end)              -- never runs while waiting or disabled
---   buy.setState("Disabled", "Need 1.2K more")       -- a tap shows the reason for a moment
+--   buy.setState("Disabled", "Need 1.2K more", false) -- a tap shows the reason for a moment
+--   buy.setPrice("1.2K")                              -- on its own line under the word
+--
+-- Texts translate unless the caller passes autoLocalize false, which it does for every text that
+-- carries a value. The price is its own label and never translates.
 -- For a request to the server use Request.new({ button = buy }).
 
 local UiFolder = script.Parent.Parent
 local ButtonState = require(UiFolder:WaitForChild("ButtonState"))
+local Placement = require(UiFolder:WaitForChild("Placement"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
 local Icon = require(script.Parent:WaitForChild("Icon"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
@@ -24,6 +29,8 @@ export type Spec = {
 	zIndex: number,
 	variant: ("Primary" | "Secondary" | "Confirm")?, -- Secondary
 	icon: string?, -- Config.Images name, left of the text
+	-- Currency icon (Config.Images name) and NumberFormat.price() text, instead of `icon`.
+	price: { icon: string, text: string? }?,
 	textSize: number?, -- Config.Ui.TextSize.Button
 	autoLocalize: boolean?, -- false when the text carries a value
 	-- Disabled: true shows the reason all the time instead of only after a tap.
@@ -33,22 +40,29 @@ export type Button = {
 	root: TextButton,
 	setText: (text: string) -> (),
 	setVariant: (variant: "Primary" | "Secondary" | "Confirm") -> (),
-	setState: (state: ButtonState.State, reason: string?) -> (),
+	-- `autoLocalize` is about the reason.
+	setState: (state: ButtonState.State, reason: string?, autoLocalize: boolean?) -> (),
+	-- nil takes the price off. Waiting, Selected and messages cover it. Needs spec.price.
+	setPrice: (text: string?) -> (),
 	state: () -> ButtonState.State,
 	-- Shown as Waiting on top of the state, until false. Request does this.
 	setPending: (pending: boolean) -> (),
-	-- Replaces the text for `seconds` (default Config.UiTheme.Request.MessageSeconds). Translated
-	-- only with autoLocalize true, because it usually carries a value.
+	-- Replaces the text for `seconds` (default Config.UiTheme.Request.MessageSeconds).
 	showMessage: (text: string, seconds: number?, autoLocalize: boolean?) -> (),
 	onActivated: (callback: () -> ()) -> (),
+}
+export type DressOptions = {
+	fixedColours: boolean?, -- leaves the face and text colour to the caller
+	snow: boolean?, -- the face is snow: its lip is ice blue, not grey
 }
 export type Face = { apply: (variant: string, state: ButtonState.State) -> () }
 
 local Button = {}
 
 -- Corner, stroke, gradient, veil and gamepad ring on any GuiButton, plus hover and press. Shared
--- by every kind of button. `fixedColours` leaves the face and text colour to the caller.
-function Button.dress(button: GuiButton, radius: UDim, fixedColours: boolean?): Face
+-- by every kind of button.
+function Button.dress(button: GuiButton, radius: UDim, options: DressOptions?): Face
+	local fixedColours = options ~= nil and options.fixedColours == true
 	button.AutoButtonColor = false
 	button.BorderSizePixel = 0
 	button.Selectable = true
@@ -73,14 +87,19 @@ function Button.dress(button: GuiButton, radius: UDim, fixedColours: boolean?): 
 			if button:IsA("TextButton") then
 				button.TextColor3 = Theme.Colours[look.text]
 			end
-			stroke.Color = Theme.Colours[look.stroke]
 			stroke.Thickness = if look.strong then Tokens.Stroke.Strong else Tokens.Stroke.Normal
 		end
+		local snow = (options ~= nil and options.snow == true) or (not fixedColours and look.face == "Snow")
 		gradient.Color = if look.lip
-			then Style.Sequence.Lip
-			elseif pressed and ButtonState.accepts(state) then Style.Sequence.Pressed
+			then if snow then Style.Sequence.SnowLip else Style.Sequence.Lip
+			elseif pressed and ButtonState.accepts(state) then if snow
+				then Style.Sequence.SnowPressed
+				else Style.Sequence.Pressed
 			else Style.Sequence.Panel
 		local shade = look.shade and Tokens.Shade[look.shade]
+		-- The veil has to stay faint for the text's contrast, so the stroke carries the hover.
+		local strokeKey = if shade and shade.Stroke and not look.strong then shade.Stroke else look.stroke
+		stroke.Color = Theme.Colours[if fixedColours and strokeKey == look.stroke then "Outline" else strokeKey]
 		if shade then
 			veil.BackgroundColor3 = Theme.Colours[shade.Colour]
 		end
@@ -113,7 +132,6 @@ function Button.new(spec: Spec): Button
 	root.Name = spec.name
 	root.Text = ""
 	root.Font = Theme.FontDisplay
-	root.AutoLocalize = false
 	root.ZIndex = z
 	local face = Button.dress(root, UDim.new(0, Tokens.Radius.Normal))
 
@@ -123,11 +141,13 @@ function Button.new(spec: Spec): Button
 	})
 	label.Parent = root
 
+	local priceLabel = Style.label("Price", "", Ui.TextSize.KeyValue, z + 1, { display = true, autoLocalize = false })
+	priceLabel.Visible = false
+	priceLabel.Parent = root
+
 	local iconSlot = Style.frame("IconSlot", nil, z + 1)
-	iconSlot.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	iconSlot.Size = UDim2.fromScale(Tokens.Button.IconFraction, Tokens.Button.IconFraction)
 	iconSlot.Parent = root
-	local icon = Icon.new(spec.icon or "Waiting", z + 1)
+	local icon = Icon.new("Waiting", z + 1)
 	icon.root.Parent = iconSlot
 
 	local variant: string = spec.variant or "Secondary"
@@ -136,7 +156,9 @@ function Button.new(spec: Spec): Button
 	local state: ButtonState.State = "Normal"
 	local pending = false
 	local text = spec.text
+	local price: string? = spec.price and spec.price.text
 	local reason: string? = nil
+	local localizeReason = true
 	local message: { text: string, isReason: boolean, localize: boolean }? = nil
 	local messageToken = 0
 	local stopSpin: (() -> ())? = nil
@@ -145,51 +167,74 @@ function Button.new(spec: Spec): Button
 		return if pending then "Waiting" else state
 	end
 
-	-- The label keeps clear of the icon; its width follows the button height like the icon does.
-	local function placeLabel()
-		local pad = Tokens.Button.PaddingX
-		local size = root.AbsoluteSize
-		local left = if iconSlot.Visible then pad + size.Y * Tokens.Button.IconFraction + Tokens.Button.IconGap else pad
-		label.Position = UDim2.fromOffset(left, 0)
-		label.Size = UDim2.new(1, -left - pad, 1, 0)
-		local spinnerOnly = effective() == "Waiting" and size.X > 0 and size.X < Tokens.Button.SpinnerOnlyWidth
+	local function place()
+		local width, height = root.AbsoluteSize.X, root.AbsoluteSize.Y
+		if width <= 0 or height <= 0 then
+			return -- not laid out yet
+		end
+		if priceLabel.Visible then
+			local maximum = priceLabel:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
+			local spot = Placement.priced(
+				width,
+				height,
+				math.ceil(height * Tokens.Gradient.LipFraction),
+				maximum.MaxTextSize,
+				label.TextBounds.X,
+				priceLabel.TextBounds.X,
+				Tokens.Price
+			)
+			label.Visible = true
+			Style.place(label, spot.label)
+			Style.place(priceLabel, spot.price)
+			Style.place(iconSlot, spot.icon)
+			return
+		end
+		local spinnerOnly = effective() == "Waiting" and width < Tokens.Button.SpinnerOnlyWidth
 		label.Visible = not spinnerOnly
-		iconSlot.AnchorPoint = Vector2.new(if spinnerOnly then 0.5 else 0, 0.5)
-		iconSlot.Position = if spinnerOnly then UDim2.fromScale(0.5, 0.5) else UDim2.new(0, pad, 0.5, 0)
+		local hasIcon = iconSlot.Visible and not spinnerOnly
+		local spot = Placement.plain(width, height, hasIcon, label.TextBounds.X, Tokens.Button)
+		Style.place(label, spot.label)
+		Style.place(iconSlot, spot.icon)
 	end
 
 	local function render()
 		local current = effective()
 		local waiting = current == "Waiting"
 		local shown: string? = nil
+		local localize = true
 		if message and not waiting then
-			shown = message.text
+			shown, localize = message.text, message.localize
 		elseif current == "Disabled" and spec.reasonAlways then
-			shown = reason
+			shown, localize = reason, localizeReason
 		end
 		if shown then
 			-- Amber needs a dark face to be readable on, whatever the variant.
 			face.apply(variant, "Disabled")
 			label.Text = shown
 			label.TextColor3 = Theme.Colours.Warning
-			label.AutoLocalize = message ~= nil and message.localize
+			label.AutoLocalize = localize
 		else
 			face.apply(variant, current)
 			label.Text = if waiting then Tokens.Text.Waiting else text
 			label.TextColor3 = root.TextColor3
 			label.AutoLocalize = waiting or spec.autoLocalize ~= false
 		end
+		local priced = price ~= nil and not shown and (current == "Normal" or current == "Disabled")
+		priceLabel.Visible = priced
+		priceLabel.Text = if priced then price :: string else ""
+		priceLabel.TextColor3 = root.TextColor3
+		-- With a message the icon matters: the frame colour alone would be the only cue.
 		local iconName = if waiting
 			then "Waiting"
-			elseif shown then "Warning" -- The frame colour alone would be the only cue.
-
+			elseif shown then "Warning"
 			elseif current == "Selected" then "Check"
+			elseif priced and spec.price then spec.price.icon
 			else spec.icon
 		iconSlot.Visible = iconName ~= nil
 		if iconName then
 			icon.set(iconName)
 		end
-		placeLabel()
+		place()
 		if waiting and stopSpin == nil then
 			stopSpin = Motion.spin(icon.root)
 		elseif not waiting and stopSpin then
@@ -212,22 +257,26 @@ function Button.new(spec: Spec): Button
 		end)
 	end
 
-	local function setState(nextState: ButtonState.State, nextReason: string?)
+	local function setState(nextState: ButtonState.State, nextReason: string?, autoLocalize: boolean?)
 		state = nextState
 		reason = nextReason
+		localizeReason = autoLocalize ~= false
 		-- A shown reason follows the state: new text, or gone once it no longer holds.
 		if message and message.isReason then
 			message = if nextState == "Disabled" and nextReason
-				then { text = nextReason, isReason = true, localize = false }
+				then { text = nextReason, isReason = true, localize = localizeReason }
 				else nil
 		end
 		render()
 	end
 
-	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeLabel)
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	-- The icon stands next to the text, whose width changes with translation and scale.
+	label:GetPropertyChangedSignal("TextBounds"):Connect(place)
+	priceLabel:GetPropertyChangedSignal("TextBounds"):Connect(place)
 	root.Activated:Connect(function()
 		if effective() == "Disabled" and reason and not spec.reasonAlways then
-			show(reason, Tokens.Request.MessageSeconds, true, false)
+			show(reason, Tokens.Request.MessageSeconds, true, localizeReason)
 		end
 	end)
 	render()
@@ -243,9 +292,14 @@ function Button.new(spec: Spec): Button
 			render()
 		end,
 		setState = setState,
+		setPrice = function(nextPrice: string?)
+			assert(spec.price, `Button {spec.name}: setPrice needs spec.price with the currency icon`)
+			price = nextPrice
+			render()
+		end,
 		state = effective,
 		showMessage = function(nextText: string, seconds: number?, autoLocalize: boolean?)
-			show(nextText, seconds or Tokens.Request.MessageSeconds, false, autoLocalize == true)
+			show(nextText, seconds or Tokens.Request.MessageSeconds, false, autoLocalize ~= false)
 		end,
 		onActivated = function(callback: () -> ())
 			root.Activated:Connect(function()
@@ -256,8 +310,10 @@ function Button.new(spec: Spec): Button
 		end,
 		setPending = function(nextPending: boolean)
 			pending = nextPending
-			if pending then
-				message = nil -- a retry ends the message of the attempt before
+			-- A retry, or a late answer, ends the message of the attempt before. The reason of a
+			-- disabled button is not about a request and stays.
+			if message and (pending or not message.isReason) then
+				message = nil
 			end
 			render()
 		end,

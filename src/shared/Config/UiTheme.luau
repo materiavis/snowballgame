@@ -17,7 +17,7 @@ local UiTheme = {
 		LipFraction = 0.08,
 		PressedTop = 0.75,
 		HeaderBottom = 0.75,
-		SnowBottom = 0.84,
+		SnowHold = 0.55, -- snow stays white down to here, then turns to Colours.Ice
 		ProgressBottom = 0.82,
 	}),
 
@@ -31,15 +31,18 @@ local UiTheme = {
 		TabSelected = table.freeze({ Face = "Snow", Text = "Brand", Stroke = "Outline" }),
 		Tab = table.freeze({ Face = "SurfaceRaised", Text = "TextMuted", Stroke = "Outline" }),
 	}),
-	-- A light veil on hover, a dark one while pressed. Stronger ones would take white text on the
+	-- A light veil and a light stroke on hover, a dark veil while pressed. Stronger ones would take white text on the
 	-- Confirm face under 4.5:1.
 	Shade = table.freeze({
-		Hover = table.freeze({ Colour = "Snow", Transparency = 0.94 }),
+		Hover = table.freeze({ Colour = "Snow", Transparency = 0.94, Stroke = "TextMuted" }),
 		Press = table.freeze({ Colour = "Outline", Transparency = 0.86 }),
 	}),
 
 	-- Below SpinnerOnlyWidth px a waiting button shows only its spinner: the word would be too small.
 	Button = table.freeze({ PaddingX = 10, IconFraction = 0.5, IconGap = 6, SpinnerOnlyWidth = 120 }),
+	-- The price under the word on a buy button. LongestEms: width of "222.2Qa", the widest price up
+	-- to 999.9Sx, in text sizes of the display font. LineHeight: the font's line in text sizes.
+	Price = table.freeze({ LongestEms = 4.1, LineHeight = 1.21, PaddingX = 1, IconFraction = 0.8, IconGap = 4 }),
 	IconButton = table.freeze({ IconFraction = 0.66, DisabledIconTransparency = 0.55 }),
 	Badge = table.freeze({ Height = 22, Dot = 15, DigitWidth = 9, Overhang = 7, Max = 99 }),
 	Tooltip = table.freeze({ Height = 32, Gap = 8, PaddingX = 10, KeyHeight = 22, ZIndex = 50 }),

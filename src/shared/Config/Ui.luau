@@ -192,6 +192,7 @@ local Ui = {
 		Outline = table.freeze({ 26, 29, 37 }), -- stroke round panels and buttons
 		Edge = table.freeze({ 86, 96, 118 }), -- quiet stroke on cards, scrollbars
 		Snow = table.freeze({ 255, 255, 255 }),
+		Ice = table.freeze({ 213, 230, 243 }), -- the shaded side of snow
 		Text = table.freeze({ 255, 255, 255 }),
 		TextMuted = table.freeze({ 201, 209, 222 }),
 		TextDark = table.freeze({ 26, 29, 37 }), -- on Snow

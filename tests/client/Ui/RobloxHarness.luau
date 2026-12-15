@@ -7,6 +7,7 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox") :: any
+local TextMetrics = require("./TextMetrics")
 
 type Signal = { Connect: (any, (...any) -> ()) -> any, fire: (...any) -> () }
 
@@ -131,6 +132,9 @@ local function create(class: string, screenSize: { width: number, height: number
 		item.AbsoluteSize = roblox.Vector2.zero
 		item.AbsolutePosition = roblox.Vector2.zero
 	end
+	if class == "TextLabel" or class == "TextButton" then
+		item.TextBounds = roblox.Vector2.zero -- no default either
+	end
 	if class == "ScreenGui" then
 		screens[idOf(item)] = { width = screenSize.width, height = screenSize.height }
 		item.AbsoluteSize = roblox.Vector2.new(screenSize.width, screenSize.height)
@@ -138,10 +142,25 @@ local function create(class: string, screenSize: { width: number, height: number
 	return item
 end
 
+-- TextBounds of a label with TextScaled, from the font's real widths.
+local function measure(item: any, w: number, h: number)
+	local constraint = item:FindFirstChildOfClass("UITextSizeConstraint")
+	if constraint == nil or item.Text == "" then
+		return
+	end
+	local size, width = TextMetrics.fit(item.Font.Name, item.Text, constraint.MaxTextSize, w, h)
+	local bounds = roblox.Vector2.new(width, size)
+	if item.TextBounds ~= bounds then
+		item.TextBounds = bounds
+		signalOf(item, "prop:TextBounds").fire()
+	end
+end
+
 -- Writes the absolute rects below `root` and fires the size signals, like Roblox's layout step.
--- Twice, because a handler may resize a child of an object already visited.
+-- Three times, because a handler may resize a child of an object already visited, and a measured
+-- text moves the icon beside it.
 local function layout(root: any)
-	for _ = 1, 2 do
+	for _ = 1, 3 do
 		for _, item in root:GetDescendants() do
 			if item:IsA("GuiObject") then
 				local x, y, w, h = rect(item)
@@ -151,6 +170,9 @@ local function layout(root: any)
 				item.AbsolutePosition = roblox.Vector2.new(x, y)
 				if changed then
 					signalOf(item, "prop:AbsoluteSize").fire()
+				end
+				if item:IsA("TextLabel") or item:IsA("TextButton") then
+					measure(item, w, h)
 				end
 			end
 		end

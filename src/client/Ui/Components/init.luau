@@ -46,7 +46,7 @@ local function button(name: string, text: string, zIndex: number, brand: boolean
 	result.BackgroundColor3 = if brand then Theme.Brand else Theme.SurfaceRaised
 	result.ZIndex = zIndex
 	Style.fitText(result, Ui.TextSize.Button)
-	Button.dress(result, UDim.new(0, Theme.Tokens.Radius.Normal), true)
+	Button.dress(result, UDim.new(0, Theme.Tokens.Radius.Normal), { fixedColours = true })
 	return result
 end
 

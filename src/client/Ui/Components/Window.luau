@@ -43,10 +43,9 @@ local function closeButton(zIndex: number): TextButton
 	close.Text = ""
 	close.Font = Theme.FontDisplay
 	close.TextColor3 = Theme.Brand
-	close.AutoLocalize = false
 	close.BackgroundColor3 = Theme.Colours.Snow
 	close.ZIndex = zIndex
-	Button.dress(close, Style.Round, true)
+	Button.dress(close, Style.Round, { fixedColours = true, snow = true })
 	for index, rotation in { 45, -45 } do
 		local arm = Style.frame(`Cross{index}`, Theme.Brand, zIndex + 1)
 		arm.AnchorPoint = Vector2.new(0.5, 0.5)
