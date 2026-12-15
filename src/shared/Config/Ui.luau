@@ -287,7 +287,6 @@ local Ui = {
 		-- Upgrade stand prompt (ProximityPrompt texts).
 		UpgradeStandAction = "Upgrades",
 		UpgradeStandObject = "Upgrade stand",
-		Close = "X",
 		-- Shown instead of a balance while the profile is not loaded (owner decision on #35).
 		Missing = "–",
 		-- Ball size before the server has published one (BallSizeMetres, #34).

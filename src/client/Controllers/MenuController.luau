@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UiFolder = script.Parent.Parent:WaitForChild("Ui")
 local ButtonRegistry = require(UiFolder:WaitForChild("ButtonRegistry"))
+local Components = require(UiFolder:WaitForChild("Components"))
 local WindowStack = require(UiFolder:WaitForChild("WindowStack"))
 local InputController = require(script.Parent:WaitForChild("InputController"))
 local UiConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Ui")) :: any
@@ -21,7 +22,8 @@ local UiConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 export type WindowSpec = {
 	id: string,
 	root: GuiObject,
-	-- Shows or hides the window. Called by the stack only.
+	-- Shows or hides the window. Called by the stack only. The open and close animation is added
+	-- here (Components.Motion, ADR 0020): setOpen(false) comes when the window is gone.
 	setOpen: (open: boolean) -> (),
 	-- What gamepad selection jumps to when the window opens (e.g. its close button).
 	selection: GuiObject?,
@@ -102,8 +104,15 @@ end
 stack = WindowStack.new(function(id: string, isOpen: boolean)
 	local spec = specs[id]
 	if spec then
-		spec.setOpen(isOpen)
-		if not isOpen then
+		if isOpen then
+			-- Ends a close animation still running first, so its setOpen(false) cannot come late.
+			Components.Motion.settle(spec.root)
+			spec.setOpen(true)
+			Components.Motion.openWindow(spec.root)
+		else
+			Components.Motion.closeWindow(spec.root, function()
+				spec.setOpen(false)
+			end)
 			local selected = GuiService.SelectedObject
 			if selected and (selected == spec.root or selected:IsDescendantOf(spec.root)) then
 				GuiService.SelectedObject = nil
