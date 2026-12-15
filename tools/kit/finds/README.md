@@ -26,8 +26,27 @@ Triangle counts and file hashes are in `parts.json` (written by the generator).
 | `render.py` | Previews and the gallery (own rasteriser, no other tool). |
 | `requirements.txt` | Pinned versions, so the same seed gives the same bytes. |
 
-Round 2 (after Gate 2) adds `upload-list.json` (written by the uploader) and the Lune script
-that writes `world/kits/finds.rbxmx`. Neither exists yet.
+| `upload-list.json` | Asset IDs of the uploaded meshes and the shared palette. Only a human writes it (Gate 2). |
+| `buildkit.luau` | Writes `world/kits/finds.rbxmx` from `parts.json` and `upload-list.json`, after the kit check. |
+
+## Kit file (round 2)
+
+```sh
+lune run tools/kit/finds/buildkit            # writes world/kits/finds.rbxmx
+lune run tools/kit/finds/buildkit --check    # writes nothing; fails if the kit file is out of date
+```
+
+Every template is a Model named after the find, with two children:
+
+| Child | What it is |
+|---|---|
+| `Mesh` | The `MeshPart`: only the look. Anchored, `CanCollide`, `CanQuery` and `CanTouch` off. `Size` and `InitialSize` are the `meshSize` of `parts.json`. |
+| `Foot` | The `PrimaryPart`: invisible, anchored, unrotated, as wide and deep as the mesh and 0.25 studs high. Its underside is the mesh's underside (y 0). It blocks nothing and is not found by queries or touches. |
+
+No tags, no attributes, no scale range and no collision, as the issue says. The script stops if
+`parts.json` gives a find any of these, if the upload list names a template `parts.json` does
+not have, or if two finds share a mesh ID. A template without an upload entry stays out of the
+kit file and is printed as waiting for upload.
 
 ## Commands
 
