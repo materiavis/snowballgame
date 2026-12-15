@@ -10,7 +10,7 @@
     },
     "materiavis-files-agent": {
       "command": "uvx",
-      "args": ["nextcloud-mcp-server@0.211.1", "run", "--transport", "stdio", "--enable-app", "webdav"],
+      "args": ["--python", "3.12", "nextcloud-mcp-server@0.211.1", "run", "--transport", "stdio", "--enable-app", "webdav"],
       "env": {
         "NEXTCLOUD_HOST": "https://files.materiavis.ch",
         "NEXTCLOUD_USERNAME": "agent",
