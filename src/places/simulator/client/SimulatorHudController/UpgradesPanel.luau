@@ -15,6 +15,7 @@ local UiFolder = Client:WaitForChild("Ui")
 local Components = require(UiFolder:WaitForChild("Components"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local UpgradeUi = require(Shared:WaitForChild("Config"):WaitForChild("UpgradeUi")) :: any
 local UpgradesConfig = require(Shared:WaitForChild("Config"):WaitForChild("Upgrades")) :: any
 local Formulas = require(Shared:WaitForChild("Formulas")) :: any
 local Net = require(Shared:WaitForChild("Net")) :: any
@@ -59,7 +60,7 @@ function UpgradesPanel.build(content: Frame): Panel
 	scroll.BorderSizePixel = 0
 	scroll.Size = UDim2.fromScale(1, 1)
 	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-	scroll.ScrollBarThickness = Ui.UpgradesWindow.ScrollBarThickness
+	scroll.ScrollBarThickness = UpgradeUi.UpgradesWindow.ScrollBarThickness
 	scroll.Selectable = false
 	scroll.ZIndex = z
 	scroll.Parent = content
@@ -78,7 +79,7 @@ function UpgradesPanel.build(content: Frame): Panel
 		frame.ZIndex = z
 		frame.Parent = scroll
 
-		local name = Components.label("Name", Ui.UpgradeRows[id].Name, Ui.TextSize.Body, z + 1, { bold = true })
+		local name = Components.label("Name", UpgradeUi.UpgradeRows[id].Name, Ui.TextSize.Body, z + 1, { bold = true })
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		name.Parent = frame
 		local level = Components.label("Level", Ui.Text.Missing, Ui.TextSize.Body, z + 1, { autoLocalize = false })
@@ -136,7 +137,7 @@ function UpgradesPanel.build(content: Frame): Panel
 				missing.Text = row.missingText
 				missing.Visible = true
 				view.effect.Visible = false
-				task.delay(Ui.UpgradesWindow.MissingMessageSeconds, function()
+				task.delay(UpgradeUi.UpgradesWindow.MissingMessageSeconds, function()
 					if view.missingToken == token then
 						missing.Visible = false
 						view.effect.Visible = true
@@ -155,7 +156,7 @@ function UpgradesPanel.build(content: Frame): Panel
 			upgrades = UpgradesConfig,
 			formulas = Formulas.Upgrades,
 			formatPrice = NumberFormat.price,
-			ui = Ui,
+			ui = { Text = Ui.Text, UpgradeRows = UpgradeUi.UpgradeRows },
 			status = player:GetAttribute(STATUS_ATTRIBUTE),
 			coins = player:GetAttribute(COINS_ATTRIBUTE),
 			levels = levels,
@@ -194,7 +195,7 @@ function UpgradesPanel.build(content: Frame): Panel
 
 	local function layout(width: number, button: number, scale: number)
 		local rowWidth = math.max(0, width - scroll.ScrollBarThickness)
-		local r = UpgradesView.layout(rowWidth, button, scale, Ui)
+		local r = UpgradesView.layout(rowWidth, button, scale, UpgradeUi)
 		local y = 0
 		for _, id in UpgradesConfig.Order do
 			local view = views[id]

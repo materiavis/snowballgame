@@ -5,7 +5,9 @@
 local T = require("../../TestKit")
 local E = require("../../helpers/Economy")
 local LoadStatus = require("../../../src/client/Ui/LoadStatus")
+local PetUi = require("../../../src/shared/Config/PetUi") :: any
 local Ui = require("../../../src/shared/Config/Ui") :: any
+local UpgradeUi = require("../../../src/shared/Config/UpgradeUi") :: any
 
 local format = E.NumberFormat.number
 local STATUSES = { "Loading", "Loaded", "Failed", "Lost", "Teleported", "Released" }
@@ -23,6 +25,8 @@ end
 return T.suite("Ui LoadStatus (6.5)", function(test)
 	test("Config.Ui is frozen all the way down", function()
 		assertDeepFrozen(Ui, "Ui")
+		assertDeepFrozen(PetUi, "PetUi")
+		assertDeepFrozen(UpgradeUi, "UpgradeUi")
 	end)
 
 	test("Loaded shows the formatted balance, including a real 0", function()

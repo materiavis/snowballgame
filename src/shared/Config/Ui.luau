@@ -146,64 +146,6 @@ local Ui = {
 		Padding = 12,
 	},
 
-	-- Upgrades window rows (#36, ADR 0010). Spielraum (concept 7.8: look of the menu). A row is two
-	-- lines of ButtonBase height (scaled, at least MinTouchTarget): name and level over the effect
-	-- on the left, the price over the buy button on the right.
-	UpgradesWindow = {
-		RowGap = 8,
-		-- Share of the row width for the price and buy column.
-		BuyColumnFraction = 0.35,
-		BuyMinWidth = 80,
-		ScrollBarThickness = 6,
-		-- How long the "Need … more" message stays after a tap on a greyed buy button.
-		MissingMessageSeconds = 2,
-		-- Share of a row's info column for the name; the level takes the rest.
-		NameFraction = 0.65,
-	},
-
-	-- Pets window (#41, ADR 0013). Spielraum (concept 7.9: look of the inventory). Pets show as a
-	-- grid of cells: name, rarity (stars and name in the rarity colour), bonus, and an equip
-	-- button. A cell is three lines; the button line keeps the 44 px floor.
-	PetsWindow = table.freeze({
-		CellMinWidth = 150, -- before scaling; the grid uses as many columns as fit
-		CellGap = 8,
-		LineHeight = 22, -- name and rarity lines, before scaling
-		ScrollBarThickness = 6,
-		-- "×1.15": at most this many decimals, trailing zeros dropped (concept writes ×1.1, ×4.4).
-		MultiplierDecimals = 2,
-	}),
-
-	-- Egg station label (#41, ADR 0013): a BillboardGui at the station's LabelAnchor (or above its
-	-- PrimaryPart) with the price and the chances of every pet (concept 7.9, 8.5: chances always
-	-- visible before the purchase). Sizes in studs, so the label belongs to the station.
-	EggStationLabel = table.freeze({
-		SizeStuds = table.freeze({ 9, 8 }),
-		-- Above the PrimaryPart when the station has no LabelAnchor.
-		OffsetStuds = table.freeze({ 0, 6, 0 }),
-		MaxDistance = 80,
-		-- Lines: title, price, one per pet, the message line.
-		TitleTextSize = 28,
-		LineTextSize = 22,
-		-- How long "Need … more" stays after a tap without enough coins.
-		MissingMessageSeconds = 2,
-	}),
-
-	-- How each upgrade reads in the window (Spielraum). The effect is shown as
-	-- Prefix .. value .. Unit, with value = effect * Scale at Decimals decimals.
-	UpgradeRows = {
-		growth = table.freeze({ Name = "Growth", Prefix = "", Unit = " s to MAX", Scale = 1, Decimals = 2 }),
-		walkSpeed = table.freeze({ Name = "Walk speed", Prefix = "", Unit = " studs/s", Scale = 1, Decimals = 2 }),
-		magnet = table.freeze({ Name = "Magnet", Prefix = "", Unit = " studs", Scale = 1, Decimals = 1 }),
-		sellValue = table.freeze({ Name = "Sell value", Prefix = "×", Unit = "", Scale = 1, Decimals = 2 }),
-		stability = table.freeze({
-			Name = "Stability",
-			Prefix = "",
-			Unit = " % lost per hit",
-			Scale = 100,
-			Decimals = 2,
-		}),
-	},
-
 	-- Areas that HUD and windows keep clear on touch screens (concept 10.2). Each side is
 	-- max(fraction of the screen, minimum px). They approximate Roblox's default touch
 	-- controls and the third-person ball; the playtest on a small phone checks them.
@@ -419,8 +361,6 @@ for _, key in
 		"Prompts",
 		"StudioTest",
 		"Window",
-		"UpgradesWindow",
-		"UpgradeRows",
 		"ClearZones",
 		"TextSize",
 		"Fonts",

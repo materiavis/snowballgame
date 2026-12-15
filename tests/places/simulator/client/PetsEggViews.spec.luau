@@ -6,6 +6,7 @@
 local T = require("../../../TestKit")
 local E = require("../../../helpers/Economy")
 local P = require("../../../helpers/Pets")
+local PetUi = require("../../../../src/shared/Config/PetUi")
 local UiConfig = require("../../../../src/shared/Config/Ui")
 local EggStationView = require("../../../../src/places/simulator/client/EggStationController/EggStationView")
 local PetsView = require("../../../../src/places/simulator/client/PetsWindowController/PetsView")
@@ -14,7 +15,7 @@ local deps = {
 	catalogue = P.Catalogue,
 	rarity = E.Rarity,
 	text = UiConfig.Text,
-	multiplierDecimals = UiConfig.PetsWindow.MultiplierDecimals,
+	multiplierDecimals = PetUi.PetsWindow.MultiplierDecimals,
 }
 
 return T.suite("Egg station label and pets window views (ADR 0013)", function(test)

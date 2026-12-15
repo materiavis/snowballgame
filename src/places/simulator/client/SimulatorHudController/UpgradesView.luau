@@ -10,7 +10,7 @@ export type Input = {
 	formulas: any,
 	-- NumberFormat.price
 	formatPrice: (value: number) -> string,
-	-- Config.Ui (Text, UpgradeRows)
+	-- { Text = Config.Ui.Text, UpgradeRows = Config.UpgradeUi.UpgradeRows }
 	ui: any,
 	-- DataLoadStatus attribute
 	status: any,
