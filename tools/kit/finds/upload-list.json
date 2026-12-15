@@ -1,0 +1,22 @@
+{
+  "ChocolateBar_1": {
+    "meshId": 117091358457383,
+    "textureId": 98700135950552
+  },
+  "Edelweiss_1": {
+    "meshId": 89174524445201,
+    "textureId": 98700135950552
+  },
+  "RockCrystal_1": {
+    "meshId": 114807244523563,
+    "textureId": 98700135950552
+  },
+  "GoldenCowbell_1": {
+    "meshId": 98013728102946,
+    "textureId": 98700135950552
+  },
+  "YetiFootprint_1": {
+    "meshId": 113623465642937,
+    "textureId": 98700135950552
+  }
+}
