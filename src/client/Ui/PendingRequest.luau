@@ -4,10 +4,13 @@
 --
 --   Idle --start--> Waiting --confirm--> Idle
 --                   Waiting --reject / no answer for timeoutSeconds--> Message --> Idle
+--                   Message after a timeout --confirm--> Idle
 --
 -- While Waiting, start() sends nothing, so a double tap is one request. While the message
 -- shows, the button already works again. The server decides everything; confirm() means "the
 -- server's state changed as asked" (e.g. its attribute arrived), never a guess by the client.
+-- It may come after the timeout: then it takes "Try again." away, because trying again would
+-- ask for the same thing twice. Only the server can rule out a second purchase.
 
 export type Phase = "Idle" | "Waiting" | "Message"
 export type Options = {
@@ -23,7 +26,7 @@ export type Options = {
 export type PendingRequest = {
 	-- Runs send() and waits. False, without sending, while a request is still open.
 	start: (send: () -> ()) -> boolean,
-	-- The server did it. False when nothing was waiting (a late or unrelated change).
+	-- The server did it. False when there was nothing to end: no request, or a refused one.
 	confirm: () -> boolean,
 	-- The server refused. Shows `message`, or the general failure text.
 	reject: (message: string?) -> boolean,
@@ -37,12 +40,14 @@ local PendingRequest = {}
 function PendingRequest.new(options: Options): PendingRequest
 	local phase: Phase = "Idle"
 	local destroyed = false
+	local timedOut = false -- the message on show is about a missing answer
 	-- Every change invalidates the timers of the phase before.
 	local token = 0
 
 	local function enter(nextPhase: Phase, message: string?)
 		token += 1
 		phase = nextPhase
+		timedOut = false
 		options.onChange(nextPhase, message)
 	end
 
@@ -69,13 +74,14 @@ function PendingRequest.new(options: Options): PendingRequest
 		enter("Waiting", nil)
 		after(options.timeoutSeconds, function()
 			show(options.timedOutText)
+			timedOut = true
 		end)
 		send()
 		return true
 	end
 
 	local function confirm(): boolean
-		if destroyed or phase ~= "Waiting" then
+		if destroyed or not (phase == "Waiting" or timedOut) then
 			return false
 		end
 		enter("Idle", nil)
