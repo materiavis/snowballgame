@@ -1433,7 +1433,7 @@
             <Z>16</Z>
           </Vector3>
           <Content name="MeshContent">
-            <uri>rbxassetid://129934392198767</uri>
+            <uri>rbxassetid://104364276398498</uri>
           </Content>
           <Vector3 name="size">
             <X>16</X>
@@ -1441,7 +1441,7 @@
             <Z>16</Z>
           </Vector3>
           <Content name="TextureContent">
-            <uri>rbxassetid://102036557160967</uri>
+            <uri>rbxassetid://110728223297619</uri>
           </Content>
         </Properties>
       </Item>
@@ -1682,7 +1682,7 @@
             <Z>6</Z>
           </Vector3>
           <Content name="MeshContent">
-            <uri>rbxassetid://130212018463491</uri>
+            <uri>rbxassetid://105503745223191</uri>
           </Content>
           <Vector3 name="size">
             <X>10</X>
@@ -1690,7 +1690,7 @@
             <Z>6</Z>
           </Vector3>
           <Content name="TextureContent">
-            <uri>rbxassetid://102036557160967</uri>
+            <uri>rbxassetid://110728223297619</uri>
           </Content>
         </Properties>
       </Item>
@@ -1820,7 +1820,7 @@
             <Z>4</Z>
           </Vector3>
           <Content name="MeshContent">
-            <uri>rbxassetid://122400299090645</uri>
+            <uri>rbxassetid://91467480594037</uri>
           </Content>
           <Vector3 name="size">
             <X>4</X>
@@ -1828,7 +1828,7 @@
             <Z>4</Z>
           </Vector3>
           <Content name="TextureContent">
-            <uri>rbxassetid://102036557160967</uri>
+            <uri>rbxassetid://110728223297619</uri>
           </Content>
         </Properties>
       </Item>
@@ -1941,7 +1941,7 @@
             <Z>2</Z>
           </Vector3>
           <Content name="MeshContent">
-            <uri>rbxassetid://135509714497093</uri>
+            <uri>rbxassetid://112662820936443</uri>
           </Content>
           <Vector3 name="size">
             <X>150</X>
@@ -1949,7 +1949,7 @@
             <Z>2</Z>
           </Vector3>
           <Content name="TextureContent">
-            <uri>rbxassetid://102036557160967</uri>
+            <uri>rbxassetid://110728223297619</uri>
           </Content>
           <float name="Transparency">0.5</float>
         </Properties>
