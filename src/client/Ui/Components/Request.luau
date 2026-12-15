@@ -30,7 +30,7 @@ function Request.new(spec: Spec): Request
 	local button, line = spec.button, spec.line
 	assert(button or line, "Request: needs a button or a message line")
 
-	local function onChange(phase: PendingRequest.Phase, message: string?)
+	local function onChange(phase: PendingRequest.Phase, message: string?, autoLocalize: boolean?)
 		if button then
 			button.setPending(phase == "Waiting")
 		end
@@ -38,12 +38,12 @@ function Request.new(spec: Spec): Request
 			if phase == "Waiting" and spec.waitingText then
 				line.show("Waiting", spec.waitingText)
 			elseif phase == "Message" and message then
-				line.show("Warning", message)
+				line.show("Warning", message, nil, autoLocalize)
 			else
 				line.hide()
 			end
 		elseif button and phase == "Message" and message then
-			button.showMessage(message, Tokens.Request.MessageSeconds, true)
+			button.showMessage(message, Tokens.Request.MessageSeconds, autoLocalize)
 		end
 	end
 

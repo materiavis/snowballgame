@@ -75,7 +75,7 @@ return T.suite("Ui Component texts (ADR 0020)", function(test)
 		end
 	end)
 
-	test("button, icon button and tooltip treat a reason alike", function()
+	test("buttons, tooltips and requests treat a reason alike", function()
 		for _, case in { { text = FIXED, flag = nil }, { text = VALUE, flag = false } } :: { any } do
 			local translates = case.flag ~= false
 			local h, C, gui = setup()
@@ -98,6 +98,17 @@ return T.suite("Ui Component texts (ADR 0020)", function(test)
 			h.fire(icon.root, "Activated")
 			T.equal(gui.Tooltip.Label.Text, case.text)
 			T.equal(gui.Tooltip.Label.AutoLocalize, translates, "icon button")
+
+			local line = C.MessageLine.new("Line", 1)
+			line.root.Parent = gui
+			for _, target in { { button = newButton(C, gui, { name = "Plain" }) }, { line = line } } :: { any } do
+				local request = C.Request.new(target)
+				request.start(function() end)
+				request.reject(case.text, case.flag)
+				local label = if target.line then line.root.Message else target.button.root.Label
+				T.equal(label.Text, case.text)
+				T.equal(label.AutoLocalize, translates, "refused request")
+			end
 		end
 	end)
 

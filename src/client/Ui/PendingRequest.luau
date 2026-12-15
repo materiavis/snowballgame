@@ -20,16 +20,17 @@ export type Options = {
 	failedText: string,
 	-- task.delay in the game, a fake clock in tests.
 	delay: (seconds: number, callback: () -> ()) -> (),
-	-- Called on every change, with the message text in the phase Message.
-	onChange: (phase: Phase, message: string?) -> (),
+	-- Called on every change. In the phase Message with its text, and whether it may translate.
+	onChange: (phase: Phase, message: string?, autoLocalize: boolean?) -> (),
 }
 export type PendingRequest = {
 	-- Runs send() and waits. False, without sending, while a request is still open.
 	start: (send: () -> ()) -> boolean,
 	-- The server did it. False when there was nothing to end: no request, or a refused one.
 	confirm: () -> boolean,
-	-- The server refused. Shows `message`, or the general failure text.
-	reject: (message: string?) -> boolean,
+	-- The server refused. Shows `message`, or the general failure text. `autoLocalize` false when
+	-- the message carries a value.
+	reject: (message: string?, autoLocalize: boolean?) -> boolean,
 	phase: () -> Phase,
 	-- Stops for good: no callback runs any more. Call it when the UI is destroyed.
 	destroy: () -> (),
@@ -44,11 +45,11 @@ function PendingRequest.new(options: Options): PendingRequest
 	-- Every change invalidates the timers of the phase before.
 	local token = 0
 
-	local function enter(nextPhase: Phase, message: string?)
+	local function enter(nextPhase: Phase, message: string?, autoLocalize: boolean?)
 		token += 1
 		phase = nextPhase
 		timedOut = false
-		options.onChange(nextPhase, message)
+		options.onChange(nextPhase, message, autoLocalize)
 	end
 
 	local function after(seconds: number, callback: () -> ())
@@ -60,8 +61,8 @@ function PendingRequest.new(options: Options): PendingRequest
 		end)
 	end
 
-	local function show(message: string)
-		enter("Message", message)
+	local function show(message: string, autoLocalize: boolean)
+		enter("Message", message, autoLocalize)
 		after(options.messageSeconds, function()
 			enter("Idle", nil)
 		end)
@@ -73,7 +74,7 @@ function PendingRequest.new(options: Options): PendingRequest
 		end
 		enter("Waiting", nil)
 		after(options.timeoutSeconds, function()
-			show(options.timedOutText)
+			show(options.timedOutText, true)
 			timedOut = true
 		end)
 		send()
@@ -88,11 +89,11 @@ function PendingRequest.new(options: Options): PendingRequest
 		return true
 	end
 
-	local function reject(message: string?): boolean
+	local function reject(message: string?, autoLocalize: boolean?): boolean
 		if destroyed or phase ~= "Waiting" then
 			return false
 		end
-		show(message or options.failedText)
+		show(message or options.failedText, autoLocalize ~= false)
 		return true
 	end
 

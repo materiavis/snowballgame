@@ -13,7 +13,7 @@ local setup, newButton = ComponentSetup.setup, ComponentSetup.newButton
 
 -- Buy buttons of the Upgrades window: small phone (667 x 317), phone (844 x 390), desktop.
 local BUY_SIZES = { { 77, 45, 0.85 }, { 102, 45, 0.85 }, { 102, 51, 0.975 }, { 200, 65, 1.25 } }
-local ENGLISH_FLOOR = 12 -- captions; normal text 14, checked where it applies
+local ENGLISH_FLOOR = 14 -- none of these texts is a caption
 local LONGER_FLOOR = 8 -- a translation may shrink below the floor, but stays a readable word
 
 -- The size and box a text is drawn with.
@@ -164,7 +164,7 @@ return T.suite("Ui Component sizes (ADR 0020)", function(test)
 			check(h, gui, button.root.Label, "button message")
 			local line = C.MessageLine.new("Line", 1)
 			line.root.Parent = gui
-			line.layout(0, 60, 170, 20, scale)
+			line.layout(0, 60, 185, 20, scale)
 			line.show("Warning", text)
 			check(h, gui, line.root.Message, "message line")
 		end
