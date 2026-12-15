@@ -1,6 +1,6 @@
 # Welt-1-Baukasten: Plan
 
-Stand 14.12.2026 · Refs #29 · Status: **F2–F17 entschieden (Abschnitt 10), offen nur F1 (Terrain)**.
+Stand 15.12.2026 · Refs #29 · Status: **F2–F18 entschieden (Abschnitt 10), offen nur F1 (Terrain)**.
 Seit F17 (14.12.) werden die Teile **aller** Zonen an der Spielfigur gemessen (Ansatz von F14).
 F5 und F8 gelten für keine Zone mehr; die Formeln `K(z)` und `H(z)` in den Abschnitten 3 und 4.1
 sind nur noch Verlauf. Die Grössen der Zonen 2–10 legt das Look Review der jeweiligen Zone fest.
@@ -207,6 +207,11 @@ Mesh. Die Sperr-Parts sind unsichtbar, wie es der Kit-Check verlangt. Der world-
 Vorlagen, darum braucht der Fundpunkt eine Marker-Vorlage. Die Ranglisten-Tafel am Weltstart
 gehört zu #44 und nicht zu diesem Baukasten.
 
+**Wo die Stationen stehen (F18, 15.12.):** Waage, Upgrade-Stand und Ei-Station stehen auf einem
+Dorfplatz in der Mitte der Zone, nicht mehr vor der Barriere. Das ersetzt «Am Ende Waage» aus
+Konzept 6.2 und ist das Muster für die Zonen 2–10. Die Barriere bleibt am Ende der Zone. Masse und
+Positionen in Zone 1: D3 (Abschnitt 10).
+
 ## 5. Dreiecks-Budget pro Zone
 
 Annahmen: Maximalfall mit 25 Hindernissen (13 klein, 12 gross), 6 Deko-Teile à 1'200 (Vorschlag,
@@ -233,6 +238,10 @@ Befund:
 - **Regel für die World tasks:** in den Zonen 1 und 5 höchstens 6 Deko-Teile, in Zone 3
   höchstens 5 neben der Hütte. Mesh-Boden zählt mit. Alternativ bleiben die Stationen unter
   2'500 Dreiecken.
+- **Zone 1 nach F18 (15.12., #192), mit den echten Meshes gezählt:** Stationen 9'344, 14 feste
+  Hindernisse 6'816, 11 umrollbare 1'992, zusammen 18'152. Bis zur Grenze von 40'000 bleiben rund
+  21'800. Die Regel «höchstens 6 Deko-Teile» (F10) stammt aus den Budget-Annahmen oben; für Zone 1
+  wird sie im World task der Deko mit den echten Zahlen neu entschieden. Deko-Vorlagen: #193.
 - Nicht eingerechnet: Fundstücke (#40), die Bälle und Pets (Look-Referenz: deshalb die Grenze)
   und die nächste Zone hinter der Barriere, die bei Streaming sichtbar sein kann. Den Ausschlag
   gibt der Mobile-Check (#102).
@@ -321,8 +330,11 @@ Zonen-Check ein.
 | F16 | Grössen der Stationen (Breite × Tiefe × Höhe, Studs): Waage 16 × 16 × 10 mit `ScalePlate` 14 × 4 × 14 auf einem niedrigen Boden, Upgrade-Stand 10 × 6 × 10, Ei-Station 10 × 10 × 12, Barriere 150 × 2 × 20. Die Waage bekommt zusätzlich ein hohes Erkennungszeichen (Mast oder Bogen, etwa 20 Studs = 4 C), damit man sie vom Zonenanfang (300 Studs) ohne Beschriftung sieht. Frage: Wie gross sind die Stationen? Grund: Lesbarkeit vom Zonenanfang, die Waage als wichtigste Station ohne Beschriftung. Verworfen: nur die vorgeschlagenen Grössen, Erkennung allein über die Beschriftung. **Geändert am 12.12. durch Look review: FAIL (Gate 1, Runde 1 von 3) für #144 / PR #168**, Grund: Die Stationen sehen zu langweilig und zu standardmässig aus. Neue Grössen (Figur `C = 5`): **Waage** als Küchenwaage auf kurzen Füssen (nur Optik, Trittkante höchstens 0.5 Studs), Grundfläche 16 × 16 und `ScalePlate` 14 × 4 × 14 bleiben; an den 4 Ecken Zuckerstangen von etwa 10 Studs (2 C). **Es gibt kein Erkennungszeichen von 20 Studs mehr** (Entscheid 09.12.): Die Waage ist inklusive Zuckerstangen etwa 10 Studs hoch. **Upgrade-Stand** bleibt 10 × 6 × 10. **Ei-Station** neu 4 × 4 × 2.5 (Sockel 1.5 = 0.3 C, Nest 1 = 0.2 C), **ohne Ei im Mesh**: Das Ei (3.5 Studs = 0.7 C) ist die Vorlage aus dem Kit `eggs` (#174, Ei 1 in Zone 1, Ei 2 in Zone 5) und steht auf dem Attachment `EggSeat`; später bis zu 5 Einheiten nebeneinander. **Barriere** bleibt 150 × 2 × 20. Galerie: Vergleichs-Pet 2.25 Studs (statt 2.7 und 3.9). Budget bleibt 3'000 Dreiecke pro Station; passt das Detail nicht, hält der asset-builder an und meldet den Bedarf. Verworfen: Ei im Stations-Mesh nachgebaut (weicht von Jans Modell ab), Platzhalter-Ei im Mesh (neuer Upload nötig), 2 bis 5 Eier in Seltenheitsfarben, Bogen oder Zuckerstangen von 20 Studs. Look im Detail: Kommentar in #144 vom 12.12. | Marco (08.12., 09.12., 12.12.) | #144, PR #168 |
 | F17 | Für die Zonen 2–10 werden die Teile wie in Zone 1 an der Spielfigur gemessen (Ansatz von F14), damit Tannen, Steine usw. überall realistisch gross aussehen. Die genauen Grössen pro Teil und welche Teile umrollbar sind, legen die Owner beim Look Review der jeweiligen Zone fest. **F5 und F8 gelten damit für keine Zone mehr.** Frage: Welche Grössenregel gilt für die Zonen 2–10 (F14 galt nur für Zone 1)? Grund: Die Teile sollen in jeder Zone realistisch gross aussehen. Verworfen: F5 und F8 für die Zonen 2–10 behalten (kleine Teile `K(z)` hoch, grosse `1.5 × D(z)`). | Marco für die Owner (14.12.) | Abschnitte 3, 4.1; Asset tasks #143, #145, #146, #150–#155 |
 | D2 | Startwerte für Runde 1 einer Zone, bis ihr Look Review entscheidet: Der Development Manager trägt im Asset task pro Teil eine Startgrösse relativ zur Figur (`C = 5` Studs) und eine Start-Rolle (fest oder umrollbar) als **Vorschlag** ein. Für umrollbare Teile gilt wie in F14 `KnockOverSize` = echte Höhe des Teils. Abbildung auf Vorlagen wie D1 (feste Teile `<Teil>_<v>`, umrollbare `<Teil>_Z<NN>_<v>`, feste Teile mit Spanne `ScaleMin = 1`/`ScaleMax = 1.3`). Die Mindesthöhe `H(z+1)` für den Übergang grosser Teile (F13) entfällt, weil es `H(z)` nicht mehr gibt; «höchstens zweimal in der Folgezone» bleibt. Frage: Was baut der asset-builder in Runde 1, wenn die Grössen erst das Look Review festlegt? Grund: Das Look Review braucht eine Galerie; ohne Startwerte gäbe es keine. Verworfen: `K(z)`/`H(z)` als Startwerte (widerspricht F17); Runde 1 erst nach einer Grössenliste der Owner starten (das Look Review ist der vereinbarte Ort dafür). | Development Manager (14.12.) | Asset tasks #143, #145, #146, #150–#155 |
+| F18 | Look-Feedback zu Zone 1 nach dem Merge von PR #185: (1) Waage, Upgrade-Stand und Ei-Station stehen zu nah an der Barriere. Sie kommen in die Mitte der Zone und stehen im Kreis wie auf einem Dorfplatz; die Barriere bleibt am Ende. (2) Mehr Bäume und Steine: Hindernisse bis zum Limit von 25 (Anteil umrollbar weiter 40–60 %), alles darüber als Deko am Rand und um den Platz. (3) Der Wegweiser wird um 90° gedreht und schaut zum Weg. **Ändert «Am Ende Waage» aus Konzept 6.2**, auch als Muster für die Zonen 2–10. Dazu am 15.12. bestätigt: Der Wegweiser steht mit Drehung 0 (Tafel schaut zum Start); die Deko nutzt die vorhandenen Tannen und Felsen als Varianten, ohne neue Meshes. Ob die Deko-Tannen Lichterketten (#170) bekommen, entscheidet der Owner, wenn die Deko im Spiel zu sehen ist. Frage: Was muss sich an der gebauten Zone 1 ändern? Grund: Sicht auf die fertige Zone im Spiel. Verworfen: Stationen am Ende vor der Barriere (Stand #184). | Marco (15.12.) | Abschnitte 4.3, 5; #192 (Platz, Hindernisse, Wegweiser), #193 (Deko-Vorlagen) |
+| D3 | Dorfplatz in Zone 1: Mitte (−1300, 0). Die drei Stationen stehen auf einem Kreis von etwa 28 Studs, jede mit der Front zur Mitte: `Scale_1` (−1300, −28) Drehung 0, `UpgradeStand_1` (−1324, 14) Drehung 120, `EggStation_1` (−1276, 14) Drehung 240. Im Umkreis von 40 Studs steht sonst nichts. Zwei Wege, je 30 Studs breit und ohne feste Hindernisse: vom Start zum Platz und vom Platz zur Barriere. 14 feste und 11 umrollbare Hindernisse (Anteil 0.44). `DeepSnow2` rückt auf z −70, damit es ausserhalb des Platzes liegt. Frage: Wo genau stehen Platz, Stationen und Wege? Grund: Die Waage steht in der Achse des Wegs; wer vom Start geradeaus läuft, schiebt den Ball darauf, und nichts Festes verdeckt sie vom Start aus. Verworfen: Waage in der Mitte des Kreises (versperrt den Platz und verdeckt die Stationen dahinter); Stationen in einer Reihe quer zur Zone (kein Platz); Platz bei z −75 (nicht die Mitte der Zone). Folge: Die Waage ist etwa 160 statt 247 Studs vom Start entfernt; ein direkt dorthin geschobener Ball hat erst rund ein Viertel seines Wachstums. | Development Manager (15.12.) | #192, `tools/world/world1/Zone01.plan.json` |
 
 Noch offen:
+- Konzept 6.2 in Notion («Am Ende Waage») muss F18 übernehmen (Creative/Product).
 - F1 (Terrain) bleibt beim Test auf Jans Handy, Batch 6 ist BLOCKED.
 - Die Look-Referenz in Notion muss die Teileliste aus 4.1 und F7 (Deko im Laufweg) übernehmen (Creative/Product).
 - ~~Vor Runde 2 von Batch 1 muss der F12-chore #149 gemergt sein, sonst stoppt Runde 2.~~ Erledigt: #149 mit PR #157 gemergt (29.11.).
