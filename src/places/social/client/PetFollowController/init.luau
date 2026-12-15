@@ -6,14 +6,17 @@
 -- Runs only where Config.Pets.Follow.Roles allows (Simulator now; Lobby with #103). The Arena
 -- does not mount this folder, so no pets follow there (decision 15.10).
 --
--- Own pets: detailed (body, head, name label), every frame, with a small bob. Pets of other
--- players (R2): one part, no label, no bob, Config.Pets.Follow.ForeignUpdateRate times a second,
--- hidden beyond ForeignMaxDistance. Placeholder shapes until pet models exist.
+-- Own pets: the full mesh with a name label, every frame, with a small bob. Pets of other
+-- players (R2): the light mesh, no label, no bob, Config.Pets.Follow.ForeignUpdateRate times a
+-- second, hidden beyond ForeignMaxDistance. A pet shows the placeholder shape while its mesh
+-- loads, and keeps it when a mesh or texture ID is missing in Config.Pets.Models or does not
+-- load (#172).
 --
 -- Studio at PlaceId 0: the player attribute PetFollowForeignPreview (PetService switch) also
 -- draws the local player's own pets through the foreign path, so R2 can be checked alone.
 -- Playtest handles: Workspace.ClientPets.<UserId>[Preview].<uid> Models (attributes Kind,
--- Owner, Simplified); each player folder carries UpdateRate.
+-- Owner, Simplified, and the look: Visual, VisualReason, MeshVersion, MeshId, MeshSize,
+-- MeshExpectedSize); each player folder carries UpdateRate.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,14 +31,17 @@ local PlaceInfo = require(Shared:WaitForChild("PlaceInfo"))
 local Rarity = require(Shared:WaitForChild("Rarity")) :: any
 
 local PetFormation = require(script:WaitForChild("PetFormation"))
+local PetMeshes = require(script:WaitForChild("PetMeshes"))
 local PetModels = require(script:WaitForChild("PetModels"))
+local PetVisuals = require(script:WaitForChild("PetVisuals"))
 
 local FOLDER = "ClientPets"
 local PREVIEW_ATTRIBUTE = "PetFollowForeignPreview"
 -- The preview group stands beside the own group, so both are visible at once.
 local PREVIEW_SIDE_OFFSET = 8
 
-type Pet = { uid: string, visual: any, cframe: CFrame? }
+-- cframe: the pet's origin (on the ground, bottom centre of its body), smoothed.
+type Pet = { uid: string, visual: PetModels.Visual, cframe: CFrame? }
 type Group = {
 	owner: Player,
 	simplified: boolean,
@@ -48,6 +54,7 @@ type Group = {
 local PetFollowController = {}
 
 local follow = PetsConfig.Follow
+local models = PetsConfig.Models
 
 local function rootOf(player: Player): (BasePart?, Humanoid?)
 	local character = player.Character
@@ -73,6 +80,17 @@ function PetFollowController.Start()
 	folder.Name = FOLDER
 	folder.Parent = Workspace
 
+	-- One line for the playtest log: how many catalogue pets have a mesh for each path in Config.
+	local kinds, full, light = 0, 0, 0
+	for kind in PetsConfig.Catalogue do
+		kinds += 1
+		full += if PetVisuals.choose(models, kind, false) then 1 else 0
+		light += if PetVisuals.choose(models, kind, true) then 1 else 0
+	end
+	print(
+		`[PetFollowController] started pets={kinds} fullMeshes={full} lightMeshes={light} yaw={models.YawDegrees} diagnostics={studio}`
+	)
+
 	local groups: { [string]: Group } = {}
 
 	local function sync(group: Group)
@@ -90,6 +108,7 @@ function PetFollowController.Start()
 					existing[entry.uid] = nil
 				else
 					local colour = Rarity.color3(info.rarity)
+					local mesh, reason = PetVisuals.choose(models, entry.kind, group.simplified)
 					local visual = PetModels.create({
 						uid = entry.uid,
 						kind = entry.kind,
@@ -98,15 +117,28 @@ function PetFollowController.Start()
 						colour = colour,
 						labelText = if group.simplified then nil else `{info.name} {Rarity.get(info.rarity).symbol}`,
 						follow = follow,
+						diagnostics = studio,
+						reason = if mesh then PetVisuals.Reasons.Loading else reason,
+						mesh = mesh,
 					})
 					visual.model.Parent = group.folder
 					pet = { uid = entry.uid, visual = visual, cframe = nil }
+					if mesh then
+						-- Yields inside PetMeshes, not here: the placeholder follows until the mesh is there.
+						PetMeshes.request(mesh.meshId, mesh.textureId, models, function(template: MeshPart?)
+							if template then
+								PetModels.showMesh(visual, template, mesh, models)
+							else
+								PetModels.keepPlaceholder(visual, PetVisuals.Reasons.LoadFailed, mesh)
+							end
+						end)
+					end
 				end
 				table.insert(list, pet)
 			end
 		end
 		for _, pet in existing do
-			pet.visual.model:Destroy()
+			PetModels.destroy(pet.visual)
 		end
 		group.pets = list
 	end
@@ -135,6 +167,10 @@ function PetFollowController.Start()
 		local group = groups[key]
 		if group then
 			groups[key] = nil
+			-- Hidden pets are not in the folder, and a mesh may still be loading for any of them.
+			for _, pet in group.pets do
+				PetModels.destroy(pet.visual)
+			end
 			group.folder:Destroy()
 		end
 	end
@@ -202,12 +238,7 @@ function PetFollowController.Start()
 			end
 			visual.model.Parent = group.folder
 			local x, z = PetFormation.offset(index, count, follow)
-			local y = PetFormation.height(
-				root.Position.Y,
-				root.Size.Y / 2,
-				if humanoid then humanoid.HipHeight else 0,
-				visual.size
-			)
+			local y = PetFormation.ground(root.Position.Y, root.Size.Y / 2, if humanoid then humanoid.HipHeight else 0)
 			if not group.simplified then
 				y += follow.BobHeight * math.sin(now * follow.BobSpeed + index)
 			end

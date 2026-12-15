@@ -40,10 +40,11 @@ function PetFormation.shouldSnap(distance: number, config: FollowConfig): boolea
 	return distance > config.SnapDistance
 end
 
--- Height of a pet's centre: on the ground under the character plus half its size.
--- Ground = root centre - half the root height - HipHeight (how Humanoids stand).
-function PetFormation.height(rootY: number, rootHalfHeight: number, hipHeight: number, size: number): number
-	return rootY - rootHalfHeight - hipHeight + size / 2
+-- Height of a pet's origin (the bottom of its body): the ground under the character.
+-- Ground = root centre - half the root height - HipHeight (how Humanoids stand). Each look adds
+-- its own offset from there (PetModels), so mesh and placeholder stand on the same ground.
+function PetFormation.ground(rootY: number, rootHalfHeight: number, hipHeight: number): number
+	return rootY - rootHalfHeight - hipHeight
 end
 
 return table.freeze(PetFormation)
