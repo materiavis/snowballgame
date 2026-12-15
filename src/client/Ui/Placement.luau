@@ -49,7 +49,7 @@ end
 
 -- Two lines above the lip: the word, then the price at its full size. The currency icon stands
 -- next to the price where even the longest price leaves room for it, else next to the word. That
--- depends on the width alone, so the buttons of one list all look the same.
+-- depends on the button alone, not on the price, so the buttons of one list all look the same.
 function Placement.priced(
 	width: number,
 	height: number,
