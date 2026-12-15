@@ -1,4 +1,4 @@
-"""Generator of the eggs kit (issue #174, round 1: meshes).
+"""Generator of the eggs kit (issue #174: meshes, and the foot the kit file needs).
 
     python tools/kit/eggs/generate.py --out <folder outside the repo>
 
@@ -64,6 +64,11 @@ SPARKLE_SEGMENTS = 6
 SPARKLE_RADIUS = (0.11, 0.14)
 SPARKLE_Y = (2.98, 3.24)
 SPARKLE_LIFT = (0.02, -0.025)
+# The foot (PrimaryPart of the template): an invisible plate under the egg with the footprint of
+# the issue's size. Its underside is y = 0, where the egg touches the ground. It is no collision
+# part (decision on #174: the egg station carries the collision), so it only has to be there;
+# the thickness is a tooling value.
+FOOT_THICKNESS = 0.25  # exact in binary, so the kit file holds clean numbers
 
 
 def zigzag(j_or_theta: float) -> float:
@@ -290,6 +295,17 @@ def main():
                 "scaleMax": None,
                 "tags": [],
                 "attributes": {},
+                "boxes": [
+                    {
+                        "name": "Foot",
+                        "primaryPart": True,
+                        "collide": False,
+                        "size": [spec["size"][0], FOOT_THICKNESS, spec["size"][2]],
+                        "position": [0.0, FOOT_THICKNESS / 2.0, 0.0],
+                        "tags": [],
+                        "attributes": {},
+                    }
+                ],
                 "front": "red dot centred on +Z (x = 0) above the ridge band",
                 "pattern": pattern,
             }

@@ -46,6 +46,25 @@
       "scaleMax": null,
       "tags": [],
       "attributes": {},
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "collide": false,
+          "size": [
+            2.5,
+            0.25,
+            2.5
+          ],
+          "position": [
+            0.0,
+            0.125,
+            0.0
+          ],
+          "tags": [],
+          "attributes": {}
+        }
+      ],
       "front": "red dot centred on +Z (x = 0) above the ridge band",
       "pattern": {
         "segments": 32,

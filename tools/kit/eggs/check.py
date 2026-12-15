@@ -4,8 +4,8 @@
 
 Reads every exported .glb with trimesh (an independent reader, not the writer of this kit) and
 checks it against tools/kit/eggs/parts.json and the issue: triangle budget, origin at the bottom
-centre, size, egg shape, front +Z, UVs, texture, normals and winding, and that the template
-carries no scale range, tag or attribute. Exits with 1 and lists every problem if one fails.
+centre, size, egg shape, front +Z, UVs, texture, normals and winding, that the template
+carries no scale range, tag or attribute, and that its only invisible part is the foot. Exits with 1 and lists every problem if one fails.
 """
 
 from __future__ import annotations
@@ -76,6 +76,28 @@ def check(parts: dict, out: Path) -> tuple[list[str], list[str]]:
             problem("the issue gives no tags and no attributes")
         if entry.get("budget") != budget:
             problem(f"budget in parts.json {entry.get('budget')} is not the issue's {budget}")
+
+        # The foot: the only invisible part (decision on #174: no collision part on the egg). An
+        # untagged plate that does not collide, centred, underside at y = 0, footprint of the issue.
+        boxes = entry.get("boxes", [])
+        if len(boxes) != 1 or boxes[0].get("name") != "Foot" or boxes[0].get("primaryPart") is not True:
+            problem("exactly one box expected, the foot marked primaryPart")
+        else:
+            foot = boxes[0]
+            foot_size, foot_position = foot.get("size", []), foot.get("position", [])
+            if foot.get("collide") is not False:
+                problem("the foot must not collide (the egg station carries the collision)")
+            if foot.get("tags") or foot.get("attributes"):
+                problem("the foot carries no tags and no attributes")
+            if len(foot_size) != 3 or len(foot_position) != 3 or min(foot_size) <= 0.0:
+                problem("the foot needs a positive size [x, y, z] and a position [x, y, z]")
+            else:
+                if abs(foot_position[1] - foot_size[1] / 2.0) > TOL:
+                    problem("the underside of the foot must be at y = 0")
+                if abs(foot_position[0]) > TOL or abs(foot_position[2]) > TOL:
+                    problem("the foot must be centred under the egg")
+                if abs(foot_size[0] - size[0]) > TOL or abs(foot_size[2] - size[2]) > TOL:
+                    problem(f"foot footprint {foot_size[0]} x {foot_size[2]}, issue {size[0]} x {size[2]}")
 
         path = out / entry["mesh"]
         if not path.exists():
