@@ -1,7 +1,8 @@
 --!strict
 -- Pet models of Egg 1 (#172, ADR 0013): the shape of Config.Pets.Models (asset IDs and box data
 -- of every Egg 1 pet), the choice between mesh and placeholder, and source checks that keep the
--- asset IDs in Config and the loading on the allowed engine calls.
+-- asset IDs in Config and the client from loading assets by script. The generated template file
+-- has its own spec: tests/pets/PetTemplates.spec.luau.
 
 local fs = require("@lune/fs")
 local T = require("../../../TestKit")
@@ -131,15 +132,17 @@ return T.suite("Pet models of Egg 1 (#172, ADR 0013)", function(test)
 		T.equal(reasonOf(onlyFull, "RedFox", true), reasons.NoMesh)
 	end)
 
-	test("the facing and the loading are Config values", function()
+	test("the facing is a Config value", function()
 		T.isTrue(models.YawDegrees == 0 or models.YawDegrees == 180, "the mesh front is along one end of the Z axis")
-		T.isTrue(models.LoadAttempts >= 1 and models.LoadAttempts % 1 == 0)
-		T.isTrue(models.LoadRetrySeconds > 0)
 		T.isTrue(models.LabelGap >= 0)
 	end)
 
-	test("asset IDs live in Config, loading uses only the allowed engine calls", function()
+	test("asset IDs live in Config, the client clones templates and loads nothing by script", function()
 		for _, file in fs.readDir(CONTROLLER) do
+			-- The generated template file holds the IDs by design; it is built from Config.
+			if string.sub(file, -5) ~= ".luau" then
+				continue
+			end
 			local source = fs.readFile(`{CONTROLLER}/{file}`)
 			T.equal(string.match(source, "%d%d%d%d%d%d%d%d+"), nil, `{file}: no asset ID in code`)
 			T.equal(string.find(source, "HttpService", 1, true), nil, `{file}: no HttpService`)
@@ -147,15 +150,17 @@ return T.suite("Pet models of Egg 1 (#172, ADR 0013)", function(test)
 			T.equal(string.find(source, "InsertService", 1, true), nil, `{file}: no InsertService`)
 			T.equal(string.match(source, "require%(%s*%d"), nil, `{file}: no require(assetId)`)
 			T.equal(string.find(source, "FireServer", 1, true), nil, `{file}: following sends nothing`)
+			-- Restricted group assets do not load by script in a local playtest (round 1 of #172).
+			T.equal(string.find(source, "CreateMeshPartAsync", 1, true), nil, `{file}: no runtime mesh creation`)
+			T.equal(string.find(source, "PreloadAsync", 1, true), nil, `{file}: no preload check`)
 		end
-		local meshes = fs.readFile(`{CONTROLLER}/PetMeshes.luau`)
-		T.isTrue(string.find(meshes, "pcall(createTemplate", 1, true) ~= nil, "a failed load is caught")
-		local _, creates = string.gsub(meshes, "CreateMeshPartAsync%(", "")
-		T.equal(creates, 1, "one place creates meshes")
+		T.equal(fs.isFile(`{CONTROLLER}/PetMeshes.luau`), false, "the runtime loader is gone")
 		local controller = fs.readFile(`{CONTROLLER}/init.luau`)
 		local _, moves = string.gsub(controller, "BulkMoveTo%(", "")
 		T.equal(moves, 1, "one BulkMoveTo for every pet part")
 		local petModels = fs.readFile(`{CONTROLLER}/PetModels.luau`)
+		T.isTrue(string.find(petModels, "template:Clone()", 1, true) ~= nil, "a pet is a Clone of its template")
 		T.equal(string.find(petModels, "CastShadow = true", 1, true), nil, "no shadows")
+		T.equal(string.find(petModels, "MeshSize", 1, true), nil, "no size attribute that looks like a measurement")
 	end)
 end)

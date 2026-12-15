@@ -123,30 +123,33 @@ local Pets = {
 	-- pet shows the full mesh (2'950 triangles), pets of other players the light mesh (600
 	-- triangles, #134); both use the same texture. Asset IDs from the owner's comments on #172
 	-- (2026-12-15), never typed from memory.
+	--
+	-- The client does not load these assets by script: tools/pets builds one template MeshPart
+	-- per pet and version from this table into PetFollowController/PetTemplates.rbxmx, and the
+	-- client clones them. After every change of an ID, Centre or Size here run
+	--   lune run tools/pets/buildtemplates
+	-- and commit the file; the tests fail when it is stale.
 	Models = table.freeze({
 		-- Turn of the mesh around the up axis so that its front looks where the pet walks. petkit
 		-- builds the front along +Z, Roblox looks along -Z; 180 assumes the Studio importer keeps the
 		-- glTF axes (to be confirmed by the playtest; 0 if the pets look backwards).
 		YawDegrees = 180,
 		LabelGap = 0.5, -- name label this far above the top of the mesh box
-		-- A mesh that does not load is tried again; after the last try the pet keeps its placeholder.
-		LoadAttempts = 3,
-		LoadRetrySeconds = 5,
 		-- Per catalogue key:
 		--   MeshIds    Which of the two uploaded meshes is full and which is light is NOT verified:
 		--              the upload comment lists two IDs per pet without the assignment. Provisional:
 		--              first = Full, second = Light. To swap a pet, swap the two numbers on its line;
-		--              nothing else changes. The playtest settles it by the size of the loaded mesh
-		--              (attributes MeshSize and MeshExpectedSize, ADR 0013).
-		--   TextureId  Optional. Without it the pet keeps its placeholder.
+		--              then run the generator. It is settled by eye (playtest screenshots, then the
+		--              owner's Studio check): the full mesh has 2'950 triangles and sparkles.
+		--   TextureId  Optional. Without it the pet gets no template and shows its placeholder.
 		--   Full/Light Box of that version as petkit built it, in studs and petkit axes (x right,
 		--              y up, z front), from the POSITION bounds of the .glb files (rebuilt with
 		--              tools/petkit/bauen2.py at 5ce5365; body sizes equal the table in PR #173).
 		--              Centre: box centre relative to the pet's origin (bottom centre of the body).
 		--              A MeshPart sits at its box centre and the full box is larger (sparkles), so
-		--              pets are placed by the origin, not by the box. Size: to compare with the
-		--              loaded MeshPart. These values belong to the uploaded files: a re-upload of a
-		--              rebuilt pet needs new ones.
+		--              pets are placed by the origin, not by the box. Size: Size and InitialSize of
+		--              the template MeshPart. These values belong to the uploaded files: a re-upload
+		--              of a rebuilt pet needs new ones.
 		Kinds = table.freeze({
 			SnowHare = table.freeze({ -- petkit: schneehase
 				MeshIds = table.freeze({ Full = 78386517738327, Light = 137152247094089 }), -- UNVERIFIED order

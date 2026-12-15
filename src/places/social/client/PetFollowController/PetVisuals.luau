@@ -1,6 +1,8 @@
 --!strict
 -- Which look a following pet gets (#172, ADR 0013): the uploaded mesh or the placeholder ball.
 -- Pure: Config.Pets.Models in, a mesh spec or a reason out, so the choice is tested headless.
+-- The template generator (tools/pets) uses the same choice, so the file holds a template exactly
+-- for the pets the client expects one for.
 --
 -- A pet shows its mesh only when everything it needs is in Config: the mesh ID of the version
 -- (own pet = Full, foreign pet = Light), the texture ID and the box data of that version. Anything
@@ -11,10 +13,14 @@ export type Spec = {
 	meshId: number,
 	textureId: number,
 	centre: { number }, -- box centre relative to the pet's origin (bottom centre of the body)
-	size: { number }, -- box size petkit built, to compare with the loaded MeshPart
+	size: { number }, -- box size petkit built: the Size of the template MeshPart
 }
 
 local PetVisuals = {}
+
+-- Name of the generated template folder (child of the controller module) and of its file.
+-- Inside: one Folder per catalogue key with the MeshParts `Full` and `Light`.
+PetVisuals.TemplatesName = "PetTemplates"
 
 -- Why a pet shows the placeholder (diagnostic attribute `VisualReason`).
 PetVisuals.Reasons = table.freeze({
@@ -22,8 +28,7 @@ PetVisuals.Reasons = table.freeze({
 	NoMesh = "NoMesh", -- the mesh ID of the needed version is missing
 	NoTexture = "NoTexture", -- the texture ID is missing
 	NoBox = "NoBox", -- centre or size of the needed version is missing
-	Loading = "Loading", -- the assets are being fetched
-	LoadFailed = "LoadFailed", -- the mesh or the texture did not load
+	NoTemplate = "NoTemplate", -- Config is complete, but the template file has no such MeshPart
 })
 
 -- Roblox asset IDs are positive whole numbers; anything else counts as missing.

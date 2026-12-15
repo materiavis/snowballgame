@@ -1,0 +1,312 @@
+<roblox version="4">
+  <Item class="Folder" referent="0">
+    <Properties>
+      <string name="Name">PetTemplates</string>
+    </Properties>
+    <Item class="Folder" referent="1">
+      <Properties>
+        <string name="Name">AlpineChough</string>
+      </Properties>
+      <Item class="MeshPart" referent="2">
+        <Properties>
+          <string name="Name">Full</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <token name="CollisionFidelity">2</token>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="InitialSize">
+            <X>1.4429932</X>
+            <Y>2.25</Y>
+            <Z>2.126999</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <Content name="MeshContent">
+            <uri>rbxassetid://116321373498536</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>1.4429932</X>
+            <Y>2.25</Y>
+            <Z>2.126999</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://133721767808905</uri>
+          </Content>
+        </Properties>
+      </Item>
+      <Item class="MeshPart" referent="3">
+        <Properties>
+          <string name="Name">Light</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <token name="CollisionFidelity">2</token>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="InitialSize">
+            <X>1.4210052</X>
+            <Y>2.2409973</Y>
+            <Z>2.126999</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <Content name="MeshContent">
+            <uri>rbxassetid://109616349209657</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>1.4210052</X>
+            <Y>2.2409973</Y>
+            <Z>2.126999</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://133721767808905</uri>
+          </Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="4">
+      <Properties>
+        <string name="Name">Marmot</string>
+      </Properties>
+      <Item class="MeshPart" referent="5">
+        <Properties>
+          <string name="Name">Full</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <token name="CollisionFidelity">2</token>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="InitialSize">
+            <X>2.201004</X>
+            <Y>2.25</Y>
+            <Z>1.9420013</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <Content name="MeshContent">
+            <uri>rbxassetid://80332873070759</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>2.201004</X>
+            <Y>2.25</Y>
+            <Z>1.9420013</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://134036400049977</uri>
+          </Content>
+        </Properties>
+      </Item>
+      <Item class="MeshPart" referent="6">
+        <Properties>
+          <string name="Name">Light</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <token name="CollisionFidelity">2</token>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="InitialSize">
+            <X>1.4889984</X>
+            <Y>2.251007</Y>
+            <Z>1.9230042</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <Content name="MeshContent">
+            <uri>rbxassetid://122775866615678</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>1.4889984</X>
+            <Y>2.251007</Y>
+            <Z>1.9230042</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://134036400049977</uri>
+          </Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="7">
+      <Properties>
+        <string name="Name">RedFox</string>
+      </Properties>
+      <Item class="MeshPart" referent="8">
+        <Properties>
+          <string name="Name">Full</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <token name="CollisionFidelity">2</token>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="InitialSize">
+            <X>2.7980042</X>
+            <Y>2.477005</Y>
+            <Z>2.2429962</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <Content name="MeshContent">
+            <uri>rbxassetid://94219900878669</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>2.7980042</X>
+            <Y>2.477005</Y>
+            <Z>2.2429962</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://90253966642445</uri>
+          </Content>
+        </Properties>
+      </Item>
+      <Item class="MeshPart" referent="9">
+        <Properties>
+          <string name="Name">Light</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <token name="CollisionFidelity">2</token>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="InitialSize">
+            <X>2.003006</X>
+            <Y>2.246994</Y>
+            <Z>2.244995</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <Content name="MeshContent">
+            <uri>rbxassetid://108176797592646</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>2.003006</X>
+            <Y>2.246994</Y>
+            <Z>2.244995</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://90253966642445</uri>
+          </Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="10">
+      <Properties>
+        <string name="Name">SnowHare</string>
+      </Properties>
+      <Item class="MeshPart" referent="11">
+        <Properties>
+          <string name="Name">Full</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <token name="CollisionFidelity">2</token>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="InitialSize">
+            <X>1.447998</X>
+            <Y>2.25</Y>
+            <Z>1.4049988</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <Content name="MeshContent">
+            <uri>rbxassetid://78386517738327</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>1.447998</X>
+            <Y>2.25</Y>
+            <Z>1.4049988</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://123615379696630</uri>
+          </Content>
+        </Properties>
+      </Item>
+      <Item class="MeshPart" referent="12">
+        <Properties>
+          <string name="Name">Light</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <token name="CollisionFidelity">2</token>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="InitialSize">
+            <X>1.4329987</X>
+            <Y>2.225006</Y>
+            <Z>1.3899994</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <Content name="MeshContent">
+            <uri>rbxassetid://137152247094089</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>1.4329987</X>
+            <Y>2.225006</Y>
+            <Z>1.3899994</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://123615379696630</uri>
+          </Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="13">
+      <Properties>
+        <string name="Name">SnowyOwl</string>
+      </Properties>
+      <Item class="MeshPart" referent="14">
+        <Properties>
+          <string name="Name">Full</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <token name="CollisionFidelity">2</token>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="InitialSize">
+            <X>2.1959991</X>
+            <Y>2.348999</Y>
+            <Z>1.7160034</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <Content name="MeshContent">
+            <uri>rbxassetid://123170943204366</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>2.1959991</X>
+            <Y>2.348999</Y>
+            <Z>1.7160034</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://118337064874259</uri>
+          </Content>
+        </Properties>
+      </Item>
+      <Item class="MeshPart" referent="15">
+        <Properties>
+          <string name="Name">Light</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <token name="CollisionFidelity">2</token>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="InitialSize">
+            <X>1.3159943</X>
+            <Y>2.251007</Y>
+            <Z>1.6929932</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <Content name="MeshContent">
+            <uri>rbxassetid://131922444164130</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>1.3159943</X>
+            <Y>2.251007</Y>
+            <Z>1.6929932</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://118337064874259</uri>
+          </Content>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>

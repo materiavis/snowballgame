@@ -8,15 +8,15 @@
 --
 -- Own pets: the full mesh with a name label, every frame, with a small bob. Pets of other
 -- players (R2): the light mesh, no label, no bob, Config.Pets.Follow.ForeignUpdateRate times a
--- second, hidden beyond ForeignMaxDistance. A pet shows the placeholder shape while its mesh
--- loads, and keeps it when a mesh or texture ID is missing in Config.Pets.Models or does not
--- load (#172).
+-- second, hidden beyond ForeignMaxDistance. The meshes are cloned from the generated template
+-- folder PetTemplates (a child of this module, built from Config.Pets.Models by tools/pets). A
+-- pet without a template shows the placeholder shape (#172).
 --
 -- Studio at PlaceId 0: the player attribute PetFollowForeignPreview (PetService switch) also
 -- draws the local player's own pets through the foreign path, so R2 can be checked alone.
 -- Playtest handles: Workspace.ClientPets.<UserId>[Preview].<uid> Models (attributes Kind,
--- Owner, Simplified, and the look: Visual, VisualReason, MeshVersion, MeshId, MeshSize,
--- MeshExpectedSize); each player folder carries UpdateRate.
+-- Owner, Simplified, and the look: Visual, VisualReason, MeshVersion, MeshId); each player
+-- folder carries UpdateRate.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,7 +31,6 @@ local PlaceInfo = require(Shared:WaitForChild("PlaceInfo"))
 local Rarity = require(Shared:WaitForChild("Rarity")) :: any
 
 local PetFormation = require(script:WaitForChild("PetFormation"))
-local PetMeshes = require(script:WaitForChild("PetMeshes"))
 local PetModels = require(script:WaitForChild("PetModels"))
 local PetVisuals = require(script:WaitForChild("PetVisuals"))
 
@@ -80,12 +79,19 @@ function PetFollowController.Start()
 	folder.Name = FOLDER
 	folder.Parent = Workspace
 
-	-- One line for the playtest log: how many catalogue pets have a mesh for each path in Config.
+	-- Generated file next to this module; Rojo mounts it as a child. Without it every pet shows
+	-- its placeholder, so a missing folder is worth one warning.
+	local templates = script:FindFirstChild(PetVisuals.TemplatesName)
+	if templates == nil then
+		warn(`[PetFollowController] {PetVisuals.TemplatesName} is missing: every pet shows its placeholder`)
+	end
+
+	-- One line for the playtest log: how many catalogue pets have a template for each path.
 	local kinds, full, light = 0, 0, 0
 	for kind in PetsConfig.Catalogue do
 		kinds += 1
-		full += if PetVisuals.choose(models, kind, false) then 1 else 0
-		light += if PetVisuals.choose(models, kind, true) then 1 else 0
+		full += if PetModels.template(templates, kind, "Full") then 1 else 0
+		light += if PetModels.template(templates, kind, "Light") then 1 else 0
 	end
 	print(
 		`[PetFollowController] started pets={kinds} fullMeshes={full} lightMeshes={light} yaw={models.YawDegrees} diagnostics={studio}`
@@ -117,28 +123,20 @@ function PetFollowController.Start()
 						colour = colour,
 						labelText = if group.simplified then nil else `{info.name} {Rarity.get(info.rarity).symbol}`,
 						follow = follow,
-						diagnostics = studio,
-						reason = if mesh then PetVisuals.Reasons.Loading else reason,
+						models = models,
+						templates = templates,
 						mesh = mesh,
+						reason = reason,
+						diagnostics = studio,
 					})
 					visual.model.Parent = group.folder
 					pet = { uid = entry.uid, visual = visual, cframe = nil }
-					if mesh then
-						-- Yields inside PetMeshes, not here: the placeholder follows until the mesh is there.
-						PetMeshes.request(mesh.meshId, mesh.textureId, models, function(template: MeshPart?)
-							if template then
-								PetModels.showMesh(visual, template, mesh, models)
-							else
-								PetModels.keepPlaceholder(visual, PetVisuals.Reasons.LoadFailed, mesh)
-							end
-						end)
-					end
 				end
 				table.insert(list, pet)
 			end
 		end
 		for _, pet in existing do
-			PetModels.destroy(pet.visual)
+			pet.visual.model:Destroy()
 		end
 		group.pets = list
 	end
@@ -167,9 +165,9 @@ function PetFollowController.Start()
 		local group = groups[key]
 		if group then
 			groups[key] = nil
-			-- Hidden pets are not in the folder, and a mesh may still be loading for any of them.
+			-- Hidden pets are not in the folder, so the folder would not take them along.
 			for _, pet in group.pets do
-				PetModels.destroy(pet.visual)
+				pet.visual.model:Destroy()
 			end
 			group.folder:Destroy()
 		end
