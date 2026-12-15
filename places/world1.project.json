@@ -34,7 +34,7 @@
     "Lighting": {
       "$properties": {
         "Technology": "Unified",
-        "LightingStyle": "Realistic",
+        "LightingStyle": "Soft",
         "PrioritizeLightingQuality": false,
         "GlobalShadows": true,
         "ShadowSoftness": 0.35,
