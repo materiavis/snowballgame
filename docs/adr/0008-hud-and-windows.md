@@ -2,7 +2,7 @@
 
 **Status:** Accepted with merge of PR #92.
 
-Implements the Prototyp slice of `10.2-hud-menus` (#35, owner decision 2026-11-09, Variante B) from the `InputController`, `HudController` and `MenuController` rows of [ADR 0003](0003-snow-rush-intake.md). Revised by #90 (Vertical Slice scaffold): Lobby HUD, progress bar and zone name, left-edge button registry, pop-up component, prompt wrapper and their Studio switches (section "HUD scaffold (#90)"). The Arena HUD, settings and the other windows are #91.
+Implements the Prototyp slice of `10.2-hud-menus` (#35, owner decision 2026-11-09, Variante B) from the `InputController`, `HudController` and `MenuController` rows of [ADR 0003](0003-snow-rush-intake.md). Revised by #90 (Vertical Slice scaffold): Lobby HUD, progress bar and zone name, left-edge button registry, pop-up component, prompt wrapper and their Studio switches (section "HUD scaffold (#90)"). Extended by [ADR 0020](0020-ui-component-set.md) (#196): component set, window animation and images. The Arena HUD, settings and the other windows are #91.
 
 ## Context
 
@@ -21,7 +21,7 @@ Concept 10.2 fixes where the Simulator shows Coins (top left), the ball size (to
 | `src/client/Ui/WindowStack.luau` | pure | Order of open windows: open, close, toggle, closeTop. |
 | `src/client/Ui/InputDevice.luau` | pure | UserInputType name to `Touch`, `KeyboardMouse` or `Gamepad`. |
 | `src/client/Ui/LoadStatus.luau` | pure | Balance text and hint text for a `DataLoadStatus`. |
-| `src/client/Ui/Theme.luau`, `Components.luau` | Roblox | Config values as Color3/Enum.Font; builders for panel, label, button and window. |
+| `src/client/Ui/Theme.luau`, `Components/` | Roblox | Config values as Color3/Enum.Font; the component set (ADR 0020). |
 | `src/client/Controllers/InputController.luau` | controller | Last-used device, `getDevice()` and `onChanged(fn)`. |
 | `src/client/Controllers/MenuController.luau` | controller | The window stack, menu keys and gamepad B. |
 | `src/places/simulator/client/SimulatorHudController.luau` | controller | The Simulator HUD and the placeholder Upgrades window. |
@@ -37,7 +37,7 @@ Concept 10.2 fixes where the Simulator shows Coins (top left), the ball size (to
 
 `src/client/Ui/` is a folder of plain modules. The client loader only starts `Controllers/` and the mounted Place folders, so nothing in `Ui/` runs by itself. The pure modules take Config.Ui as an argument and are tested under Lune (`tests/client/Ui/`). `SimulatorSkeletonController` is removed because a real module now lives in its folder.
 
-**Pixels and scaling.** All sizes are ScreenGui pixels (points on phones) computed from the HUD ScreenGui's `AbsoluteSize` (`ScreenInsets = CoreUISafeInsets`, so the Roblox top bar and notches are already excluded). Sizes scale with the short side, clamped to `[MinScale, MaxScale]`, and every button is `max(MinTouchTarget, ceil(ButtonBase × scale))`, so no scaling can push a button under 44 px. No `UIScale` is used, which keeps the 44 px check exact. Layout reruns whenever `AbsoluteSize` changes (rotation, window resize).
+**Pixels and scaling.** All sizes are ScreenGui pixels (points on phones) computed from the HUD ScreenGui's `AbsoluteSize` (`ScreenInsets = CoreUISafeInsets`, so the Roblox top bar and notches are already excluded). Sizes scale with the short side, clamped to `[MinScale, MaxScale]`, and every button is `max(MinTouchTarget, ceil(ButtonBase × scale))`, so no scaling can push a button under 44 px. `UIScale` is used only while a window opens or closes and is 1 at rest (ADR 0020), which keeps the 44 px check exact. Layout reruns whenever `AbsoluteSize` changes (rotation, window resize).
 
 **Clear zones on touch screens.** Three rectangles, each `max(fraction of the screen, minimum px)`: joystick (bottom left, 40 % × 50 %, at least 200 × 130), jump button (bottom right, 30 % of the short side, at least 110) and the ball (centred, 20 % × 30 %). HUD parts never overlap them: the left-edge buttons sit under Coins and above the joystick zone (wrapping into columns when needed, #90), the progress bar and zone name sit under the ball size and the zone name flattens on short screens rather than reach the ball zone, and the load hint sits in the top row (#90). Non-touch screens only have the ball zone, and only for reporting.
 
@@ -50,7 +50,7 @@ Concept 10.2 fixes where the Simulator shows Coins (top left), the ball size (to
 
 With nothing registered, MenuController binds nothing and shows nothing, so Lobby and Arena are unaffected until #90/#91 register windows.
 
-**Gamepad selection.** When a window opens or comes to the top and the last device is a gamepad, `GuiService.SelectedObject` moves to the window's `selection` (its X). When a window closes, a selection inside it is cleared, then the next top window gets it. Switching to a gamepad while a window is open selects it. HUD buttons are `Selectable`.
+**Gamepad selection.** When a window opens or comes to the top and the last device is a gamepad, `GuiService.SelectedObject` moves to the window's `selection` (its X). When a window closes, a selection inside it is cleared, then the next top window gets it. Navigation does not leave an open window (ADR 0020). Switching to a gamepad while a window is open selects it. HUD buttons are `Selectable`.
 
 **Input device.** `InputController` classifies `UserInputService.LastInputTypeChanged`. Inputs that say nothing about the device (Focus, Gyro …) keep the last one. The first value is guessed from the last input type, then a connected gamepad, then touch, then keyboard. Prompts do not need it: Roblox's default ProximityPrompt style already follows the last device (#90, below).
 
