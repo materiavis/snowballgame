@@ -1,7 +1,8 @@
 --!strict
 -- Lighting per Place (#141): World 1 brings its own Lighting, Atmosphere and Sky from its Rojo
 -- project, while Lobby and Arena keep theirs (no Lighting node of their own). Checks the project
--- files only; the values themselves are tuning and stay out of this spec.
+-- files only. Look values are tuning and stay out of this spec; only Technology and
+-- PrioritizeLightingQuality are pinned (see their test).
 
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
@@ -59,6 +60,15 @@ return T.suite("PlaceLighting", function(test)
 		end
 		T.equal(found.Atmosphere, 1, "Atmosphere count")
 		T.equal(found.Sky, 1, "Sky count")
+	end)
+
+	-- With a legacy Technology (e.g. ShadowMap) Studio's Unified Lighting migration rewrites
+	-- LightingStyle and PrioritizeLightingQuality on load, so the repo would stop being their
+	-- source of truth. PrioritizeLightingQuality false is the mobile frame-time limit.
+	test("World 1 Lighting is Unified with PrioritizeLightingQuality off (#141 AC1)", function()
+		local properties = project("world1").tree.Lighting["$properties"]
+		T.equal(properties.Technology, "Unified", "Lighting.Technology")
+		T.equal(properties.PrioritizeLightingQuality, false, "Lighting.PrioritizeLightingQuality")
 	end)
 
 	test("World 1 Lighting uses no asset ids", function()

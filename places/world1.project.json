@@ -33,7 +33,7 @@
     },
     "Lighting": {
       "$properties": {
-        "Technology": "ShadowMap",
+        "Technology": "Unified",
         "LightingStyle": "Realistic",
         "PrioritizeLightingQuality": false,
         "GlobalShadows": true,
