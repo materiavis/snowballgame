@@ -245,7 +245,7 @@ function EggLabel.new(parent: Instance, adornee: Instance, egg: number, offset: 
 			rarityLabel.Text = view.rarityText
 			rarityLabel.TextColor3 = tint
 			bonus.Text = view.bonusText
-			reveal.BackgroundColor3 = Theme.Surface:Lerp(tint, 0.35)
+			reveal.BackgroundColor3 = Theme.Surface:Lerp(Theme.rarityFillOf(view.rgb), 0.35)
 			petName.Visible = true
 			rarityLabel.Visible = true
 			bonus.Visible = true

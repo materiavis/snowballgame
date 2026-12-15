@@ -89,7 +89,10 @@ return T.suite("FindController view (7.7, 8.5)", function(test)
 		T.isTrue(string.find(source, 'Instance.new("BillboardGui")', 1, true) ~= nil)
 		T.isTrue(string.find(source, "attachment.Parent = Workspace.Terrain", 1, true) ~= nil)
 		T.isTrue(string.find(source, "symbol.Text = info.symbol", 1, true) ~= nil, "stars or crown")
-		T.isTrue(string.find(source, "disc.BackgroundColor3 = colour", 1, true) ~= nil, "and the colour")
+		T.isTrue(
+			string.find(source, "disc.BackgroundColor3 = Theme.RarityFill[item.Rarity]", 1, true) ~= nil,
+			"and the colour"
+		)
 		T.isTrue(string.find(source, "gui.MaxDistance = Visual.MaxDistance", 1, true) ~= nil)
 		T.isTrue(
 			string.find(source, "child:GetAttribute(BallConfig.OwnerAttribute) == player.UserId", 1, true) ~= nil,

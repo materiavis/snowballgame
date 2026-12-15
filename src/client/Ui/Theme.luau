@@ -24,8 +24,10 @@ for key, rgb in UiConfig.Colours do
 end
 
 local rarityFills: { [string]: Color3 } = {}
+local fillByText: { [string]: Color3 } = {}
 for id, tier in RarityConfig.Tiers do
 	rarityFills[id] = colour(tier.FillColor)
+	fillByText[table.concat(tier.Color, " ")] = rarityFills[id]
 end
 
 local Theme = {
@@ -34,6 +36,10 @@ local Theme = {
 	Colours = table.freeze(colours),
 	-- Rarity glows and fills. The readable text and stroke colour is Rarity.color3(id).
 	RarityFill = table.freeze(rarityFills),
+	-- The fill of the tier with this text colour, for a view that only carries Rarity.get(id).rgb.
+	rarityFillOf = function(rgb: { number }): Color3
+		return fillByText[table.concat(rgb, " ")] or colour(rgb)
+	end,
 	-- Short names for the colours existing screens use.
 	Brand = colours.Brand,
 	Surface = colours.Surface,

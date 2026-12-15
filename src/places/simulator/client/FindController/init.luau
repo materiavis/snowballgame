@@ -26,6 +26,7 @@ local Net = require(Shared:WaitForChild("Net")) :: any
 local Rarity = require(Shared:WaitForChild("Rarity")) :: any
 
 local FindView = require(script:WaitForChild("FindView"))
+local Theme = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Theme"))
 
 local REMOTE = "FindUpdate"
 local SECRET = "Secret"
@@ -73,7 +74,7 @@ local function billboard(findId: string, size: number, parent: Instance, slot: n
 	local disc = Instance.new("Frame")
 	disc.Name = "Disc"
 	disc.Size = UDim2.fromScale(1, 1 - Visual.SymbolHeightShare)
-	disc.BackgroundColor3 = colour
+	disc.BackgroundColor3 = Theme.RarityFill[item.Rarity]
 	disc.BorderSizePixel = 0
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(Visual.CornerShare, 0)
@@ -189,7 +190,7 @@ local function applyEffect(part: Instance)
 		if existing == nil then
 			local sparkles = Instance.new("Sparkles")
 			sparkles.Name = Visual.EffectName
-			sparkles.SparkleColor = Rarity.color3(SECRET)
+			sparkles.SparkleColor = Theme.RarityFill[SECRET]
 			sparkles.Parent = part
 		end
 	elseif existing then
