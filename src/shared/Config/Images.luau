@@ -42,6 +42,10 @@ local Images = {
 		Player = icon("player", "🙂"),
 		Arrow = icon("arrow", "→"), -- points right; turn Icon.root for other directions
 		Plus = icon("plus", "+"),
+		Clock = icon("clock", "⏰"),
+		Unlock = icon("unlock", "🔓"), -- Lock is "not yet", this one "open now"
+		-- Points up; the fingertip is at (0.41, 0.08) of the square. Turn Icon.root round it.
+		Hand = icon("hand", "👆"),
 		-- Upgrades: the keys match Config.Upgrades.Order with a capital first letter.
 		Growth = icon("growth", "📈"),
 		WalkSpeed = icon("walk-speed", "👟"),
