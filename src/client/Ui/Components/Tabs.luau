@@ -30,11 +30,13 @@ function Tabs.new(name: string, tabs: { Tab }, zIndex: number, onSelected: (id: 
 	local current = 1
 	local faces: { Button.Face } = {}
 	local buttons: { TextButton } = {}
+	local markers: { Frame } = {}
 
 	local function render()
 		for index, face in faces do
 			face.apply(if index == current then "TabSelected" else "Tab", "Normal")
 			buttons[index]:SetAttribute("Selected", index == current)
+			markers[index].Visible = index == current
 		end
 	end
 
@@ -55,6 +57,14 @@ function Tabs.new(name: string, tabs: { Tab }, zIndex: number, onSelected: (id: 
 		Style.fitText(button, Ui.TextSize.Hint)
 		faces[index] = Button.dress(button, UDim.new(0, Tokens.Radius.Normal))
 		buttons[index] = button
+		-- A bar under the text marks the selected tab, so its colour is not the only cue.
+		local marker = Style.frame("Marker", Theme.Brand, zIndex + 2)
+		marker.AnchorPoint = Vector2.new(0.5, 1)
+		marker.Position = UDim2.fromScale(0.5, Tokens.Tabs.MarkerBottom)
+		marker.Size = UDim2.new(Tokens.Tabs.MarkerWidth, 0, 0, Tokens.Tabs.MarkerHeight)
+		Style.corner(marker, Style.Round)
+		marker.Parent = button
+		markers[index] = marker
 		button.Activated:Connect(function()
 			choose(index)
 		end)

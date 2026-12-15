@@ -5,12 +5,10 @@
 --   local buy = Button.new({ name = "Buy", text = "Buy", zIndex = z, variant = "Primary" })
 --   buy.onActivated(function() ... end)              -- never runs while waiting or disabled
 --   buy.setState("Disabled", "Need 1.2K more")       -- a tap shows the reason for a moment
---   local request = buy.newRequest()                 -- Waiting, 5 s timeout, rejection message
---   request.start(function() remote:FireServer(id) end); request.confirm()
+-- For a request to the server use Request.new({ button = buy }).
 
 local UiFolder = script.Parent.Parent
 local ButtonState = require(UiFolder:WaitForChild("ButtonState"))
-local PendingRequest = require(UiFolder:WaitForChild("PendingRequest"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
 local Icon = require(script.Parent:WaitForChild("Icon"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
@@ -37,11 +35,12 @@ export type Button = {
 	setVariant: (variant: "Primary" | "Secondary" | "Confirm") -> (),
 	setState: (state: ButtonState.State, reason: string?) -> (),
 	state: () -> ButtonState.State,
-	-- Replaces the text for `seconds` (default Config.UiTheme.Request.MessageSeconds). Not
-	-- auto-translated, because it usually carries a value.
-	showMessage: (text: string, seconds: number?) -> (),
+	-- Shown as Waiting on top of the state, until false. Request does this.
+	setPending: (pending: boolean) -> (),
+	-- Replaces the text for `seconds` (default Config.UiTheme.Request.MessageSeconds). Translated
+	-- only with autoLocalize true, because it usually carries a value.
+	showMessage: (text: string, seconds: number?, autoLocalize: boolean?) -> (),
 	onActivated: (callback: () -> ()) -> (),
-	newRequest: () -> PendingRequest.PendingRequest,
 }
 export type Face = { apply: (variant: string, state: ButtonState.State) -> () }
 
@@ -125,8 +124,6 @@ function Button.new(spec: Spec): Button
 	label.Parent = root
 
 	local iconSlot = Style.frame("IconSlot", nil, z + 1)
-	iconSlot.AnchorPoint = Vector2.new(0, 0.5)
-	iconSlot.Position = UDim2.new(0, Tokens.Button.PaddingX, 0.5, 0)
 	iconSlot.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	iconSlot.Size = UDim2.fromScale(Tokens.Button.IconFraction, Tokens.Button.IconFraction)
 	iconSlot.Parent = root
@@ -149,13 +146,16 @@ function Button.new(spec: Spec): Button
 	end
 
 	-- The label keeps clear of the icon; its width follows the button height like the icon does.
-	local function placeLabel(withIcon: boolean)
+	local function placeLabel()
 		local pad = Tokens.Button.PaddingX
-		local left = if withIcon
-			then pad + root.AbsoluteSize.Y * Tokens.Button.IconFraction + Tokens.Button.IconGap
-			else pad
+		local size = root.AbsoluteSize
+		local left = if iconSlot.Visible then pad + size.Y * Tokens.Button.IconFraction + Tokens.Button.IconGap else pad
 		label.Position = UDim2.fromOffset(left, 0)
 		label.Size = UDim2.new(1, -left - pad, 1, 0)
+		local spinnerOnly = effective() == "Waiting" and size.X > 0 and size.X < Tokens.Button.SpinnerOnlyWidth
+		label.Visible = not spinnerOnly
+		iconSlot.AnchorPoint = Vector2.new(if spinnerOnly then 0.5 else 0, 0.5)
+		iconSlot.Position = if spinnerOnly then UDim2.fromScale(0.5, 0.5) else UDim2.new(0, pad, 0.5, 0)
 	end
 
 	local function render()
@@ -179,12 +179,17 @@ function Button.new(spec: Spec): Button
 			label.TextColor3 = root.TextColor3
 			label.AutoLocalize = waiting or spec.autoLocalize ~= false
 		end
-		local iconName = if waiting then "Waiting" elseif shown then "Warning" else spec.icon
+		local iconName = if waiting
+			then "Waiting"
+			elseif shown then "Warning" -- The frame colour alone would be the only cue.
+
+			elseif current == "Selected" then "Check"
+			else spec.icon
 		iconSlot.Visible = iconName ~= nil
 		if iconName then
 			icon.set(iconName)
 		end
-		placeLabel(iconName ~= nil)
+		placeLabel()
 		if waiting and stopSpin == nil then
 			stopSpin = Motion.spin(icon.root)
 		elseif not waiting and stopSpin then
@@ -219,9 +224,7 @@ function Button.new(spec: Spec): Button
 		render()
 	end
 
-	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		placeLabel(iconSlot.Visible)
-	end)
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeLabel)
 	root.Activated:Connect(function()
 		if effective() == "Disabled" and reason and not spec.reasonAlways then
 			show(reason, Tokens.Request.MessageSeconds, true, false)
@@ -241,8 +244,8 @@ function Button.new(spec: Spec): Button
 		end,
 		setState = setState,
 		state = effective,
-		showMessage = function(nextText: string, seconds: number?)
-			show(nextText, seconds or Tokens.Request.MessageSeconds, false, false)
+		showMessage = function(nextText: string, seconds: number?, autoLocalize: boolean?)
+			show(nextText, seconds or Tokens.Request.MessageSeconds, false, autoLocalize == true)
 		end,
 		onActivated = function(callback: () -> ())
 			root.Activated:Connect(function()
@@ -251,29 +254,12 @@ function Button.new(spec: Spec): Button
 				end
 			end)
 		end,
-		newRequest = function(): PendingRequest.PendingRequest
-			local request = PendingRequest.new({
-				timeoutSeconds = Tokens.Request.TimeoutSeconds,
-				messageSeconds = Tokens.Request.MessageSeconds,
-				timedOutText = Tokens.Text.TimedOut,
-				failedText = Tokens.Text.Failed,
-				delay = function(seconds: number, callback: () -> ())
-					task.delay(seconds, callback)
-				end,
-				onChange = function(phase, requestMessage)
-					pending = phase == "Waiting"
-					if pending then
-						message = nil -- a retry ends the message of the attempt before
-					end
-					if phase == "Message" and requestMessage then
-						show(requestMessage, Tokens.Request.MessageSeconds, false, true)
-					else
-						render()
-					end
-				end,
-			})
-			root.Destroying:Connect(request.destroy)
-			return request
+		setPending = function(nextPending: boolean)
+			pending = nextPending
+			if pending then
+				message = nil -- a retry ends the message of the attempt before
+			end
+			render()
 		end,
 	}
 	return table.freeze(self) :: any

@@ -7,6 +7,7 @@ local UiFolder = script.Parent.Parent
 local Layout = require(UiFolder:WaitForChild("Layout"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
 local Button = require(script.Parent:WaitForChild("Button"))
+local HeaderLine = require(script.Parent:WaitForChild("HeaderLine"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Style = require(script.Parent:WaitForChild("Style"))
 
@@ -18,9 +19,23 @@ export type Window = {
 	title: TextLabel,
 	close: TextButton,
 	content: Frame,
+	-- An optional second line under the title: a text, or values with their icons, e.g.
+	-- { { icon = "Check", text = "2/3" } }. nil removes it. The content box stays the same.
+	setLine: (line: (string | { Chip })?) -> (),
+	-- For Window.apply only.
+	placeTitle: (box: TitleBox?) -> (),
 }
+export type Chip = HeaderLine.Chip
+type TitleBox = { x: number, y: number, width: number, height: number, scale: number }
 
 local Window = {}
+
+local function placePart(parent: Instance?, name: string, r: Layout.Rect)
+	local item = parent and parent:FindFirstChild(name)
+	if item and item:IsA("GuiObject") then
+		Style.place(item, r)
+	end
+end
 
 local function closeButton(zIndex: number): TextButton
 	local close = Instance.new("TextButton")
@@ -92,14 +107,49 @@ function Window.new(name: string, titleText: string): Window
 	content.ClipsDescendants = true
 	content.Parent = root
 
-	return { root = root, title = title, close = close, content = content }
-end
+	local line = HeaderLine.new(z + 5)
+	line.root.Parent = root
 
-local function placePart(parent: Instance?, name: string, r: Layout.Rect)
-	local item = parent and parent:FindFirstChild(name)
-	if item and item:IsA("GuiObject") then
-		Style.place(item, r)
+	-- Title, second line and drips share the band, so they are placed together.
+	local box: TitleBox? = nil
+	local function placeTitle(nextBox: TitleBox?)
+		box = nextBox or box
+		if box == nil then
+			return -- no layout yet
+		end
+		local config = Tokens.Window
+		local withLine = line.root.Visible
+		local titleHeight = if withLine then math.floor(box.height * config.TitleShare) else box.height
+		Style.place(title, { x = box.x, y = box.y, width = box.width, height = titleHeight })
+		Style.place(line.root, {
+			x = box.x,
+			y = box.y + titleHeight,
+			width = box.width,
+			height = box.height - titleHeight,
+		})
+		local capWidth = cap.Size.X.Offset
+		for index, drip in config.Drips do
+			local height = if withLine then math.min(drip[3], config.DripMaxWithLine) else drip[3]
+			placePart(cap, `Drip{index}`, {
+				x = math.floor(drip[1] * capWidth),
+				y = Layout.px(config.DripTop, box.scale),
+				width = math.floor(drip[2] * capWidth),
+				height = Layout.px(height, box.scale),
+			})
+		end
 	end
+
+	return {
+		root = root,
+		title = title,
+		close = close,
+		content = content,
+		setLine = function(nextLine: (string | { Chip })?)
+			line.set(nextLine)
+			placeTitle(nil)
+		end,
+		placeTitle = placeTitle,
+	}
 end
 
 -- Positions a window and its parts from Layout.window(). The close button keeps the full 44 px
@@ -128,16 +178,6 @@ function Window.apply(window: Window, layout: Layout.WindowLayout, scale: number
 		width = capWidth,
 		height = Layout.px(config.CapHeight, scale),
 	})
-	local cap = root:FindFirstChild("SnowCap")
-	for index, drip in config.Drips do
-		placePart(cap, `Drip{index}`, {
-			x = math.floor(drip[1] * capWidth),
-			y = Layout.px(config.DripTop, scale),
-			width = math.floor(drip[2] * capWidth),
-			height = Layout.px(drip[3], scale),
-		})
-	end
-
 	-- Centred in the band; the title sits a little lower, clear of the snow.
 	local top = math.floor(p / 2)
 	Style.place(window.close, { x = r.width - top - closeSize, y = top, width = closeSize, height = closeSize })
@@ -147,11 +187,12 @@ function Window.apply(window: Window, layout: Layout.WindowLayout, scale: number
 			arm.Size = UDim2.new(config.CloseCrossLength, 0, 0, Layout.px(config.CloseCrossThickness, scale))
 		end
 	end
-	Style.place(window.title, {
+	window.placeTitle({
 		x = p,
 		y = p,
 		width = math.max(0, r.width - 2 * p - top - closeSize),
 		height = closeSize,
+		scale = scale,
 	})
 	Style.place(window.content, {
 		x = p,

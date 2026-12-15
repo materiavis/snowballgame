@@ -64,7 +64,9 @@ local function build(spec: Spec): Frame
 	return root
 end
 
-function Tooltip.attach(target: GuiObject, spec: Spec)
+-- Returns a function that shows another text at the same place for `seconds`, on every device,
+-- e.g. why a tapped button does nothing.
+function Tooltip.attach(target: GuiObject, spec: Spec): (text: string, seconds: number) -> ()
 	local shown: Frame? = nil
 
 	local function hide()
@@ -74,13 +76,13 @@ function Tooltip.attach(target: GuiObject, spec: Spec)
 		end
 	end
 
-	local function show()
+	local function show(content: Spec)
 		hide()
 		local layer = target:FindFirstAncestorWhichIsA("ScreenGui")
 		if layer == nil then
 			return
 		end
-		local created = build(spec)
+		local created = build(content)
 		-- In the ScreenGui, so no window or list clips it.
 		local corner = target.AbsolutePosition - layer.AbsolutePosition
 		local size = target.AbsoluteSize
@@ -91,7 +93,7 @@ function Tooltip.attach(target: GuiObject, spec: Spec)
 
 	target.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseMovement then
-			show()
+			show(spec)
 		end
 	end)
 	target.InputEnded:Connect(function(input)
@@ -99,10 +101,22 @@ function Tooltip.attach(target: GuiObject, spec: Spec)
 			hide()
 		end
 	end)
-	target.SelectionGained:Connect(show)
+	target.SelectionGained:Connect(function()
+		show(spec)
+	end)
 	target.SelectionLost:Connect(hide)
 	target:GetPropertyChangedSignal("Visible"):Connect(hide)
 	target.Destroying:Connect(hide)
+
+	return function(text: string, seconds: number)
+		show({ text = text })
+		local mine = shown
+		task.delay(seconds, function()
+			if shown == mine then
+				hide()
+			end
+		end)
+	end
 end
 
 return table.freeze(Tooltip)

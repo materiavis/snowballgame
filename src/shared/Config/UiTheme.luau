@@ -37,7 +37,8 @@ local UiTheme = {
 		Press = table.freeze({ Colour = "Outline", Transparency = 0.8 }),
 	}),
 
-	Button = table.freeze({ PaddingX = 10, IconFraction = 0.5, IconGap = 6 }),
+	-- Below SpinnerOnlyWidth px a waiting button shows only its spinner: the word would be too small.
+	Button = table.freeze({ PaddingX = 10, IconFraction = 0.5, IconGap = 6, SpinnerOnlyWidth = 120 }),
 	IconButton = table.freeze({ IconFraction = 0.66, DisabledIconTransparency = 0.55 }),
 	Badge = table.freeze({ Height = 22, Dot = 15, DigitWidth = 9, Overhang = 7, Max = 99 }),
 	Tooltip = table.freeze({ Height = 32, Gap = 8, PaddingX = 10, KeyHeight = 22, ZIndex = 50 }),
@@ -45,21 +46,28 @@ local UiTheme = {
 	Card = table.freeze({ TintTransparency = 0.72, TintHeight = 0.45, MarkHeight = 24, MarkIcon = 16, MarkInset = 6 }),
 	Currency = table.freeze({ IconInset = 6, PaddingRight = 12, GainWidth = 90 }),
 	Scroll = table.freeze({ Thickness = 6 }),
+	Message = table.freeze({ Icon = 20, Gap = 6 }),
+	Tabs = table.freeze({ MarkerWidth = 0.4, MarkerHeight = 3, MarkerBottom = 0.86 }),
 	State = table.freeze({ Icon = 34, Gap = 8, MeetFraction = 0.45 }),
 
 	-- Red title band with a cap of snow. The cap hangs over the window by Overhang px per side;
 	-- each drip is { x share, width share, height px }. Nothing of it takes input.
 	Window = table.freeze({
-		CapTop = -12,
-		CapHeight = 16,
+		CapTop = -9, -- within Config.Ui.Margin, so the cap stays on the screen
+		CapHeight = 14,
 		CapOverhang = 5,
 		DripTop = 1,
+		-- Longest drip under a title with a second line; the title then starts higher.
+		DripMaxWithLine = 17,
+		TitleShare = 0.56, -- of the title row, the rest is the second line
+		LineIconGap = 4,
+		LineItemGap = 10,
 		Drips = table.freeze({
-			table.freeze({ 0, 0.08, 34 }),
-			table.freeze({ 0.06, 0.09, 24 }),
+			table.freeze({ 0, 0.08, 29 }),
+			table.freeze({ 0.06, 0.09, 23 }),
 			table.freeze({ 0.13, 0.06, 20 }),
 			table.freeze({ 0.38, 0.08, 21 }),
-			table.freeze({ 0.44, 0.09, 26 }),
+			table.freeze({ 0.44, 0.09, 25 }),
 			table.freeze({ 0.51, 0.06, 20 }),
 			table.freeze({ 0.69, 0.07, 22 }),
 		}),
@@ -86,7 +94,7 @@ local UiTheme = {
 	Text = table.freeze({
 		Waiting = "Wait…",
 		Loading = "Loading…",
-		Failed = "That did not work. Try again.",
+		Failed = "Did not work. Try again.",
 		TimedOut = "No answer. Try again.",
 		On = "On",
 		Off = "Off",

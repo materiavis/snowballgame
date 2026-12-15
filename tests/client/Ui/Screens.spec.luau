@@ -102,7 +102,7 @@ return T.suite("Ui Screens with the component set", function(test)
 		T.equal(window.OpenScale.Scale, 1)
 	end)
 
-	test("every button keeps the 44 px floor and lies inside its window", function()
+	test("every button keeps the 44 px floor and the width of its window", function()
 		for _, size in SIZES do
 			local screens = ScreenHarness.start("simulator", size, LOADED)
 			for id in WINDOWS do
@@ -125,6 +125,20 @@ return T.suite("Ui Screens with the component set", function(test)
 				if button.Visible and button.Parent.Name == "SimulatorHud" then
 					local _, _, w, h = screens.h.rect(button)
 					T.isTrue(w >= Ui.MinTouchTarget and h >= Ui.MinTouchTarget, `{button.Name}: {w}x{h}`)
+				end
+			end
+		end
+	end)
+
+	test("an open window lies on the screen, snow included", function()
+		for _, size in SIZES do
+			local screens = ScreenHarness.start("simulator", size, LOADED)
+			for id in WINDOWS do
+				local window = root(screens, id)
+				for _, name in { "SnowCap", "Header", "Close", "Title", "Content" } do
+					local x, y, w, h = screens.h.rect(window:FindFirstChild(name))
+					local inside = x >= 0 and y >= 0 and x + w <= size.width and y + h <= size.height
+					T.isTrue(inside, `{size.width}x{size.height} {id}.{name}: {x},{y} {w}x{h}`)
 				end
 			end
 		end

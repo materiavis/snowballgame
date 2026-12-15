@@ -23,7 +23,8 @@ export type Spec = {
 }
 export type IconButton = {
 	root: TextButton,
-	setState: (state: ButtonState.State) -> (),
+	-- Disabled needs a reason: a tap shows it next to the button, on touch as well.
+	setState: (state: ButtonState.State, reason: string?) -> (),
 	setBadge: (value: (number | boolean)?) -> (),
 	-- Never runs while the button is waiting or disabled.
 	onActivated: (callback: () -> ()) -> (),
@@ -50,13 +51,20 @@ function IconButton.new(spec: Spec): IconButton
 	icon.root.Parent = slot
 
 	local badge = Badge.new(root, z + 6)
-	Tooltip.attach(root, { text = spec.label, key = spec.key })
+	local explain = Tooltip.attach(root, { text = spec.label, key = spec.key })
 	local state: ButtonState.State = "Normal"
+	local reason: string? = nil
+	root.Activated:Connect(function()
+		if state == "Disabled" and reason then
+			explain(reason, Tokens.Request.MessageSeconds)
+		end
+	end)
 
 	return table.freeze({
 		root = root,
-		setState = function(nextState: ButtonState.State)
-			state = nextState
+		setState = function(nextState: ButtonState.State, nextReason: string?)
+			assert(nextState ~= "Disabled" or nextReason, `IconButton {spec.name}: Disabled needs a reason`)
+			state, reason = nextState, nextReason
 			face.apply("Secondary", nextState)
 			icon.setTransparency(if nextState == "Disabled" then Tokens.IconButton.DisabledIconTransparency else 0)
 			root:SetAttribute("State", nextState)

@@ -178,7 +178,7 @@ local Ui = {
 		Display = "FredokaOne",
 	},
 
-	-- Theme colours (concept 11: Materiavis red, dark grey, white; soft and friendly). One meaning
+	-- Theme colours (concept section 11). One meaning
 	-- has one colour, and never colour alone. tests/client/Ui/Theme.spec checks the contrast of
 	-- every text and surface pair, panels also over white snow.
 	Colours = {
