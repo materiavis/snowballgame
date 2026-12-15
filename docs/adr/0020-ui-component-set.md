@@ -34,7 +34,7 @@ Rules the parts share:
 
 **4. One request helper.** `Components.Request` shows it, the pure `PendingRequest` holds the rules, and pets, eggs, upgrades and zones all use it. Idle, Waiting, then Idle on `confirm()`, or a message for 2 s on `reject(text?)` or after 5 s without an answer. `start(send)` sends nothing while waiting. The caller calls `confirm()` when the server's own state (an attribute) shows the change. It decides nothing and adds no remote.
 
-**5. Rarity has two colours.** `Color` is now the tone that is readable as text on every surface, `FillColor` the stronger original for glows and fills. Callers that use `Color` as text or frame became readable without a change. Three use it as a fill (the find disc and the find sparkles in `FindController`, the placeholder pet body in `PetFollowController`) and are paler until they move to `FillColor`.
+**5. Rarity has two colours.** `Color` is now the tone that is readable as text on every surface, `FillColor` the stronger original for glows and fills. Callers that use `Color` as text or frame became readable without a change. Four places use it as a fill (the find disc and the find sparkles in `FindController`, the placeholder pet body in `PetFollowController`, the tint of the egg reveal in `EggLabel`) and are paler until they move to `FillColor`.
 
 **6. UI sections of a feature live in their own config.** `Config.PetUi` and `Config.UpgradeUi` come out of `Config.Ui`, like `Config.ZoneUi`. Shared texts stay in `Config.Ui.Text`, because pop-ups and prompts look them up by key.
 

@@ -44,9 +44,9 @@ end
 -- The worst background of a HUD panel: white snow behind it.
 local PANEL = blend(C.Surface, WHITE, Ui.PanelTransparency)
 
-local function readable(text: Rgb, surface: Rgb, label: string, floor: number?)
+local function readable(text: Rgb, surface: Rgb, label: string)
 	local ratio = contrast(text, surface)
-	T.isTrue(ratio >= (floor or 4.5), string.format("%s is %.2f:1", label, ratio))
+	T.isTrue(ratio >= 4.5, string.format("%s is %.2f:1", label, ratio))
 end
 
 local function hue(rgb: Rgb): number?
@@ -107,13 +107,7 @@ return T.suite("Ui Theme (ADR 0020)", function(test)
 							text = blend(C[shade.Colour], text, shade.Transparency)
 							face = blend(C[shade.Colour], face, shade.Transparency)
 						end
-						-- Button text is bold and 20 px; 3:1 is the floor for the moment of a touch.
-						readable(
-							text,
-							face,
-							`{variant} {state} hover={hover} pressed={pressed}`,
-							if shade then 3 else nil
-						)
+						readable(text, face, `{variant} {state} hover={hover} pressed={pressed}`)
 					end
 				end
 			end

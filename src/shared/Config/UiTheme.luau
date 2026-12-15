@@ -31,10 +31,11 @@ local UiTheme = {
 		TabSelected = table.freeze({ Face = "Snow", Text = "Brand", Stroke = "Outline" }),
 		Tab = table.freeze({ Face = "SurfaceRaised", Text = "TextMuted", Stroke = "Outline" }),
 	}),
-	-- A light veil on hover, a dark one while pressed.
+	-- A light veil on hover, a dark one while pressed. Stronger ones would take white text on the
+	-- Confirm face under 4.5:1.
 	Shade = table.freeze({
-		Hover = table.freeze({ Colour = "Snow", Transparency = 0.88 }),
-		Press = table.freeze({ Colour = "Outline", Transparency = 0.8 }),
+		Hover = table.freeze({ Colour = "Snow", Transparency = 0.94 }),
+		Press = table.freeze({ Colour = "Outline", Transparency = 0.86 }),
 	}),
 
 	-- Below SpinnerOnlyWidth px a waiting button shows only its spinner: the word would be too small.
