@@ -1,6 +1,6 @@
 # 0020: UI component set, image mapping and request helper
 
-**Status:** Accepted with merge of PR #NN.
+**Status:** Accepted with merge of PR #201.
 
 Builds on [ADR 0008](0008-hud-and-windows.md) (plain Instances, layout, window stack), which stays valid. Source: #196, part of #195.
 
