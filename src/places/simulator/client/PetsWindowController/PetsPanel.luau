@@ -193,7 +193,7 @@ function PetsPanel.build(window: Components.Window): Panel
 			isOpen = open
 			if open then
 				order, selected = nil, nil
-				grid.toTop()
+				grid.open()
 				render()
 			end
 		end,

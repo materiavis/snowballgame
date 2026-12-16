@@ -27,8 +27,15 @@ type Size = { width: number, height: number, touch: boolean }
 local SMALL: Size = { width = 667, height = 317, touch = true }
 local PHONE: Size = { width = 844, height = 390, touch = true }
 local PC: Size = { width = 1920, height = 1080, touch = false }
-local SIZES: { Size } =
-	{ SMALL, { width = 844, height = 332, touch = true }, PHONE, { width = 1180, height = 820, touch = true }, PC }
+local LOW: Size = { width = 740, height = 320, touch = true }
+local SIZES: { Size } = {
+	SMALL,
+	LOW,
+	{ width = 844, height = 332, touch = true },
+	PHONE,
+	{ width = 1180, height = 820, touch = true },
+	PC,
+}
 
 -- c1 is equipped and one more slot is free.
 local FEW = "a1:SnowHare:0;b1:SnowyOwl:0;c1:Marmot:1;d1:RedFox:0;e1:AlpineChough:0;f1:SnowHare:0"
@@ -181,6 +188,70 @@ return T.suite("Pets window (ADR 0013, ADR 0020)", function(test)
 		T.isTrue(low.cellHeight >= Ui.MinTouchTarget, `touch height {low.cellHeight}`)
 		local none = PetsView.grid(293, 107, 0, 1, 6, View)
 		T.equal(none.canvas, 0)
+	end)
+
+	test("opening shows the chosen pet, equipping never scrolls", function()
+		local cases = {
+			{ size = SMALL, slots = 4, equipped = 3 },
+			{ size = LOW, slots = 6, equipped = 5 },
+			{ size = PHONE, slots = 8, equipped = 7 },
+			{ size = PC, slots = 12, equipped = 11 },
+		}
+		for _, case in cases do
+			local pets = inventory(50, case.equipped)
+			local s, window = start(case.size, attributes(pets, case.slots))
+			local grid, detail = window.Content.Grid, window.Content.Detail
+			local function offset(item: any, stroke: number): (number, number)
+				local top = item.Position.Y.Offset - grid.CanvasPosition.Y
+				return top - stroke, top + item.AbsoluteSize.Y + stroke
+			end
+			local path = `{case.size.width}x{case.size.height}`
+			local chosen = grid:FindFirstChild(detail:GetAttribute("Uid"))
+			T.isTrue(chosen ~= nil and chosen.Visible, `{path}: the chosen cell exists`)
+			T.equal(chosen:GetAttribute("State"), "Equip", path)
+			local top, bottom = offset(grid.Chosen, UiTheme.Stroke.Strong)
+			T.isTrue(top >= 0 and bottom <= grid.AbsoluteSize.Y, `{path}: frame {top} to {bottom}`)
+
+			-- The player scrolls back up; the answer to a request must not move the list again.
+			grid.CanvasPosition = roblox.Vector2.new(0, 0)
+			s.h.fire(grid, "prop:CanvasPosition")
+			s.h.fire(detail.Equip, "Activated")
+			local uid = detail:GetAttribute("Uid")
+			s.set("PetInventory", (string.gsub(pets, `({uid}:%a+):0`, "%1:1")))
+			T.equal(detail.Equip.Label.Text, Ui.Text.PetsUnequip, path)
+			T.equal(grid.CanvasPosition, roblox.Vector2.new(0, 0), path)
+
+			s.menu.close("Pets")
+			s.h.finishTweens()
+			s.menu.open("Pets")
+			s.h.finishTweens()
+			top, bottom = offset(grid.Chosen, UiTheme.Stroke.Strong)
+			T.isTrue(top >= 0 and bottom <= grid.AbsoluteSize.Y, `{path}: in view again after reopening`)
+		end
+	end)
+
+	test("a window opened while loading shows the chosen pet once the pets arrive", function()
+		local s, window = start(SMALL, { DataLoadStatus = "Loading" })
+		local grid = window.Content.Grid
+		T.equal(grid.CanvasPosition.Y, 0)
+		for name, value in attributes(inventory(50, 3), 4) do
+			s.set(name, value)
+		end
+		T.isTrue(grid.CanvasPosition.Y > 0)
+		T.isTrue(grid.Chosen.Position.Y.Offset >= grid.CanvasPosition.Y)
+	end)
+
+	test("the frames of neighbours never touch", function()
+		local strong = UiTheme.Stroke.Strong
+		T.isTrue(View.Grid.Gap > 3 * strong, "chosen and equipped beside equipped")
+		T.equal(View.Grid.Inset, 2 * strong)
+	end)
+
+	test("stars keep 3 px to the frame and 12 px of height", function()
+		T.equal(PetsView.starSize(60, 0.975, 14, View), 13)
+		T.equal(PetsView.starSize(60, 0.85, 14, View), 12)
+		T.equal(PetsView.starSize(112, 1.25, 14, View), 18)
+		T.equal(PetsView.starSize(40, 1, 14, View), 12, "never below the caption floor")
 	end)
 
 	test("every index in view is inside the range of kept cells", function()
@@ -437,7 +508,12 @@ return T.suite("Pets window (ADR 0013, ADR 0020)", function(test)
 				seen += 1
 				local bonus = cell.Bonus
 				T.isTrue(bonus.TextBounds.Y >= 12, `{size.width}: {bonus.Text} at {bonus.TextBounds.Y} px`)
-				T.isTrue(bonus.Position.X.Offset + bonus.AbsoluteSize.X <= cell.EquippedMark.Position.X.Offset)
+				local outline = cell.EquippedMark.Position.X.Offset - UiTheme.Stroke.Normal
+				T.isTrue(
+					bonus.Position.X.Offset + bonus.AbsoluteSize.X + 2 <= outline,
+					`{size.width}: gap to the outline`
+				)
+				T.isTrue(cell.EquippedMark.AbsoluteSize.X + 2 * UiTheme.Stroke.Normal <= 21 * 1.25 + 1)
 			end
 			T.equal(seen, 5)
 		end

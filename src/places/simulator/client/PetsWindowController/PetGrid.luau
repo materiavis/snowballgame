@@ -1,8 +1,8 @@
 --!strict
 -- The scrolling grid of pets. It keeps cells only for the rows in view and one row above and
 -- below, and reuses them while scrolling, so a full inventory costs no more than a small one.
--- A cell keeps its pet as long as it is in range; a refresh changes cells in place and never
--- touches the scroll position.
+-- A cell keeps its pet as long as it is in range; a refresh changes cells in place. Only opening
+-- the window sets the scroll position: once, so the chosen pet is in view.
 
 local GuiService = game:GetService("GuiService")
 
@@ -23,7 +23,7 @@ export type PetGrid = {
 	show: (cells: { PetsView.Cell }, selected: string?, waiting: string?) -> (),
 	showLoading: () -> (),
 	hide: () -> (),
-	toTop: () -> (),
+	open: () -> (), -- start at the top, then show the chosen pet as soon as there is one
 	layout: (rect: PetsView.Rect, scale: number) -> (),
 }
 
@@ -54,6 +54,7 @@ function PetGrid.new(zIndex: number, onChosen: (uid: string) -> ()): PetGrid
 	local scale = 1
 	local grid: PetsView.Grid? = nil
 	local first, last = 0, -1
+	local revealChosen = false
 
 	local bound: { [string]: PetCell.PetCell } = {}
 	local spare: { PetCell.PetCell } = {}
@@ -151,6 +152,15 @@ function PetGrid.new(zIndex: number, onChosen: (uid: string) -> ()): PetGrid
 		local current = PetsView.grid(box.width, box.height, count, scale, Components.ScrollArea.BAR, View)
 		grid = current
 		root.CanvasSize = UDim2.fromOffset(0, if loading then 0 else current.canvas)
+		if revealChosen and not loading then
+			for index, cell in cells do
+				if cell.uid == selected then
+					revealChosen = false
+					root.CanvasPosition = Vector2.new(0, PetsView.scrollTo(current, index, box.height))
+					break
+				end
+			end
+		end
 		first, last = PetsView.visible(current, root.CanvasPosition.Y, box.height, count, View.Grid.BufferRows)
 		showRange(current)
 		placeMarks(current)
@@ -186,8 +196,9 @@ function PetGrid.new(zIndex: number, onChosen: (uid: string) -> ()): PetGrid
 			root.Visible = false
 			render()
 		end,
-		toTop = function()
+		open = function()
 			root.CanvasPosition = Vector2.zero
+			revealChosen = true
 		end,
 		layout = function(rect: PetsView.Rect, nextScale: number)
 			box, scale = rect, nextScale

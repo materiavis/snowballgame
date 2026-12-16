@@ -211,8 +211,8 @@ end
 function PetsView.grid(width: number, height: number, count: number, scale: number, bar: number, config: any): Grid
 	local c = config.Grid
 	local wide = PetsView.isWide(width, scale, config)
-	local gap, inset = px(c.Gap, scale), px(c.Inset, scale)
-	local minWidth = px(if wide then c.WideCellMinWidth else c.CellMinWidth, scale)
+	local gap, inset = c.Gap, c.Inset
+	local minWidth = if wide then px(c.WideCellMinWidth, scale) else c.CellMinWidth
 	local preferred = px(if wide then c.WideCellHeight else c.CellHeight, scale)
 	local cellHeight = math.max(1, math.min(preferred, height - 2 * inset))
 
@@ -236,7 +236,7 @@ function PetsView.grid(width: number, height: number, count: number, scale: numb
 	if whole.canvas <= height then
 		return whole
 	end
-	local narrower = build(width - 2 * inset - bar - px(c.BarGap, scale))
+	local narrower = build(width - 2 * inset - bar - c.BarGap)
 	narrower.scrolls = true
 	return narrower
 end
@@ -266,6 +266,35 @@ function PetsView.picture(width: number, height: number, scale: number, wide: bo
 		width = size,
 		height = size,
 	}
+end
+
+-- The check mark's disc and the bonus beside it. The outline (`stroke` px) is drawn outside the
+-- disc, and the bonus ends before it.
+function PetsView.top(width: number, scale: number, stroke: number, config: any): (Rect, Rect)
+	local c = config.Cell
+	local outer, inset, left = px(c.Badge, scale), px(c.BadgeInset, scale), px(c.Padding, scale)
+	local badgeLeft = width - inset - outer
+	local disc = outer - 2 * stroke
+	return { x = badgeLeft + stroke, y = inset + stroke, width = disc, height = disc }, {
+		x = left,
+		y = 1,
+		width = math.max(0, badgeLeft - c.BadgeGap - left),
+		height = px(c.BonusHeight, scale),
+	}
+end
+
+-- Text size of the stars: `size` scaled, less where five of them would come too near the frame.
+-- The same for every rarity.
+function PetsView.starSize(width: number, scale: number, size: number, config: any): number
+	local c = config.Cell
+	local fits = math.floor((width - 2 * c.StarMargin) / (c.MostStars * c.StarEms))
+	return math.max(c.StarMinSize, math.min(px(size, scale), fits))
+end
+
+-- The smallest scroll that shows the whole row of a cell with its frames.
+function PetsView.scrollTo(grid: Grid, index: number, height: number): number
+	local r = PetsView.cellRect(grid, index)
+	return math.clamp(r.y + r.height + grid.inset - height, 0, math.max(0, grid.canvas - height))
 end
 
 -- First and last index of the rows in view, plus `buffer` rows on both sides.
