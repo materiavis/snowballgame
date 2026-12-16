@@ -67,6 +67,7 @@ local timerToken = 0
 local messageToken = 0
 local messageEntry: Entry? = nil
 local started = false
+local mutedUntil: { [string]: number } = {}
 
 -- The layout the HUD reported last, extra parts by name, and whether a window is open.
 local screen: Layout.Screen? = nil
@@ -83,7 +84,8 @@ local function position(width: number)
 	end
 end
 
-local function layout()
+-- The pop-up's space, for `entry`: a rarity with a text under it needs two lines.
+local function layout(entry: Entry?)
 	local current, size = popup, screen
 	if current == nil or size == nil then
 		return
@@ -92,7 +94,8 @@ local function layout()
 	for _, part in extraParts do
 		table.insert(avoid, part)
 	end
-	local space = Layout.popup(size, Ui, avoid, windowOpen)
+	local needed = if entry and entry.rarity and entry.text then PopupUi.Shape.RarityHeight else nil
+	local space = Layout.popup(size, Ui, avoid, windowOpen, needed)
 	area = space
 	current.limit(space.rect.width, space.rect.height, Layout.scale(size, Ui))
 	position(current.root.Size.X.Offset)
@@ -104,6 +107,7 @@ local function render()
 	if current and entry ~= shown then
 		shown = entry
 		if entry then
+			layout(entry)
 			current.show(entry)
 		else
 			current.hide()
@@ -129,7 +133,7 @@ local function build(gui: ScreenGui)
 	created.root.Parent = gui
 	popup = created
 	shown = nil
-	layout()
+	layout(shown)
 	render()
 end
 
@@ -149,7 +153,7 @@ local function ensureGui()
 		local size = gui.AbsoluteSize
 		if not hasHud and size.X > 0 and size.Y > 0 then
 			screen = { width = size.X, height = size.Y, touch = UserInputService.TouchEnabled }
-			layout()
+			layout(shown)
 		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(measure)
@@ -162,9 +166,13 @@ end
 -- Shows Config.Ui.Text[key] with {1}, {2} replaced by `numbers` (NumberFormat.number), in the look
 -- of Config.PopupUi.Keys, for `seconds` (default Config.Ui.Popup.DurationSeconds, banners
 -- BannerSeconds). Returns false, and shows nothing, for a key outside Config.Ui.PopupTexts, wrong
--- numbers, or while no HUD is attached.
+-- numbers, a muted key, or while no HUD is attached.
 function PopupController.show(key: string, numbers: { number }?, seconds: number?): boolean
 	if not hasHud then
+		return false
+	end
+	local mutedTo = mutedUntil[key]
+	if mutedTo and os.clock() < mutedTo then
 		return false
 	end
 	local list = numbers or {}
@@ -202,9 +210,14 @@ function PopupController.banner(rarityId: string, options: BannerOptions?): bool
 	return true
 end
 
+local function checkKind(spec: MessageSpec)
+	assert(PopupUi.Kinds[spec.kind], `PopupController: unknown kind {tostring(spec.kind)}`)
+end
+
 -- Shows a message that stays, or a timed one with `seconds`. There is one message at a time: a new
 -- one replaces the old. Client texts only; a server sends a key and the client picks the text.
 function PopupController.message(spec: MessageSpec): Message
+	checkKind(spec)
 	messageToken += 1
 	local mine = messageToken
 
@@ -220,7 +233,7 @@ function PopupController.message(spec: MessageSpec): Message
 		if mine ~= messageToken then
 			return false
 		end
-		assert(PopupUi.Kinds[nextSpec.kind], `PopupController: unknown kind {tostring(nextSpec.kind)}`)
+		checkKind(nextSpec)
 		ensureGui()
 		clear()
 		local entry: Entry = {
@@ -251,6 +264,17 @@ function PopupController.message(spec: MessageSpec): Message
 	})
 end
 
+-- Keeps the pop-ups of one text key away for `seconds`, and takes away those that show or wait, for
+-- a feature that shows the same thing itself. It ends by itself.
+function PopupController.mute(key: string, seconds: number)
+	local now = os.clock()
+	mutedUntil[key] = math.max(mutedUntil[key] or 0, now + seconds)
+	queue.removeWhere(function(entry: Entry)
+		return entry.key == key
+	end, now)
+	render()
+end
+
 -- Builds the pop-up in a Place HUD's ScreenGui. One HUD per Place; a second attach moves the
 -- pop-up to the new gui.
 function PopupController.attach(gui: ScreenGui)
@@ -267,13 +291,13 @@ end
 function PopupController.place(size: Layout.Screen, parts: { Layout.Rect })
 	screen = size
 	hudParts = parts
-	layout()
+	layout(shown)
 end
 
 -- One more part to stay clear of, e.g. a card that shows only now and then; nil takes it away.
 function PopupController.avoid(name: string, part: Layout.Rect?)
 	extraParts[name] = part
-	layout()
+	layout(shown)
 end
 
 function PopupController.Start()
@@ -293,7 +317,7 @@ end
 
 MenuController.onWindowsChanged(function(anyOpen: boolean)
 	windowOpen = anyOpen
-	layout()
+	layout(shown)
 end)
 
 return PopupController

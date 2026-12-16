@@ -33,6 +33,7 @@ export type Label = {
 	gui: BillboardGui,
 	show: (view: View) -> (),
 	showMissing: (text: string) -> (),
+	canSee: (camera: Vector3) -> boolean, -- near enough for the label to be drawn
 	reveal: (view: RevealView, wobbleSeconds: number, showSeconds: number, degrees: number, speed: number) -> (),
 	destroy: () -> (),
 }
@@ -263,6 +264,11 @@ function EggLabel.new(parent: Instance, adornee: Instance, egg: number, offset: 
 		gui = gui,
 		show = show,
 		showMissing = showMissing,
+		canSee = function(camera: Vector3): boolean
+			local at: any = adornee
+			local position = if adornee:IsA("Attachment") then at.WorldPosition else at.Position
+			return (camera - (position + offset)).Magnitude <= cfg.MaxDistance
+		end,
 		reveal = revealPet,
 		destroy = function()
 			revealToken += 1

@@ -17,11 +17,12 @@ local PopupUi = {
 		Waiting = kind("Waiting", "Text", "Snow"),
 		Cooldown = kind("Clock", "Text", "Snow"),
 		Warning = kind("Warning", "Warning", "Warning"), -- the player can change it
-		Failed = kind("Warning", "Error", "Error"), -- something did not work
+		Failed = kind("Warning", "Warning", "Warning"), -- something did not work, as in MessageLine
 	}),
 
 	-- What a Config.Ui.PopupTexts key looks like: its kind, and an icon that fits the text better.
-	-- A key that is not listed is Info. A find's pop-up takes its rarity from Config.Finds.
+	-- SecondColour puts the part after the double space on its own line in that colour. A key that
+	-- is not listed is Info. A find's pop-up takes its rarity from Config.Finds.
 	Keys = table.freeze({
 		PopupTestNumber = table.freeze({ Kind = "Gain" }),
 		PromptTriggered = table.freeze({ Kind = "Success" }),
@@ -33,20 +34,23 @@ local PopupUi = {
 		ZoneTeleportWait = table.freeze({ Kind = "Cooldown" }),
 		ZoneTeleportFailed = table.freeze({ Kind = "Failed" }),
 		FindNewTitle = table.freeze({ Kind = "Success", Icon = "Crown" }),
-		GroupChestOpened = table.freeze({ Kind = "Gain" }),
+		GroupChestOpened = table.freeze({ Kind = "Gain", SecondColour = "SnowCoins" }),
 		GroupChestAlreadyOpened = table.freeze({ Kind = "Info", Icon = "Check" }),
 		GroupChestJoinGroup = table.freeze({ Kind = "Info", Icon = "Player" }),
 		GroupChestNoGroup = table.freeze({ Kind = "Info", Icon = "Lock" }),
 		GroupChestTryLater = table.freeze({ Kind = "Cooldown" }),
 		GroupChestNotReady = table.freeze({ Kind = "Waiting" }),
-	}) :: { [string]: { Kind: string, Icon: string? } },
+	}) :: { [string]: { Kind: string, Icon: string?, SecondColour: string? } },
 
-	-- Rarities with a banner instead of the dark panel. Fill runs left to right; its text, stars
+	-- Rarities with a banner instead of the dark panel. Fill runs left to right,
+	-- or top to bottom with Rotation 90; its text, stars
 	-- and name are white or the rarity colour (Config.Rarity), 4.5:1 on every stop (tested).
 	-- Every other rarity keeps the panel and gets a stroke in its colour.
 	Banners = table.freeze({
 		Legendary = table.freeze({
-			Fill = table.freeze({ table.freeze({ 151, 0, 7 }) }),
+			-- Brand red, darker towards the bottom: lighter would cost the gold its contrast.
+			Fill = table.freeze({ table.freeze({ 151, 0, 7 }), table.freeze({ 118, 0, 5 }) }),
+			Rotation = 90,
 			RarityText = true,
 		}),
 		Secret = table.freeze({
@@ -57,9 +61,10 @@ local PopupUi = {
 				table.freeze({ 31, 84, 144 }),
 				table.freeze({ 91, 47, 140 }),
 			}),
+			Rotation = 0,
 			RarityText = false,
 		}),
-	}) :: { [string]: { Fill: { { number } }, RarityText: boolean } },
+	}) :: { [string]: { Fill: { { number } }, Rotation: number, RarityText: boolean } },
 	BannerSeconds = 2.5,
 	-- Shown instead of the rarity's own symbol where that is an emoji (Config.Rarity).
 	SymbolIcons = table.freeze({ Secret = "Crown" }) :: { [string]: string },
@@ -78,6 +83,8 @@ local PopupUi = {
 		HeadIcon = 30,
 		DetailSize = 20, -- text size under it, e.g. the name of a find
 		BannerMinHeight = 48,
+		RarityHeight = 66, -- rarity name and a text under it, both at full size
+		SymbolShare = 0.44, -- of the row for the stars, so stars and name shrink alike
 	}),
 	ShadowTransparency = 0.45,
 	LineHeight = 1.21, -- of the display font, in text sizes

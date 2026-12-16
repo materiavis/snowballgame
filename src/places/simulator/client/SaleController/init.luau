@@ -3,7 +3,7 @@
 -- The server sells and credits the coins; it fires SaleResult with the whole coins of one sale,
 -- and this controller shows them with NumberFormat.signed, as a pop-up with the coin icon
 -- (Components.Popup), then flies it to PlayerGui.SimulatorHud.Coins. The HUD takes the balance from
--- the Coins attribute itself; onFlight only tells it when to start counting up.
+-- the Coins attribute itself; onFlight only tells it what is still in the air.
 --
 -- The label lives in its own ScreenGui (Config.Sell.Feedback.GuiName) with the HUD's insets, so
 -- its coordinates match the Coins panel. Read-only playtest handles on that gui: SaleFlights,
@@ -37,8 +37,8 @@ local SaleController = {}
 
 local started = false
 local flights = 0
-local underWay = 0
-local listeners: { (flying: boolean) -> () } = {}
+local listeners: { [number]: (coins: number) -> () -> () } = {}
+local nextListener = 0
 
 local function isCoins(value: any): boolean
 	return type(value) == "number"
@@ -72,19 +72,6 @@ local function coinsPanel(playerGui: Instance): GuiObject?
 	return if panel and panel:IsA("GuiObject") then panel else nil
 end
 
--- Tells the HUD when an amount is on its way (true) and when the last one landed (false).
-local function announce(change: number)
-	local before = underWay
-	underWay += change
-	local flying = underWay > 0
-	if flying == (before > 0) then
-		return
-	end
-	for _, listener in table.clone(listeners) do
-		task.spawn(listener, flying)
-	end
-end
-
 local function fly(coins: number)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local gui = feedbackGui(playerGui)
@@ -112,15 +99,17 @@ local function fly(coins: number)
 	gui:SetAttribute("LastSaleText", text)
 	gui:SetAttribute("LastSaleArrived", false)
 
-	local landed = false
+	local landings: { () -> () } = {}
 	local function land()
-		if not landed then
-			landed = true
-			announce(-1)
+		for _, landing in landings do
+			landing()
 		end
+		table.clear(landings)
 	end
 	if coinsPanel(playerGui) then
-		announce(1)
+		for _, listener in listeners do
+			table.insert(landings, listener(coins))
+		end
 		-- Whatever happens to the label, the balance never waits longer than the flight.
 		task.delay(Feedback.ShowSeconds + Feedback.FlySeconds + Feedback.LandingGrace, land)
 	end
@@ -168,11 +157,15 @@ local function fly(coins: number)
 	end)
 end
 
--- Calls fn(true) when a sale amount starts towards the Coins display and fn(false) when it lands,
--- with several at once when the last one lands.
--- The HUD holds its count-up in between. Nothing is called without a Coins display.
-function SaleController.onFlight(fn: (flying: boolean) -> ())
-	table.insert(listeners, fn)
+-- Calls fn(coins) when a sale amount starts towards the Coins display, and the function it returns
+-- when that amount lands. Nothing is called without a Coins display. Returns a disconnect function.
+function SaleController.onFlight(fn: (coins: number) -> () -> ()): () -> ()
+	nextListener += 1
+	local id = nextListener
+	listeners[id] = fn
+	return function()
+		listeners[id] = nil
+	end
 end
 
 function SaleController.Start()
