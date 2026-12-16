@@ -83,19 +83,157 @@ local PetUi = {
 		}),
 	}),
 
-	-- Egg station label (#41, ADR 0013): a BillboardGui at the station's LabelAnchor (or above its
-	-- PrimaryPart) with the price and the chances of every pet (concept 7.9, 8.5: chances always
-	-- visible before the purchase). Sizes in studs, so the label belongs to the station.
-	EggStationLabel = table.freeze({
-		SizeStuds = table.freeze({ 9, 8 }),
-		-- Above the PrimaryPart when the station has no LabelAnchor.
+	-- Egg station (#41, #197; concept 7.9, 8.5: the chances always show before the purchase). Away from
+	-- the prompt a price pill and the chances hang at the station. At the prompt the same card stands
+	-- at a fixed place on the screen. Base pixels, so text never depends on the distance.
+	EggStation = table.freeze({
+		-- Above the PrimaryPart when the station has no LabelAnchor, in studs.
 		OffsetStuds = table.freeze({ 0, 6, 0 }),
-		MaxDistance = 80,
-		-- Lines: title, price, one per pet, the message line.
-		TitleTextSize = 28,
-		LineTextSize = 22,
-		-- How long "Need … more" stays after a tap without enough coins.
-		MissingMessageSeconds = 2,
+		-- Studs from the camera.
+		PillDistance = 80,
+		ChancesDistance = 40,
+
+		Card = table.freeze({
+			PaddingX = 9,
+			PaddingY = 5,
+			HeaderHeight = 30,
+			HeaderIcon = 24,
+			Gap = 6,
+			RowHeight = 22,
+			WideRowHeight = 26,
+			-- Small phones: lower rows, and the message takes the place of the name.
+			CompactRowHeight = 21,
+			MessageHeight = 27,
+			Paw = 16,
+			StarsWidth = 62, -- five stars at the caption size
+			Crown = 18,
+			ChanceWidth = 50, -- "0.01%"
+			RarityWidth = 88, -- the word, only on the wide world card
+			WorldWidth = 280,
+			WideWorldWidth = 372,
+			NameSize = 19,
+			ChanceSize = 18,
+			StarSize = 14,
+		}),
+		-- The price with its coin, red while the egg can be bought.
+		Price = table.freeze({ Height = 27, Icon = 20, Gap = 4, PaddingX = 8, LongestEms = 4.1 }),
+		Pill = table.freeze({
+			Height = 38,
+			PaddingX = 12,
+			Gap = 10,
+			Icon = 24,
+			NameWidth = 120, -- "Egg Station", an egg without a name
+			TextWidth = 130, -- "Coming soon"
+			Pointer = 12,
+			MaxWidth = 320,
+		}),
+
+		Dock = table.freeze({
+			TouchWidth = 280,
+			Width = 330,
+			-- The boosts and events at the top right (#46, PR #165): as many rows of this size as can
+			-- run, under the top row. The card moves below them. Where there is no room for that
+			-- (phones), these ScreenGuis step aside while the player stands at the egg.
+			EventRows = 3,
+			EventWidth = 170,
+			EventRowGap = 6,
+			YieldingGuis = table.freeze({ "EventHud" }),
+		}),
+		-- After a request the card waits this long for the prompt to come back, then it closes.
+		PinSeconds = 0.4,
+		NudgeScale = 1.06, -- the card answers a press that cannot buy
+		NudgeSeconds = 0.15,
+
+		Text = table.freeze({
+			-- Not "Try again": the answer can still come, and a second request would buy a second egg.
+			TimedOut = "No answer yet…",
+		}),
+	}),
+
+	-- Hatch reveal at the station (concept 7.9: an effect of its own per rarity). Times are in
+	-- Config.Eggs.Reveal. Base pixels round the point between picture and card.
+	EggReveal = table.freeze({
+		-- Until there is a "Fewer Effects" setting (#91). Roblox's own "Reduce motion" also counts.
+		FewerEffects = false,
+		Size = 340,
+		CentreY = 200, -- of Size
+		Egg = 92,
+		EggY = -6,
+		Circle = 92, -- plus a white ring
+		CircleY = -42,
+		Paw = 0.62,
+		CardWidth = 184,
+		CardTop = 5,
+		CardPaddingX = 8,
+		CardPaddingY = 6,
+		Lines = table.freeze({ New = 22, Name = 28, Rarity = 22, Bonus = 24 }), -- heights
+		NameSize = 22,
+		BonusSize = 19,
+		LineIcon = 18,
+		LineGap = 5,
+		PopScale = 0.6,
+		PulseScale = 1.08, -- with fewer effects, instead of the wobble
+		-- Soft light behind the cracked egg, as circles of one transparency.
+		Glow = table.freeze({ 110, 140, 170, 200 }),
+		GlowTransparency = 0.78,
+		-- The crack: points from left to right, shares of the egg picture.
+		Crack = table.freeze({
+			table.freeze({ 0.17, 0.47 }),
+			table.freeze({ 0.30, 0.40 }),
+			table.freeze({ 0.41, 0.51 }),
+			table.freeze({ 0.53, 0.39 }),
+			table.freeze({ 0.65, 0.52 }),
+			table.freeze({ 0.83, 0.42 }),
+		}),
+		CrackThickness = 4,
+		-- Flecks are round snow puffs for Common and stars for the rest. Bars cross the centre, so one
+		-- bar is two rays. Banner and Tint mark the two big moments.
+		Effects = table.freeze({
+			Common = table.freeze({ Flecks = 14, Rings = 0, Bars = 0 }),
+			Uncommon = table.freeze({ Flecks = 14, Rings = 1, Bars = 0 }),
+			Rare = table.freeze({ Flecks = 18, Rings = 2, Bars = 0 }),
+			Epic = table.freeze({ Flecks = 18, Rings = 1, Bars = 5 }),
+			Legendary = table.freeze({ Flecks = 24, Rings = 2, Bars = 8, Big = true }),
+			Secret = table.freeze({ Flecks = 26, Rings = 2, Bars = 10, Big = true }),
+		}) :: { [string]: { Flecks: number, Rings: number, Bars: number, Big: boolean? } },
+		FleckSizes = table.freeze({ 12, 16, 20 }),
+		FleckInner = 0.46, -- distance from the centre, shares of half the Size
+		FleckStep = 0.11,
+		FleckSteps = 5,
+		FleckArc = 230, -- degrees round the top, so no fleck sticks out under the card
+		BurstFrom = 0.55, -- the flecks start at this share of their distance
+		RingFrom = 100,
+		RingTo = 224,
+		RingStep = 52,
+		RingThickness = 4,
+		RingEnd = 0.6, -- transparency the rings fade to
+		BarLength = 300,
+		BarWidth = 14,
+		BarTransparency = 0.35,
+		BarTurn = 8, -- degrees
+		Rainbow = table.freeze({
+			table.freeze({ 255, 91, 110 }),
+			table.freeze({ 255, 184, 77 }),
+			table.freeze({ 255, 233, 92 }),
+			table.freeze({ 111, 220, 124 }),
+			table.freeze({ 108, 196, 255 }),
+			table.freeze({ 192, 139, 255 }),
+		}),
+		-- Card of a Secret pet. White text and the rarity colour keep 4.5:1 on every stop (tested).
+		RainbowCard = table.freeze({
+			table.freeze({ 80, 30, 44 }),
+			table.freeze({ 78, 62, 26 }),
+			table.freeze({ 29, 72, 50 }),
+			table.freeze({ 30, 60, 98 }),
+			table.freeze({ 66, 38, 94 }),
+		}),
+		-- Soft colour along the four screen edges, never in the middle.
+		TintWidth = 95,
+		TintTransparency = 0.35,
+		TintSeconds = 0.25,
+		-- Room the banner takes, to see whether it would meet the pet (the pop-up follows its text).
+		BannerWidth = 250,
+		BannerHeight = 48,
 	}),
 }
 

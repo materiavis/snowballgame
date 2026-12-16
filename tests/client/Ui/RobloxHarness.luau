@@ -299,6 +299,7 @@ function Harness.new(): Harness
 			ColorSequence = roblox.ColorSequence,
 			ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 			NumberSequence = roblox.NumberSequence,
+			NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 			TweenInfo = {
 				new = function(time: number, style: any, direction: any, repeats: number?, reverses: boolean?): any
 					return {

@@ -15,26 +15,27 @@ local deps = {
 	rarity = E.Rarity,
 	text = UiConfig.Text,
 	multiplierDecimals = PetUi.PetsWindow.MultiplierDecimals,
+	star = "★",
 }
 
 return T.suite("Egg station label views (ADR 0013)", function(test)
 	test("AC3: the label lists every Egg 1 pet with stars, rarity name and its chance", function()
 		local rows = EggStationView.oddsRows(1, E.Odds.eggOdds(1, false), deps :: any)
 		local expected = {
-			{ "Snow Hare", "★ Common", "60%" },
-			{ "Alpine Chough", "★★ Uncommon", "25%" },
-			{ "Marmot", "★★★ Rare", "10%" },
-			{ "Red Fox", "★★★★ Epic", "4%" },
-			{ "Snowy Owl", "★★★★★ Legendary", "1%" },
+			{ "Snow Hare", "★", "Common", "60%" },
+			{ "Alpine Chough", "★★", "Uncommon", "25%" },
+			{ "Marmot", "★★★", "Rare", "10%" },
+			{ "Red Fox", "★★★★", "Epic", "4%" },
+			{ "Snowy Owl", "★★★★★", "Legendary", "1%" },
 		}
 		T.equal(#rows, 5)
 		for index, row in expected do
 			T.equal(rows[index].pet, row[1])
-			T.equal(rows[index].rarityText, row[2])
-			T.equal(rows[index].chance, row[3])
+			T.equal(rows[index].stars, row[2])
+			T.equal(rows[index].rarityName, row[3])
+			T.equal(rows[index].chance, row[4])
 			T.equal(#rows[index].rgb, 3)
 		end
-		T.equal(EggStationView.priceText(240, E.NumberFormat.price, UiConfig.Text), "240 Coins")
 	end)
 
 	test("chance text: whole numbers plain, fractions with up to two decimals", function()
@@ -58,7 +59,8 @@ return T.suite("Egg station label views (ADR 0013)", function(test)
 		T.equal(EggStationView.parseHatch("garbage"), nil)
 		local reveal = EggStationView.reveal("Marmot", deps :: any) :: any
 		T.equal(reveal.name, "Marmot")
-		T.equal(reveal.rarityText, "★★★ Rare")
+		T.equal(reveal.stars, "★★★")
+		T.equal(reveal.rarityName, "Rare")
 		T.equal(reveal.bonusText, "×1.22")
 		T.equal(EggStationView.reveal("Dragon", deps :: any), nil)
 	end)
