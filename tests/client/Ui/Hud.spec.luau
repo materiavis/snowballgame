@@ -274,15 +274,38 @@ return T.suite("Ui Simulator HUD (#196)", function(test)
 			local fitted = TextMetrics.fit("FredokaOne", "99.9 m", 99, inner.value.width, inner.value.height)
 			T.isTrue(fitted >= 18, `{name(s)}: 99.9 m at {fitted} px`)
 		end
-		-- The same in the HUD that really runs.
-		for _, s in SCREENS do
-			if s.touch then
-				local screens, gui = start(s)
-				local hud = Layout.hud(s, Ui, #Ui.LeftButtons)
-				for _, item in { gui.BallSize.Value, gui.BallSize.ZoneProgress.Value } do
-					local x, _, width = screens.h.rect(item)
-					T.isTrue(x + width <= edgeOf(s, hud), `{name(s)} {item.Name} with a window`)
+		-- Against the real parts of every window the HUD can open.
+		local shapes = table.clone(SCREENS)
+		for _, size in { { 568, 424 }, { 628, 470 }, { 668, 500 }, { 1280, 540 } } do
+			table.insert(shapes, { width = size[1], height = size[2], touch = size[1] < 1280 })
+		end
+		for _, s in shapes do
+			local screens, gui = start(s)
+			for _, case in
+				{
+					{ "Upgrades", "SimulatorHud", "UpgradesWindow" },
+					{ "Pets", "PetsHud", "PetsWindow" },
+					{ "ZoneTeleport", "ZoneHud", "ZoneTeleportWindow" },
+					{ "ZoneUnlock", "ZoneHud", "ZoneUnlockWindow" },
+				}
+			do
+				screens.menu.open(case[1])
+				local windowGui = screens.gui(case[2])
+				screens.h.layout(windowGui)
+				screens.h.finishTweens()
+				local window = windowGui:FindFirstChild(case[3])
+				T.equal(window.Visible, true, `{case[1]} is open`)
+				local thickness = window:FindFirstChildOfClass("UIStroke").Thickness
+				for part, stroke in { [window] = thickness, [window.SnowCap] = 0 } do
+					local x, y, width, height = screens.h.rect(part)
+					for _, item in { gui.BallSize.Value, gui.BallSize.ZoneProgress.Value } do
+						local ix, iy, iw, ih = screens.h.rect(item)
+						local beside = ix >= x + width + stroke or ix + iw <= x - stroke
+						local below = iy >= y + height + stroke or iy + ih <= y - stroke
+						T.isTrue(beside or below, `{name(s)} {case[1]}: {part.Name} hides {item.Name}`)
+					end
 				end
+				screens.menu.close(case[1])
 			end
 		end
 	end)
