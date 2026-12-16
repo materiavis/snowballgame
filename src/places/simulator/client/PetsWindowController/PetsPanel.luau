@@ -1,20 +1,23 @@
 --!strict
--- Content of the pets window (concept 7.9, ADR 0008 `PetsWindow.Content`, ADR 0013): a header
--- with the equipped slots, the pet multiplier and the inventory count, then a scrolling grid of
--- pet cells. Instances only; texts and order come from PetsView.
+-- Content of the pets window (concept 7.9, ADR 0008 `PetsWindow.Content`, ADR 0013): the values
+-- in the title band, a grid of pets and a bar for the chosen one. This module reads the server's
+-- player attributes, keeps what is chosen and sends the one request; PetsView decides texts,
+-- order and layout.
 --
--- Display only. The equip button sends `PetEquip(uid, equipped)` for its own cell, and only when
--- the cell says so; a "Slots full" button sends nothing. The server decides.
+-- Display only. The Equip button sends `PetEquip(uid, equipped)` for the chosen pet, and only
+-- when its state says so; with full slots it sends nothing. The server decides, and the pet
+-- changes here when its attribute does.
 --
--- Playtest handles: PetsWindow.Content.Header.{Slots, Multiplier, Count}, PetsWindow.Content.Empty,
--- PetsWindow.Content.Grid.<uid>.{PetName, Rarity, Bonus, Equip}; each cell and its Equip button
--- carry the attribute State (Equipped, Equip, SlotsFull) and the cell the attribute Kind.
+-- Playtest handles: PetsWindow.Line.Chips and PetsWindow.Multiplier (narrow windows),
+-- PetsWindow.Content.Grid.<uid> (attributes State = Equipped, Equip or SlotsFull, and Kind; only
+-- rows near the view exist), PetsWindow.Content.Detail.{PetName, Rarity, SlotsFullHint, Message,
+-- Equip} (attribute Uid), PetsWindow.Content.State (attribute Kind = Empty or Error).
+-- PetsWindow.Content carries the attribute Mode (Loading, Error, Empty, Pets).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Client = script.Parent.Parent.Parent
-local UiFolder = Client:WaitForChild("Ui")
+local UiFolder = script.Parent.Parent.Parent:WaitForChild("Ui")
 local Components = require(UiFolder:WaitForChild("Components"))
 local Layout = require(UiFolder:WaitForChild("Layout"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
@@ -22,217 +25,189 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PetsConfig = require(Shared:WaitForChild("Config"):WaitForChild("Pets")) :: any
 local PetUi = require(Shared:WaitForChild("Config"):WaitForChild("PetUi")) :: any
 local Net = require(Shared:WaitForChild("Net")) :: any
+local NumberFormat = require(Shared:WaitForChild("NumberFormat")) :: any
 local PetCatalogue = require(Shared:WaitForChild("PetCatalogue")) :: any
 local PetCodec = require(Shared:WaitForChild("PetCodec"))
 local Rarity = require(Shared:WaitForChild("Rarity")) :: any
+local PetDetail = require(script.Parent:WaitForChild("PetDetail"))
+local PetGrid = require(script.Parent:WaitForChild("PetGrid"))
+local PetsHeader = require(script.Parent:WaitForChild("PetsHeader"))
 local PetsView = require(script.Parent:WaitForChild("PetsView"))
 
 local Ui = Theme.Config
+local View = PetUi.PetsWindow
 
 local REMOTE = "PetEquip"
 local STATUS_ATTRIBUTE = "DataLoadStatus"
 
 export type Panel = {
+	setOpen: (open: boolean) -> (),
 	layout: (width: number, height: number, button: number, scale: number) -> (),
 }
 
 local PetsPanel = {}
 
-local deps = {
+local deps: PetsView.Deps = {
 	catalogue = PetCatalogue,
 	rarity = Rarity,
+	number = NumberFormat.number,
 	text = Ui.Text,
-	multiplierDecimals = PetUi.PetsWindow.MultiplierDecimals,
+	config = View,
 }
 
-function PetsPanel.build(content: Frame): Panel
+function PetsPanel.build(window: Components.Window): Panel
 	local player = Players.LocalPlayer
 	local names = PetsConfig.Attributes
-	local z = Ui.ZIndex.Window + 2
-	local cfg = PetUi.PetsWindow
-
-	local header = Instance.new("Frame")
-	header.Name = "Header"
-	header.BackgroundTransparency = 1
-	header.ZIndex = z
-	header.Parent = content
-	local slots =
-		Components.label("Slots", Ui.Text.Missing, Ui.TextSize.Body, z + 1, { bold = true, autoLocalize = false })
-	slots.Parent = header
-	local multiplier =
-		Components.label("Multiplier", Ui.Text.Missing, Ui.TextSize.Body, z + 1, { bold = true, autoLocalize = false })
-	multiplier.TextColor3 = Theme.Max
-	multiplier.Parent = header
-	local count = Components.label("Count", Ui.Text.Missing, Ui.TextSize.Body, z + 1, { autoLocalize = false })
-	count.Parent = header
-
-	local empty = Components.label("Empty", Ui.Text.PetsEmpty, Ui.TextSize.Body, z + 1, { muted = true })
-	empty.Visible = false
-	empty.Parent = content
-
-	local grid = Instance.new("ScrollingFrame")
-	grid.Name = "Grid"
-	grid.BackgroundTransparency = 1
-	grid.BorderSizePixel = 0
-	grid.ScrollingDirection = Enum.ScrollingDirection.Y
-	grid.ScrollBarThickness = cfg.ScrollBarThickness
-	grid.Selectable = false
-	grid.ZIndex = z
-	grid.Parent = content
+	local z = Ui.ZIndex.Window + 4
+	local content = window.content
 
 	local remote: RemoteEvent? = nil
 	task.spawn(function()
 		remote = Net.waitForRemote(REMOTE) :: RemoteEvent
 	end)
 
+	local isOpen = false
 	local cells: { PetsView.Cell } = {}
-	local frames: { [string]: Frame } = {}
-	local metrics = { width = 0, height = 0, button = Ui.MinTouchTarget, scale = 1 }
+	local order: { string }? = nil -- uids as shown; nil sorts anew
+	local selected: string? = nil
+	-- What was asked for. Kept after a timeout, so a late answer still takes the message away.
+	local pending: { uid: string, equipped: boolean }? = nil
+	local message: PetDetail.Message? = nil
 
-	local function place()
-		local scale = metrics.scale
-		local button = metrics.button
-		local gap = Layout.px(cfg.CellGap, scale)
-		local line = Layout.px(cfg.LineHeight, scale)
-		local width = metrics.width
-		Components.place(header, { x = 0, y = 0, width = width, height = button })
-		local third = math.floor(width / 3)
-		Components.place(slots, { x = 0, y = 0, width = third, height = button })
-		Components.place(multiplier, { x = third, y = 0, width = third, height = button })
-		Components.place(count, { x = 2 * third, y = 0, width = width - 2 * third, height = button })
-		local top = button + gap
-		local area = { x = 0, y = top, width = width, height = math.max(0, metrics.height - top) }
-		Components.place(empty, area)
-		Components.place(grid, area)
-		local inner = math.max(0, width - cfg.ScrollBarThickness - gap)
-		local rects, canvas = PetsView.grid(inner, #cells, Layout.px(cfg.CellMinWidth, scale), gap, line, button)
-		grid.CanvasSize = UDim2.fromOffset(0, canvas)
-		for index, cell in cells do
-			local frame = frames[cell.uid]
-			local r = rects[index]
-			if frame and r then
-				frame.LayoutOrder = index
-				Components.place(frame, r)
-				local pad = math.floor(gap / 2)
-				Components.place(
-					frame:FindFirstChild("PetName") :: GuiObject,
-					{ x = pad, y = pad, width = r.width - 2 * pad, height = line }
-				)
-				Components.place(frame:FindFirstChild("Rarity") :: GuiObject, {
-					x = pad,
-					y = pad + line,
-					width = math.floor((r.width - 2 * pad) * 0.6),
-					height = line,
-				})
-				Components.place(frame:FindFirstChild("Bonus") :: GuiObject, {
-					x = pad + math.floor((r.width - 2 * pad) * 0.6),
-					y = pad + line,
-					width = math.floor((r.width - 2 * pad) * 0.4),
-					height = line,
-				})
-				Components.place(frame:FindFirstChild("Equip") :: GuiObject, {
-					x = pad,
-					y = r.height - pad - button,
-					width = r.width - 2 * pad,
-					height = button,
-				})
+	local render: () -> ()
+
+	local header = PetsHeader.new(window)
+	local grid = PetGrid.new(z, function(uid: string)
+		selected = uid
+		render()
+	end)
+	grid.root.Parent = content
+
+	local detail: PetDetail.PetDetail
+	detail = PetDetail.new(z, function()
+		local current = PetsView.find(cells, selected)
+		if current == nil or current.state == "SlotsFull" then
+			return
+		end
+		pending = { uid = current.uid, equipped = not current.equipped }
+		detail.request.start(function()
+			-- Only the uid and the wanted state are sent. Without the remote the request times out.
+			if remote then
+				remote:FireServer(current.uid, not current.equipped)
+			end
+		end)
+	end, function(nextMessage: PetDetail.Message?)
+		message = nextMessage
+		render()
+	end)
+	detail.root.Parent = content
+
+	local state = Components.StatePanel.new("State", z)
+	state.root.Parent = content
+
+	render = function()
+		if not isOpen then
+			return -- everything is drawn when the window opens
+		end
+		local status = player:GetAttribute(STATUS_ATTRIBUTE)
+		local inventory = player:GetAttribute(names.Inventory)
+		local slots = player:GetAttribute(names.Slots)
+		local size = player:GetAttribute(names.InventorySize)
+		local entries = PetCodec.decodeInventory(inventory)
+		local mode = PetsView.mode(status, inventory, slots, size, #entries)
+		content:SetAttribute("Mode", mode)
+		header.set(
+			PetsView.header(
+				entries,
+				slots,
+				player:GetAttribute(PetsConfig.MultiplierAttribute),
+				size,
+				mode == "Pets" or mode == "Empty",
+				deps
+			)
+		)
+
+		if mode == "Pets" then
+			cells = PetsView.cells(entries, slots, deps, order)
+			local uids = {}
+			for _, cell in cells do
+				table.insert(uids, cell.uid)
+			end
+			order = uids
+			local chosen = PetsView.find(cells, selected) or PetsView.firstChoice(cells)
+			selected = if chosen then chosen.uid else nil
+			local waiting = if pending and detail.request.phase() == "Waiting" then pending.uid else nil
+			state.hide()
+			grid.show(cells, selected, waiting)
+			if chosen then
+				-- A message about another pet would be misleading here.
+				local isAbout = pending ~= nil and pending.uid == chosen.uid
+				detail.show(chosen, if isAbout then message else nil)
+			else
+				detail.hide()
+			end
+			return
+		end
+		cells = {}
+		if mode == "Loading" then
+			state.hide()
+			grid.showLoading()
+			detail.showLoading()
+		else
+			grid.hide()
+			detail.hide()
+			if mode == "Empty" then
+				state.show("Empty", Ui.Text.PetsEmpty, View.CountIcon)
+			else
+				state.show("Error", Ui.Text.LoadFailed)
 			end
 		end
-		Components.scaleText(content, scale)
 	end
 
-	local function cellFrame(cell: PetsView.Cell): Frame
-		local frame = Components.panel(cell.uid, z + 1)
-		frame.BackgroundColor3 = Theme.SurfaceRaised
-		local name = Components.label("PetName", cell.name, Ui.TextSize.Body, z + 2, { bold = true })
-		name.Parent = frame
-		local rarity = Components.label("Rarity", "", Ui.TextSize.Caption, z + 2, { bold = true })
-		rarity.Parent = frame
-		local bonus = Components.label("Bonus", "", Ui.TextSize.Caption, z + 2, { autoLocalize = false })
-		bonus.Parent = frame
-		local equip = Components.button("Equip", "", z + 2)
-		equip.Parent = frame
-		equip.Activated:Connect(function()
-			local current: PetsView.Cell? = nil
-			for _, candidate in cells do
-				if candidate.uid == frame.Name then
-					current = candidate
-				end
-			end
-			-- Only the uid and the wanted state are sent; "Slots full" sends nothing.
-			if current == nil or current.state == "SlotsFull" or remote == nil then
+	-- The server's answer is the changed inventory. A pet that is gone needs no answer any more.
+	local function checkAnswer()
+		local asked = pending
+		if asked == nil or player:GetAttribute(STATUS_ATTRIBUTE) ~= "Loaded" then
+			return
+		end
+		for _, entry in PetCodec.decodeInventory(player:GetAttribute(names.Inventory)) do
+			if entry.uid == asked.uid and entry.equipped ~= asked.equipped then
 				return
 			end
-			remote:FireServer(current.uid, not current.equipped)
-		end)
-		frame.Parent = grid
-		return frame
-	end
-
-	local function refresh()
-		local loaded = player:GetAttribute(STATUS_ATTRIBUTE) == "Loaded"
-		local entries = if loaded then PetCodec.decodeInventory(player:GetAttribute(names.Inventory)) else {}
-		local slotCount = player:GetAttribute(names.Slots)
-		cells = PetsView.cells(entries, if type(slotCount) == "number" then slotCount else nil, deps)
-		local head = PetsView.header(
-			entries,
-			slotCount,
-			player:GetAttribute(PetsConfig.MultiplierAttribute),
-			player:GetAttribute(names.InventorySize),
-			loaded,
-			deps
-		)
-		slots.Text = head.slots
-		multiplier.Text = head.multiplier
-		count.Text = head.count
-		empty.Visible = loaded and #cells == 0
-
-		local keep: { [string]: boolean } = {}
-		for _, cell in cells do
-			keep[cell.uid] = true
-			local frame = frames[cell.uid] or cellFrame(cell)
-			frames[cell.uid] = frame
-			frame:SetAttribute("State", cell.state)
-			frame:SetAttribute("Kind", cell.kind)
-			local rarity = frame:FindFirstChild("Rarity") :: TextLabel
-			rarity.Text = cell.rarityText
-			rarity.TextColor3 = Color3.fromRGB(cell.rgb[1], cell.rgb[2], cell.rgb[3])
-			local bonus = frame:FindFirstChild("Bonus") :: TextLabel
-			bonus.Text = cell.bonusText
-			local equip = frame:FindFirstChild("Equip") :: TextButton
-			equip.Text = cell.buttonText
-			equip:SetAttribute("State", cell.state)
-			equip.BackgroundColor3 = if cell.state == "Equipped" then Theme.Brand else Theme.SurfaceRaised
-			equip.TextColor3 = if cell.state == "SlotsFull" then Theme.TextMuted else Theme.Text
-			local stroke = frame:FindFirstChildOfClass("UIStroke")
-			if stroke then
-				-- The rarity colour frames the cell; the label still names the rarity.
-				stroke.Color = rarity.TextColor3
-			end
 		end
-		for uid, frame in frames do
-			if not keep[uid] then
-				frame:Destroy()
-				frames[uid] = nil
-			end
-		end
-		place()
+		pending = nil
+		detail.request.confirm()
 	end
 
 	for _, name in
 		{ STATUS_ATTRIBUTE, names.Inventory, names.Slots, names.InventorySize, PetsConfig.MultiplierAttribute }
 	do
-		player:GetAttributeChangedSignal(name):Connect(refresh)
+		player:GetAttributeChangedSignal(name):Connect(function()
+			checkAnswer()
+			render()
+		end)
 	end
-	refresh()
 
 	return {
+		setOpen = function(open: boolean)
+			isOpen = open
+			if open then
+				order, selected = nil, nil
+				grid.toTop()
+				render()
+			end
+		end,
 		layout = function(width: number, height: number, button: number, scale: number)
-			metrics.width = width
-			metrics.height = height
-			metrics.button = button
-			metrics.scale = scale
-			place()
+			local gap = Layout.px(Ui.Gap, scale)
+			-- The content box cuts off what lies outside it, so the button's frame needs room.
+			local frame = Theme.Tokens.Stroke.Normal
+			local top = height - button - frame
+			local wide = PetsView.isWide(width, scale, View)
+			header.layout(scale)
+			grid.layout({ x = 0, y = 0, width = width, height = math.max(0, top - gap) }, scale)
+			detail.layout({ x = 0, y = top, width = width - frame, height = button }, scale, wide)
+			state.layout(0, 0, width, height, scale)
+			render()
 		end,
 	}
 end
