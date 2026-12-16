@@ -41,10 +41,15 @@ local Ui = {
 		ZoneNameInset = 10,
 		MenuRowMax = 3, -- where only one row fits (568 x 262); the next button stands beside Coins
 		HintWidth = 300, -- load hint, top row
-		-- Free room for later features: event rows top right (as #46), Rebirth bottom centre.
-		Reserved = table.freeze({ EventWidth = 170, EventRowGap = 6, EventRows = 3, RebirthWidth = 220 }),
-		-- Caption ("Coins") share of a HUD panel's height; the value takes the rest.
-		CaptionFraction = 0.35,
+		-- Free room for later features: event rows top right (as #46), Rebirth bottom centre, and in
+		-- the Lobby Shop, Trade and Settings.
+		Reserved = table.freeze({
+			EventWidth = 170,
+			EventRowGap = 6,
+			EventRows = 3,
+			RebirthWidth = 220,
+			LobbyButtons = 3,
+		}),
 	},
 
 	-- Left-edge menu buttons (concept 10.2, #90), top to bottom. A button other than Upgrades is
@@ -257,15 +262,12 @@ local Ui = {
 	-- English source strings; Roblox automatic translation picks up the static ones. Numbers are
 	-- separate labels so a translated caption never contains a changing value.
 	Text = {
-		Coins = "Coins",
 		BallSize = "Size",
 		Upgrades = "Upgrades",
 		-- Left-edge buttons (#90). "Teleport" is the zone teleport (concept: Zonen-Teleport).
 		Pets = "Pets",
 		ZoneTeleport = "Teleport",
 		Lobby = "Lobby",
-		-- Lobby HUD (#90).
-		SnowCoins = "Snow Coins",
 		-- Zone name and zone maximum (#90): shown while the zone or the size is unknown.
 		ZoneNamePlaceholder = "–",
 		ProgressPlaceholder = "–",

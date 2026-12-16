@@ -1,6 +1,6 @@
 # 0020: UI component set, image mapping and request helper
 
-**Status:** Accepted with merge of PR #201. Points 8 and 9: Accepted with merge of PR #208. Point 10: Accepted with merge of PR #210.
+**Status:** Accepted with merge of PR #201. Points 8 and 9: Accepted with merge of PR #208. Point 10: Accepted with merge of PR #210. Point 11: Accepted with merge of the Lobby HUD PR.
 
 Builds on [ADR 0008](0008-hud-and-windows.md) (plain Instances, layout, window stack), which stays valid. Source: #196, part of #195.
 
@@ -20,7 +20,7 @@ The screens so far share one small builder file. It has no waiting, disabled or 
 | `Tooltip` | Name and key on mouse hover and gamepad selection, never on touch. |
 | `Badge`, `Toggle`, `Tabs`, `Card`, `CurrencyDisplay`, `ScrollArea`, `StatePanel` | Marker, switch, tab row, item cell with rarity and mark, balance with count-up, themed list, loading/empty/error. |
 | `Popup` | The centre pop-up: panel, icon per kind, rarity banner. Screens use `PopupController` (decision 8). |
-| `window`, `applyWindow`, `progressBar`, `panel`, `label`, `button`, `valuePanel`, `place`, `scaleText` | The builders from before, same signatures, new look. `button` leaves text and colours to its caller; new screens use `Button`. |
+| `window`, `applyWindow`, `progressBar`, `panel`, `label`, `button`, `place`, `scaleText` | The builders from before, same signatures, new look. `button` leaves text and colours to its caller; new screens use `Button`. |
 
 Rules the parts share:
 - State is never colour alone: a selected button has a check mark, a selected tab a bar, a card mark its word.

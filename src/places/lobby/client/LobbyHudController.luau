@@ -1,6 +1,7 @@
 --!strict
--- Lobby HUD (concept 10.2 and 6.5, #90, ADR 0008): Coins and Snow Coins top left, the load hint
--- top centre and the centre pop-up. No left-edge buttons yet (Shop, Handel, Einstellungen: #91).
+-- Lobby HUD (concept 10.2 and 6.5, #90 and #196, ADR 0020 "Lobby HUD"): Coins and Snow Coins top
+-- left, the load hint top centre and the centre pop-up. No left-edge buttons yet: Shop (#62), Trade
+-- (#49) and Settings (#91) only have their room in Layout.lobbyHud.
 -- Display only, with the same rules as the Simulator: balances only while DataLoadStatus is
 -- "Loaded", otherwise "–"; the hint only on "Failed" (Config.Ui.LoadHints). Coins, SnowCoins and
 -- DataLoadStatus are player attributes written by the server on every server.
@@ -23,11 +24,17 @@ local NumberFormat = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChi
 local Ui = Theme.Config
 
 local STATUS_ATTRIBUTE = "DataLoadStatus"
--- Currency ids of Config.Currency, which are also the balance attribute names (ADR 0007).
-local COINS_ATTRIBUTE = "Coins"
-local SNOW_COINS_ATTRIBUTE = "SnowCoins"
+-- Currency ids of Config.Currency, which are also the balance attribute names (ADR 0007) and the
+-- icon names (Config.Images).
+local COINS = "Coins"
+local SNOW_COINS = "SnowCoins"
 
 local LobbyHudController = {}
+
+local function place(display: Components.CurrencyDisplay, rect: Layout.Rect, gain: Layout.Rect?)
+	Components.place(display.root, rect)
+	display.placeGain(if gain then gain.x - rect.x - rect.width else 0, gain and gain.width)
+end
 
 function LobbyHudController.Start()
 	local player = Players.LocalPlayer
@@ -41,16 +48,21 @@ function LobbyHudController.Start()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = Ui.DisplayOrder.Hud
 
-	local coins = Components.valuePanel("Coins", Ui.Text.Coins)
-	coins.frame.Parent = gui
-	local snowCoins = Components.valuePanel("SnowCoins", Ui.Text.SnowCoins)
-	snowCoins.frame.Parent = gui
-
-	local hint = Components.label("LoadHint", "", Ui.TextSize.Hint, Ui.ZIndex.Hud + 1, { bold = true })
-	hint.BackgroundColor3 = Theme.Brand
-	hint.BackgroundTransparency = 0
-	hint.Visible = false
-	hint.Parent = gui
+	local function currency(id: string): Components.CurrencyDisplay
+		local display = Components.CurrencyDisplay.new({
+			name = id,
+			icon = id,
+			zIndex = Ui.ZIndex.Hud,
+			format = NumberFormat.number,
+			formatGain = NumberFormat.signed,
+		})
+		display.root.Parent = gui
+		return display
+	end
+	local coins = currency(COINS)
+	local snowCoins = currency(SNOW_COINS)
+	local hint = Components.Hint.new("LoadHint", Ui.ZIndex.Hud)
+	hint.root.Parent = gui
 
 	PopupController.attach(gui)
 
@@ -61,26 +73,22 @@ function LobbyHudController.Start()
 		end
 		local screen = { width = size.X, height = size.Y, touch = UserInputService.TouchEnabled }
 		local hud = Layout.lobbyHud(screen, Ui)
-		local padding = Layout.px(Ui.Window.Padding, hud.scale) // 2
-		Components.placeValuePanel(coins, hud.coins, padding)
-		Components.placeValuePanel(snowCoins, hud.snowCoins, padding)
-		Components.place(hint, hud.hint)
+		place(coins, hud.coins, hud.coinsGain)
+		place(snowCoins, hud.snowCoins, hud.snowCoinsGain)
+		hint.layout(hud.hint, hud.scale)
 		Components.scaleText(gui, hud.scale)
 		PopupController.place(screen, { hud.coins, hud.snowCoins, hud.hint })
 	end
 
 	local function refresh()
 		local status = player:GetAttribute(STATUS_ATTRIBUTE)
-		coins.value.Text = LoadStatus.balanceText(status, player:GetAttribute(COINS_ATTRIBUTE), NumberFormat.number, Ui)
-		snowCoins.value.Text =
-			LoadStatus.balanceText(status, player:GetAttribute(SNOW_COINS_ATTRIBUTE), NumberFormat.number, Ui)
-		local hintText = LoadStatus.hint(status, Ui)
-		hint.Text = hintText or ""
-		hint.Visible = hintText ~= nil
+		coins.set(LoadStatus.balance(status, player:GetAttribute(COINS)))
+		snowCoins.set(LoadStatus.balance(status, player:GetAttribute(SNOW_COINS)))
+		hint.set(LoadStatus.hint(status, Ui))
 	end
 
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
-	for _, name in { STATUS_ATTRIBUTE, COINS_ATTRIBUTE, SNOW_COINS_ATTRIBUTE } do
+	for _, name in { STATUS_ATTRIBUTE, COINS, SNOW_COINS } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 

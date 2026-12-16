@@ -197,8 +197,10 @@ return T.suite("Ui HUD scaffold (#90, 10.2)", function(test)
 		each({ PHONES, TABLETS, DESKTOPS }, function(s)
 			local hud = Layout.lobbyHud(s, Ui)
 			T.isTrue(hud.coins.x < s.width / 4 and hud.coins.y < s.height / 4, `coins top left {name(s)}`)
-			T.equal(hud.snowCoins.x, hud.coins.x, `snow coins under coins {name(s)}`)
-			T.isTrue(hud.snowCoins.y >= hud.coins.y + hud.coins.height, `snow coins below {name(s)}`)
+			-- Beside Coins where a third row would reach the joystick (#196, LobbyHud.spec).
+			local under = hud.snowCoins.x == hud.coins.x and hud.snowCoins.y >= hud.coins.y + hud.coins.height
+			local beside = hud.snowCoins.y == hud.coins.y and s.height < 317
+			T.isTrue(under or beside, `snow coins at coins {name(s)}`)
 			T.isTrue(hud.hint.width >= 44, `hint wide enough {name(s)}`)
 			local parts = { coins = hud.coins, snowCoins = hud.snowCoins, hint = hud.hint }
 			noOverlaps(parts, name(s))
