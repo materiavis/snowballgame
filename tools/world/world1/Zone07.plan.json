@@ -27,7 +27,7 @@
       "tags": ["DeepSnow"]
     }
   ],
-  "start": [-1300, 0.5, -1660],
+  "start": [-1300, 0.5, -1680],
   "bounds": { "min": [-1375, -1950], "max": [-1225, -1650], "bottom": -2, "height": 62 },
   "objects": [
     { "template": "Scale_1", "position": [-1300, 0, -1828], "rotation": 0, "scale": 1 },
