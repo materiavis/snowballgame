@@ -31,8 +31,8 @@ local Ui = {
 
 	Hud = {
 		CoinsWidth = 168, -- "999.9Qa" beside the icon at 18 px or more
-		GainWidth = 90, -- "+3.4K" right of Coins, less where there is less room
-		GainMinWidth = 40, -- with less room than this there is no "+X"
+		GainWidth = 104, -- "+3.4K" right of Coins, less where there is less room
+		GainMinWidth = 99, -- the widest, "+222.2Qa", at 18 px; with less room there is no "+X"
 		-- Between these widths the panel makes room on its left, else it takes the second row.
 		BallSizeWidth = 172,
 		BallSizeMinWidth = 150,
@@ -40,7 +40,7 @@ local Ui = {
 		WindowEdge = 6, -- stroke and snow of a window beside the ball size panel
 		ZoneNameHeight = 22, -- hangs from the ball size panel
 		ZoneNameInset = 10,
-		MenuRowMax = 3, -- where only one row fits (568 x 262); the next button stands beside Coins
+		MenuRowMax = 3, -- where only one row fits (phones up to 315 px high); the next one stands beside Coins
 		HintWidth = 300, -- load hint, top row
 		-- Free for later features: event rows top right (as #46), Rebirth bottom centre.
 		Reserved = table.freeze({ EventWidth = 170, EventRowGap = 6, EventRows = 3, RebirthWidth = 220 }),

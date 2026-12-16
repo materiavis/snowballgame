@@ -1,92 +1,30 @@
 --!strict
--- The Simulator HUD of #196 (ADR 0020 "Simulator HUD"): real text sizes over a sweep of phones and
--- short desktop windows, its share of the screen, the room kept for later features, tooltips, badges,
--- "+X" and the load hint beside a window.
+-- Places and text sizes of the Simulator HUD (ADR 0020 "Simulator HUD"): real text sizes over a
+-- sweep of phones and short desktop windows, its share of the screen and the room kept for later.
 
 local T = require("../../TestKit")
 local Layout = require("../../../src/client/Ui/Layout")
 local ScreenHarness = require("./ScreenHarness")
+local HudSetup = require("./HudSetup")
 local TextMetrics = require("./TextMetrics")
 local Ui = require("../../../src/shared/Config/Ui") :: any
 local UiTheme = require("../../../src/shared/Config/UiTheme") :: any
 local Zones = require("../../../src/shared/Config/Zones") :: any
 
 type Rect = Layout.Rect
-type Size = { width: number, height: number, touch: boolean }
+type Size = HudSetup.Size
 
-local PHONE: Size = { width = 844, height = 390, touch = true }
-local SMALL: Size = { width = 667, height = 317, touch = true }
-local SMALLEST: Size = { width = 568, height = 262, touch = true }
-local DESKTOP: Size = { width = 1920, height = 1080, touch = false }
-
--- Real phones and everything between them, and windows a PC player can make.
-local SWEEP: { Size } = { SMALLEST, { width = 568, height = 320, touch = true } }
-for _, s in { { 640, 302 }, { 640, 360 }, { 720, 302 }, { 667, 375 } } do
-	table.insert(SWEEP, { width = s[1], height = s[2], touch = true })
-end
-for width = 667, 1366, 33 do
-	for height = 302, math.min(800, math.floor(width * 0.75)), 31 do
-		table.insert(SWEEP, { width = width, height = height, touch = true })
-	end
-end
-for _, s in { { 800, 600 }, { 1280, 540 }, { 1280, 570 }, { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 } } do
-	table.insert(SWEEP, { width = s[1], height = s[2], touch = false })
-end
--- A few of them for the tests that start the whole HUD.
-local SCREENS: { Size } = {
-	SMALLEST,
-	SMALL,
-	{ width = 740, height = 360, touch = true },
-	PHONE,
-	{ width = 932, height = 430, touch = true },
-	{ width = 1366, height = 800, touch = true },
-	{ width = 800, height = 600, touch = false },
-	{ width = 1280, height = 570, touch = false },
-	DESKTOP,
-}
-local PORTRAIT: { Size } = {
-	{ width = 375, height = 609, touch = true },
-	{ width = 390, height = 788, touch = true },
-	{ width = 509, height = 848, touch = false },
-}
-
-local ATTRIBUTES = {
-	DataLoadStatus = "Loaded",
-	Coins = 1234,
-	ZonesUnlocked = "1,2,3",
-	PetInventory = "",
-	BallSizeMetres = 1.8,
-	BallZone = 3,
-}
-
-local function name(s: Size): string
-	return `{s.width}x{s.height}`
-end
-
-local function start(size: Size, changes: { [string]: any }?): (any, any)
-	local attributes: { [string]: any } = table.clone(ATTRIBUTES)
-	for key, value in changes or {} :: { [string]: any } do
-		attributes[key] = value
-	end
-	local screens = ScreenHarness.start("simulator", size, attributes)
-	-- The Lobby button comes from the travel feature, which the harness does not start.
-	screens.menu.registerButton({ id = "Lobby", activate = function() end })
-	local gui = screens.gui("SimulatorHud")
-	screens.h.layout(gui)
-	return screens, gui
-end
-
--- The size Roblox would draw a fitted label in: its box, its font's real widths and its limit.
-local function drawn(screens: any, label: any, text: string?): number
-	local _, _, width, height = screens.h.rect(label)
-	local limit = label:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize
-	local plain = string.gsub(text or label.Text, "<[^>]+>", "") -- without rich text tags
-	return (TextMetrics.fit(label.Font.Name, plain, limit, width, height))
-end
-
-local function longer(text: string): string
-	return text .. string.sub(" longer longer longer", 1, math.ceil(#text * 0.4))
-end
+local PHONE = HudSetup.PHONE
+local SMALL = HudSetup.SMALL
+local SMALLEST = HudSetup.SMALLEST
+local SWEEP = HudSetup.SWEEP
+local SCREENS = HudSetup.SCREENS
+local PORTRAIT = HudSetup.PORTRAIT
+local ATTRIBUTES = HudSetup.ATTRIBUTES
+local name = HudSetup.name
+local start = HudSetup.start
+local drawn = HudSetup.drawn
+local longer = HudSetup.longer
 
 local function parts(hud: Layout.HudLayout): { [string]: Rect }
 	local result: { [string]: Rect } = {
@@ -190,32 +128,57 @@ return T.suite("Ui Simulator HUD (#196)", function(test)
 		end
 	end)
 
-	test("the load hint: a panel with a warning sign, 14 px, also on the smallest phone", function()
-		for _, s in SCREENS do
-			local screens, gui = start(s, { DataLoadStatus = "Failed" })
-			local hint = gui.LoadHint
-			T.equal(hint.Visible, true)
-			T.equal(hint.Line.IconSlot.Icon:GetAttribute("Icon"), "Warning")
-			T.equal(hint.Line.Message.Text, Ui.Text.LoadFailed)
-			T.isTrue(drawn(screens, hint.Line.Message) >= 14, `{name(s)}: {drawn(screens, hint.Line.Message)} px`)
-			T.isTrue(drawn(screens, hint.Line.Message, longer(Ui.Text.LoadFailed)) >= 8, `{name(s)} +40 %`)
-			T.equal(gui.Coins.Value.Text, Ui.Text.Missing)
-			screens.set("DataLoadStatus", "Loaded")
-			T.equal(hint.Visible, false)
+	test("+X has at least 18 px wherever it shows, up to the widest amount", function()
+		local shown = 0
+		for _, s in SWEEP do
+			for count = 0, #Ui.LeftButtons do
+				local hud = Layout.hud(s, Ui, count)
+				if hud.gain then
+					shown += 1
+					for _, text in { "+3.4K", "+999.9K", "+222.2M", "+999.9Qa", "+222.2Qa", "+999.9Sx" } do
+						local most = Layout.px(Ui.TextSize.KeyValue, hud.scale)
+						local size = TextMetrics.fit("FredokaOne", text, most, hud.gain.width, hud.gain.height)
+						T.isTrue(size >= 18, `{name(s)} with {count}: "{text}" {size} px`)
+					end
+				end
+			end
+		end
+		T.isTrue(shown > 0)
+		-- The phones of the reviews, with today's three buttons, in the running HUD.
+		for _, size in { { 667, 317 }, { 740, 302 }, { 812, 317 }, { 844, 332 } } do
+			local s = { width = size[1], height = size[2], touch = true }
+			T.isTrue(Layout.hud(s, Ui, 3).gain ~= nil, name(s))
+			local screens = ScreenHarness.start("simulator", s, ATTRIBUTES)
+			local gui = screens.gui("SimulatorHud")
+			screens.set("Coins", ATTRIBUTES.Coins + 999900)
+			screens.h.layout(gui)
+			T.equal(gui.Coins.Gain.Text, "+999.9K")
+			T.equal(gui.Coins.Gain.Visible, true)
+			T.isTrue(drawn(screens, gui.Coins.Gain) >= 18, `{name(s)}: {drawn(screens, gui.Coins.Gain)} px`)
 		end
 	end)
 
-	test("the load hint goes while a window covers its place, and only then", function()
-		for _, s in SCREENS do
-			local screens, gui = start(s, { DataLoadStatus = "Failed" })
-			local window = Layout.window(s, Ui).rect
-			local meets = Layout.overlaps(Layout.hud(s, Ui, #screens.menu.visibleButtons()).hint, window)
-			T.equal(meets, s.touch, `{name(s)}: touch windows are docked at the hint`)
-			for _, id in { "Pets", "Upgrades" } do
-				screens.menu.open(id)
-				T.equal(gui.LoadHint.Visible, not meets, `{name(s)} {id} open`)
-				screens.menu.close(id)
-				T.equal(gui.LoadHint.Visible, true, `{name(s)} {id} closed`)
+	test("the HUD's own texts keep their floors over the whole sweep", function()
+		for _, s in SWEEP do
+			local hud = Layout.hud(s, Ui, #Ui.LeftButtons)
+			local inner = Layout.ballPanel(hud.ballSize.width, hud.scale, Ui, hud.ballCovered)
+			local function check(font: string, text: string, base: number, width: number, height: number, floor: number)
+				local size = TextMetrics.fit(font, text, Layout.px(base, hud.scale), width, height)
+				T.isTrue(size >= floor, `{name(s)} "{text}": {size} px, at least {floor}`)
+			end
+			check("FredokaOne", "99.9 m", Ui.TextSize.Value, inner.value.width, inner.value.height, 18)
+			check(
+				"BuilderSansBold",
+				Ui.Text.BallSizeMax,
+				Ui.TextSize.Hint,
+				inner.caption.width,
+				inner.caption.height,
+				14
+			)
+			check("BuilderSansBold", "99.9 m", Ui.TextSize.Caption, inner.goal.width, inner.goal.height, 12)
+			local padding = 2 * Layout.px(Ui.Hud.BallPanel.PaddingX, hud.scale)
+			for _, zone in Zones.Names do
+				check("BuilderSansBold", zone, Ui.TextSize.Hint, hud.zoneName.width - padding, hud.zoneName.height, 14)
 			end
 		end
 	end)
@@ -350,94 +313,5 @@ return T.suite("Ui Simulator HUD (#196)", function(test)
 				check(gui.Popup.Body.Text, if s ~= SMALLEST then 18 elseif open then 12 else 14)
 			end
 		end
-	end)
-
-	test("the size with its bar and goal, MAX! and the placeholders", function()
-		local screens, gui = start(PHONE)
-		local panel = gui.BallSize
-		T.equal(panel.Value.Text, "1.8 m")
-		T.equal(panel.ZoneProgress.Value.Text, "3.1 m")
-		T.near(panel.ZoneProgress.Fill.Size.X.Scale, 1.8 / 3.125, 1e-6)
-		T.equal(gui.ZoneName.Value.Text, "Alpine Hut")
-		T.equal(panel.Caption.Text, Ui.Text.BallSize)
-		screens.set("BallIsMax", true)
-		T.equal(panel.Caption.Text, Ui.Text.BallSizeMax)
-		screens.set("BallZone", nil)
-		T.equal(panel.ZoneProgress.Value.Text, Ui.Text.ProgressPlaceholder)
-		T.equal(gui.ZoneName.Value.Text, Ui.Text.ZoneNamePlaceholder)
-		T.equal(panel.Caption.AutoLocalize and gui.ZoneName.Value.AutoLocalize, true, "words translate")
-		T.equal(panel.Value.AutoLocalize or panel.ZoneProgress.Value.AutoLocalize, false, "numbers do not")
-	end)
-
-	test("menu buttons are icons with their name and key in the tooltip", function()
-		local screens, gui = start(DESKTOP)
-		local move = { UserInputType = screens.h.Enum.UserInputType.MouseMovement }
-		for id, keys in { Upgrades = "U", Pets = "P", ZoneTeleport = "T", Lobby = "L" } do
-			local button = gui:FindFirstChild(`{id}Button`)
-			T.equal(button.Visible, true, id)
-			T.equal(button.Text, "", `{id} has no text`)
-			T.equal(button.IconSlot.Icon:GetAttribute("Icon"), id)
-			screens.h.fire(button, "InputBegan", move)
-			T.equal(gui.Tooltip.Label.Text, Ui.Text[id])
-			T.equal(gui.Tooltip.Key.Text, keys)
-			screens.h.fire(button, "InputEnded", move)
-			T.equal(gui:FindFirstChild("Tooltip"), nil, `{id} tooltip is gone`)
-		end
-	end)
-
-	test("the tooltip's key follows the device", function()
-		local label = start(PHONE).h.load("Client/Ui/KeyLabel")
-		T.equal(label.text("KeyboardMouse", Ui.Keybinds.Pets), "P")
-		T.equal(label.text("Gamepad", Ui.Keybinds.Pets), UiTheme.DPadKeys.Left)
-		T.equal(label.text("Gamepad", Ui.Keybinds.Upgrades), UiTheme.DPadKeys.Right)
-		T.equal(label.text("Gamepad", Ui.Keybinds.Lobby), nil, "no D-pad direction")
-		T.equal(label.text("Touch", Ui.Keybinds.Pets), nil)
-	end)
-
-	test("the button of the open window is marked, from any way to open it", function()
-		local screens, gui = start(PHONE)
-		T.equal(gui.PetsButton:GetAttribute("State"), "Normal")
-		screens.menu.open("Pets")
-		T.equal(gui.PetsButton:GetAttribute("State"), "Selected")
-		T.equal(gui.UpgradesButton:GetAttribute("State"), "Normal")
-		screens.h.fire(gui.PetsButton, "Activated")
-		T.equal(screens.menu.isOpen("Pets"), false, "a press closes it again")
-		T.equal(gui.PetsButton:GetAttribute("State"), "Normal")
-	end)
-
-	test("a badge shows until the player opens the content", function()
-		local screens, gui = start(PHONE)
-		T.equal(gui.PetsButton.Badge.Visible, false)
-		screens.menu.setBadge("Pets", 3)
-		screens.menu.setBadge("Lobby", true)
-		T.equal(gui.PetsButton.Badge.Visible, true)
-		T.equal(gui.PetsButton.Badge.Count.Text, "3")
-		T.equal(gui.LobbyButton.Badge.Visible, true)
-		screens.menu.open("Upgrades")
-		T.equal(gui.PetsButton.Badge.Visible, true, "another window keeps it")
-		screens.menu.open("Pets")
-		T.equal(gui.PetsButton.Badge.Visible, false)
-		screens.h.fire(gui.LobbyButton, "Activated")
-		T.equal(gui.LobbyButton.Badge.Visible, false)
-		T.throws(function()
-			screens.menu.setBadge("Shop", 1)
-		end, "unknown button")
-	end)
-
-	test("+X shows beside Coins where there is room, but not again after a flying amount", function()
-		local screens, gui = start(PHONE)
-		local gain = gui.Coins.Gain
-		screens.set("Coins", 4634)
-		T.equal(gain.Visible, true)
-		T.equal(gain.Text, "+3.4K")
-		T.isTrue(drawn(screens, gain) >= 14, "+X is readable")
-		screens.h.finishTweens()
-		T.equal(gui.Coins.Value.Text, "4.6K")
-		screens.h.advance(UiTheme.Motion.GainShow)
-		T.equal(gain.Visible, false)
-
-		local tiny, tinyGui = start(SMALLEST)
-		tiny.set("Coins", 9999)
-		T.equal(tinyGui.Coins.Gain.Visible, false, "the Lobby button stands there")
 	end)
 end)

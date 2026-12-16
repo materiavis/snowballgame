@@ -322,6 +322,10 @@ function Harness.new(): Harness
 						end,
 					})
 				end,
+				-- Runs with the next advance(), also advance(0).
+				defer = function(callback: () -> ())
+					table.insert(timers, { at = now, callback = callback })
+				end,
 				spawn = function(callback: (...any) -> (), ...: any)
 					callback(...)
 				end,

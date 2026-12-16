@@ -53,7 +53,7 @@ local UiTheme = {
 	-- TakeBackShare: how far a gain may have counted up and still go back for an amount in the air.
 	Currency = table.freeze({ TakeBackShare = 0.2, IconInset = 6, PaddingRight = 12 }),
 	Scroll = table.freeze({ Thickness = 6, Gap = 6, Rail = 2 }),
-	Message = table.freeze({ Icon = 20, Gap = 6, PaddingX = 10, PaddingY = 4 }),
+	Message = table.freeze({ Icon = 20, Gap = 6, PaddingX = 7, PaddingY = 4 }),
 	Tabs = table.freeze({ MarkerWidth = 0.4, MarkerHeight = 3, MarkerBottom = 0.86 }),
 	State = table.freeze({ Icon = 34, Gap = 8, MeetFraction = 0.45 }),
 
