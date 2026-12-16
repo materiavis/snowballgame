@@ -90,6 +90,13 @@ return T.suite("Ui Theme (ADR 0020)", function(test)
 		readable(C.Text, C.Primary, "badge")
 	end)
 
+	test("the scrollbar thumb stands out from windows, cards and its rail (3:1)", function()
+		for _, key in { "Surface", "SurfaceRaised", "Outline" } do
+			local ratio = contrast(C.ScrollThumb, C[key])
+			T.isTrue(ratio >= 3, string.format("thumb on %s is %.2f:1", key, ratio))
+		end
+	end)
+
 	test("every button face carries its text in every state", function()
 		local buttons = UiTheme.Buttons
 		for variant, colours in buttons do
