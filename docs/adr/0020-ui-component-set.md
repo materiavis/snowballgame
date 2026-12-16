@@ -1,6 +1,6 @@
 # 0020: UI component set, image mapping and request helper
 
-**Status:** Accepted with merge of PR #201. Points 8 and 9: Accepted with merge of PR #208. Point 10: Accepted with merge of PR #PRNUM.
+**Status:** Accepted with merge of PR #201. Points 8 and 9: Accepted with merge of PR #208. Point 10: Accepted with merge of PR #210.
 
 Builds on [ADR 0008](0008-hud-and-windows.md) (plain Instances, layout, window stack), which stays valid. Source: #196, part of #195.
 
@@ -57,7 +57,7 @@ Rules the parts share:
 
 **9. A list keeps a gap to its scrollbar.** `ScrollArea.contentWidth` gives the width for the rows: all of it while they fit, else up to the gap before the bar. The thumb has 3:1 contrast on every surface and runs on a thin rail, a line as long as the canvas.
 
-**10. Simulator HUD** (PR #PRNUM). Replaces parts of ADR 0008 "HUD scaffold (#90)" for the Simulator. The button registry, the keys and the places of Coins, ball size and button column stay; the Lobby HUD is unchanged.
+**10. Simulator HUD** (PR #210). Replaces parts of ADR 0008 "HUD scaffold (#90)" for the Simulator. The button registry, the keys and the places of Coins, ball size and button column stay; the Lobby HUD is unchanged.
 - **Ball size** is one panel (`BallPanel`): caption or MAX!, the size, and the bar under them with the zone maximum at its end. The size is no longer repeated in the bar. The zone name hangs from the panel on a plate. Paths: `BallSize.Value`, `BallSize.ZoneProgress`, `ZoneName.Value`.
 - **Menu buttons** are square `IconButton`s, still `SimulatorHud.<Id>Button`. Name and key are in the tooltip. `KeyLabel` takes the key from `TutorialGlyphs.menuKey`, so a tooltip and a tutorial hint name the same key. The button of the open window is marked.
 - **Badges** belong to `MenuController` (`setBadge`, `badge`). One goes when the player opens the window or uses the button. It is not saved. No feature sets one yet; `HudTestButtons` shows two samples.
@@ -93,6 +93,6 @@ Four parallel reworks on one tested set give one look and no duplicates. The sta
 
 - New screens use the modules and take no look values of their own. A missing part is added to the set, not built in a screen.
 - `setOpen(false)` now comes 0.15 s after `MenuController.close`. Code that needs to know whether a window is open asks `MenuController.isOpen`, not `root.Visible`.
-- On a 568 x 262 screen sentences, find names and rarities have 14 px with four buttons. Two cases stay under the floors: the longest sentence beside an open window (12 px), and the two chest amounts (14 px, floor 18).
+- On a 568 x 262 screen sentences, find names and rarities have 14 px with four buttons. Under the floors stay the longest sentence beside an open window (12 px), and as values (floor 18) the chest amounts and, beside a window, a price (14 px).
 - The server has no channel that says why it refused `UpgradeBuy`, `PetEquip` or `ZoneUnlock`. Until there is one, a refusal shows as the 5 s timeout. Adding one is a separate decision.
 - The headless harness shows that the code runs and what it sets. How Roblox draws it, touch and gamepad behaviour still need Studio and a device.
