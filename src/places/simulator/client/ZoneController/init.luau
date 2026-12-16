@@ -14,19 +14,17 @@ local UserInputService = game:GetService("UserInputService")
 
 local Client = script.Parent.Parent
 local UiFolder = Client:WaitForChild("Ui")
-local Components = require(UiFolder:WaitForChild("Components"))
-local Layout = require(UiFolder:WaitForChild("Layout"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
 local Controllers = Client:WaitForChild("Controllers")
 local MenuController = require(Controllers:WaitForChild("MenuController"))
 local PopupController = require(Controllers:WaitForChild("PopupController"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DisplayConfig = require(Shared:WaitForChild("Config"):WaitForChild("Display")) :: any
-local NumberFormat = require(Shared:WaitForChild("NumberFormat")) :: any
 local PopupAmount = require(Shared:WaitForChild("PopupAmount"))
 local Barriers = require(script:WaitForChild("Barriers"))
 local TeleportWindow = require(script:WaitForChild("TeleportWindow"))
 local UnlockWindow = require(script:WaitForChild("UnlockWindow"))
+local ZoneRequests = require(script:WaitForChild("ZoneRequests"))
 
 local Ui = Theme.Config
 
@@ -49,14 +47,39 @@ function ZoneController.Start()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = Ui.DisplayOrder.Hud
 
-	local unlock = UnlockWindow.build(function()
-		MenuController.close(UNLOCK_WINDOW)
-	end)
+	-- A press on a greyed button repeats its pop-up, but not while the same one still shows.
+	local lastShown: { [string]: number } = {}
+	local function sayOnce(key: string, number: number)
+		local now = os.clock()
+		if now - (lastShown[key] or -math.huge) >= Ui.Popup.DurationSeconds then
+			lastShown[key] = now
+			PopupController.show(key, { number })
+		end
+	end
+
+	local unlock = UnlockWindow.build({
+		close = function()
+			MenuController.close(UNLOCK_WINDOW)
+		end,
+		showMissing = function(missing: number)
+			sayOnce("BarrierNeedMore", missingUp(missing))
+		end,
+	})
 	unlock.window.root.Parent = gui
-	local teleport = TeleportWindow.build(function()
-		MenuController.close(TELEPORT_WINDOW)
-	end)
+	local teleport = TeleportWindow.build({
+		close = function()
+			MenuController.close(TELEPORT_WINDOW)
+		end,
+		showWait = function(seconds: number)
+			sayOnce("ZoneTeleportWait", seconds)
+		end,
+	})
 	teleport.window.root.Parent = gui
+	ZoneRequests.onPopup(function(key: string, value: number?)
+		lastShown[key] = os.clock()
+		unlock.answered(key)
+		teleport.answered(key, value)
+	end)
 
 	local function relayout()
 		local size = gui.AbsoluteSize
@@ -64,17 +87,8 @@ function ZoneController.Start()
 			return
 		end
 		local screen = { width = size.X, height = size.Y, touch = UserInputService.TouchEnabled }
-		local scale = Layout.scale(screen, Ui)
-		local button = Layout.button(screen, Ui)
-		local windowLayout = Layout.window(screen, Ui)
-		-- Same content box as Components.applyWindow.
-		local contentWidth = math.max(0, windowLayout.rect.width - 2 * windowLayout.padding)
-		local contentHeight =
-			math.max(0, windowLayout.rect.height - windowLayout.titleHeight - 2 * windowLayout.padding)
-		Components.applyWindow(unlock.window, windowLayout, scale)
-		unlock.layout(contentWidth, button, scale)
-		Components.applyWindow(teleport.window, windowLayout, scale)
-		teleport.layout(contentWidth, contentHeight, button, scale)
+		unlock.layout(screen)
+		teleport.layout(screen)
 	end
 
 	MenuController.register({
@@ -83,6 +97,9 @@ function ZoneController.Start()
 		selection = unlock.window.close,
 		setOpen = function(open: boolean)
 			unlock.window.root.Visible = open
+			if not open then
+				unlock.closed()
+			end
 		end,
 	})
 	MenuController.register({
@@ -91,7 +108,9 @@ function ZoneController.Start()
 		selection = teleport.window.close,
 		setOpen = function(open: boolean)
 			if open then
-				teleport.refresh()
+				teleport.open()
+			else
+				teleport.closed()
 			end
 			teleport.window.root.Visible = open
 		end,
@@ -101,7 +120,7 @@ function ZoneController.Start()
 
 	Barriers.start({
 		openWindow = function(zone: number, price: number)
-			unlock.prepare(zone, NumberFormat.price(price))
+			unlock.prepare(zone, price)
 			MenuController.open(UNLOCK_WINDOW)
 		end,
 		showMissing = function(missing: number)

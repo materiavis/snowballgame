@@ -70,7 +70,7 @@ function ScreenHarness.start(
 	}
 	h.stubs[`{SIMULATOR}/SimulatorHudController/TestButtons.luau`] = { start = function() end }
 	h.stubs[`{SIMULATOR}/ZoneController/Barriers.luau`] = { start = function() end }
-	h.stubs[`{SIMULATOR}/ZoneController/ZoneRequests.luau`] = {}
+	h.stubs[`{SIMULATOR}/ZoneController/ZoneRequests.luau`] = { onPopup = function() end }
 	h.stubs["src/shared/PlaceInfo.luau"] = { WorldIndex = 1, Mode = "World1" }
 	h.screenSize.width, h.screenSize.height = size.width, size.height
 

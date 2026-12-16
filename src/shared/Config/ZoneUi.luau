@@ -1,7 +1,8 @@
 --!strict
--- Look and feel of the barrier label, the unlock window and the zone teleport window (#39,
--- ADR 0014). Spielraum (concept 7.6: look of the barrier). Texts are in Config.Ui.Text, window
--- sizes and the 44 px floor in Config.Ui (ADR 0008). Studs and seconds unless named otherwise.
+-- Look and feel of the barrier sign, the unlock window and the zone teleport window (#39, #198,
+-- ADR 0014). Spielraum (concept 7.6: look of the barrier). Pure data. Shared tokens and the older
+-- texts stay in Config.Ui; new texts of these screens go here. Studs and seconds in the first part,
+-- base pixels (scaled with the layout scale) in the windows.
 
 local ZoneUi = {
 	-- The character "walks into" a barrier when its root is inside the barrier's box grown by
@@ -10,25 +11,80 @@ local ZoneUi = {
 	WalkInMargin = 3,
 	WalkInInterval = 0.1,
 
-	-- Label above a barrier ("Zone 2 · 320"): a BillboardGui at the barrier's LabelAnchor, else
-	-- this far above the top of its PrimaryPart. Size in studs, so it reads like a sign.
+	-- Sign above a barrier: a BillboardGui at the barrier's LabelAnchor, else OffsetStuds above the
+	-- top of its PrimaryPart. All in studs. WidthStuds is the most it takes; the sign itself is as
+	-- wide as its text.
 	Label = table.freeze({
-		WidthStuds = 14,
-		HeightStuds = 3,
+		WidthStuds = 24,
+		HeightStuds = 5.8,
 		OffsetStuds = 3,
 		MaxDistance = 200,
-		TextSize = 32,
+		-- Between these distances the sign scales with the world. Nearer it stops growing, farther
+		-- away it stops shrinking, so its text keeps 14 px and its price 18 px on a 360 px high screen.
+		DistanceLowerLimit = 25,
+		DistanceUpperLimit = 33,
+
+		Outline = 0.14, -- dark edge, then the border, then the face
+		Border = 0.28,
+		Corner = 1.2,
+		PaddingX = 0.9,
+		Gap = 0.5,
+		Icon = 2.9,
+		CoinIcon = 2.2,
+		CoinGap = 0.3,
+		TitleSize = 1.85, -- text sizes
+		PriceSize = 2.35,
+		SoonSize = 1.8,
+		LineOverlap = 0.25, -- the two lines' boxes are higher than their letters
+		-- A new text width smaller than this share of the sign changes nothing: the font steps in
+		-- whole pixels while the camera moves.
+		WidthTolerance = 0.01,
 	}),
 
-	-- Rows of both windows are ButtonBase high (scaled, at least Config.Ui.MinTouchTarget).
+	-- Both windows: the round snow badge with the zone number, and the lines of the fonts in text
+	-- sizes, so no letter is cut.
+	DisplayLine = 1.21,
+	TextLine = 1.26,
+
 	UnlockWindow = table.freeze({
-		-- The question takes this many button heights above the Yes and No buttons.
-		QuestionRows = 2,
-		Gap = 8,
+		Badge = 46,
+		BadgeGap = 12,
+		LineOverlap = 3, -- between question and name
+		-- Between the parts, and above and below the price in its pill. Both shrink together on short
+		-- screens, so "Yes" and "No" always end inside the window.
+		Gap = 10,
+		PillPadding = 4,
+		PillPaddingX = 12,
+		PriceIcon = 26,
+		PriceGap = 6,
+		ButtonGap = 8,
 	}),
 	TeleportWindow = table.freeze({
-		Gap = 6,
-		ScrollBarThickness = 6,
+		-- Not scaled: room for a row's gamepad ring, which the list would cut off.
+		Edge = 6,
+		Gap = 8,
+		-- A list that scrolls shows at least Peek of the next row. Where it would not, the gap
+		-- goes down to MinGap and the edge to TightEdge (not scaled); then the rows get higher.
+		Peek = 14,
+		MinGap = 4,
+		TightEdge = 3,
+		TwoColumnsFrom = 420, -- width of the list in pixels
+		StateHeight = 130, -- loading, empty and error on screens where the window follows its content
+
+		PaddingX = 8,
+		Badge = 32,
+		PartGap = 8,
+		Pin = 22,
+		HereIcon = 16,
+		HereGap = 3,
+	}),
+
+	Text = table.freeze({
+		Zone = "Zone {zone}",
+		Question = "Unlock Zone {zone}?",
+		ComingSoon = "Coming soon",
+		YouAreHere = "You are here",
+		NoZones = "No zones to show yet.",
 	}),
 }
 

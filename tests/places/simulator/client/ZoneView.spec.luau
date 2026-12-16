@@ -42,11 +42,7 @@ return T.suite("ZoneView (#39)", function(test)
 		T.equal(ZoneView.walkIn(facts({ canOpen = false, coins = 1e12 })), "None")
 		T.equal(ZoneView.walkIn(facts({ canOpen = false, coins = 0 })), "None")
 		T.equal(ZoneView.canBuy(facts({ canOpen = false })), false, "and no prompt")
-		T.equal(
-			ZoneView.barrierLabel(5, false, { [1] = true }, Text, "30K"),
-			"Zone 6 · Coming soon",
-			"visible, closed label"
-		)
+		T.equal(ZoneView.barrierSign(facts({ canOpen = false, coins = 1e12 })), "ComingSoon", "visible, closed sign")
 	end)
 
 	test("nothing for an open, a far or an unknown barrier", function()
@@ -64,42 +60,69 @@ return T.suite("ZoneView (#39)", function(test)
 		end
 	end)
 
-	test("label: 'Zone N · price' until this player opened it", function()
-		T.equal(ZoneView.barrierLabel(1, true, { [1] = true }, Text, "320"), "Zone 2 · 320")
-		T.equal(ZoneView.barrierLabel(1, true, { [1] = true, [2] = true }, Text, "320"), nil)
-		T.equal(ZoneView.barrierLabel(1, true, nil, Text, "320"), "Zone 2 · 320", "price shown while loading")
+	test("sign: locked, affordable once the coins are enough, gone once open", function()
+		T.equal(ZoneView.barrierSign(facts({ coins = 319 })), "Locked")
+		T.equal(ZoneView.barrierSign(facts({ coins = 320 })), "Affordable")
+		T.equal(ZoneView.barrierSign(facts({ unlocked = { [1] = true, [2] = true } })), nil)
+		T.equal(ZoneView.barrierSign(facts({ loaded = false })), "Locked", "shown while loading")
+		T.equal(ZoneView.barrierSign(facts({ barrierZone = 2, coins = 1e12 })), "Locked", "zone 2 comes first")
 	end)
 
-	test("window question: 'Unlock Zone N for X?'", function()
-		T.equal(ZoneView.question(6, "3.7M", Text), "Unlock Zone 6 for 3.7M?")
+	test("unlock window: ready, too few coins, open, unknown", function()
+		local one = { [1] = true }
+		T.equal(ZoneView.unlockState(true, one, 2, 320, 320), "Ready")
+		local state, missing = ZoneView.unlockState(true, one, 2, 100, 320)
+		T.equal(state, "Poor")
+		T.equal(missing, 220)
+		T.equal(ZoneView.unlockState(true, { [1] = true, [2] = true }, 2, 0, 320), "Open")
+		T.equal(ZoneView.unlockState(false, one, 2, 320, 320), "Unknown")
+		T.equal(ZoneView.unlockState(true, nil, 2, 320, 320), "Unknown")
+		T.equal(ZoneView.unlockState(true, one, 2, nil, 320), "Unknown")
 	end)
+
+	local function teleport(status: any, value: any, current: any, failed: boolean?): (string, { ZoneView.Row })
+		return ZoneView.teleport(
+			status,
+			failed == true,
+			value,
+			current,
+			decode,
+			E.Zones.worldOf,
+			1,
+			E.Config.Zones.Names,
+			Text
+		)
+	end
 
 	test("AC4: the teleport list holds only unlocked zones, with their names", function()
-		local rows = ZoneView.teleportRows("Loaded", "1,3,2", decode, E.Zones.worldOf, 1, E.Config.Zones.Names, Text)
-		T.equal(#(rows :: { any }), 3)
-		local list = rows :: { ZoneView.Row }
-		T.equal(list[1].text, "Zone 1 · Snowline")
-		T.equal(list[2].zone, 2)
-		T.equal(list[3].text, "Zone 3 · Alpine Hut")
-		local one = ZoneView.teleportRows("Loaded", "1", decode, E.Zones.worldOf, 1, E.Config.Zones.Names, Text)
-		T.equal(#(one :: { any }), 1, "a new player: zone 1 only")
+		local kind, rows = teleport("Loaded", "1,3,2", 3)
+		T.equal(kind, "List")
+		T.equal(#rows, 3)
+		T.equal(rows[1].name, "Snowline")
+		T.equal(rows[2].zone, 2)
+		T.equal(rows[3].name, "Alpine Hut")
+		T.equal(rows[3].here, true, "the current zone")
+		T.equal(rows[1].here, false)
+		local _, one = teleport("Loaded", "1", nil)
+		T.equal(#one, 1, "a new player: zone 1 only")
 	end)
 
 	test("AC4: zones of other worlds are not listed here", function()
-		local rows = ZoneView.teleportRows("Loaded", "1,2,11", decode, E.Zones.worldOf, 1, E.Config.Zones.Names, Text)
-		T.equal(#(rows :: { any }), 2)
+		local _, rows = teleport("Loaded", "1,2,11", 1)
+		T.equal(#rows, 2)
+		T.equal((teleport("Loaded", "11", 1)), "Empty")
 	end)
 
 	test("AC4: nothing is listed while not loaded or with a broken attribute", function()
-		for _, status in { "Loading", "Failed", nil } :: { any } do
-			T.equal(ZoneView.teleportRows(status, "1,2", decode, E.Zones.worldOf, 1, E.Config.Zones.Names, Text), nil)
+		for _, status in { "Loading", "Lost", nil } :: { any } do
+			T.equal((teleport(status, "1,2", 1)), "Loading")
 		end
-		for _, value in { nil, "", "1,x", "1,,2", "1.5", 1, "0", "51" } :: { any } do
-			T.equal(
-				ZoneView.teleportRows("Loaded", value, decode, E.Zones.worldOf, 1, E.Config.Zones.Names, Text),
-				nil,
-				tostring(value)
-			)
+		T.equal((teleport("Loaded", nil, 1)), "Loading", "the list follows the status")
+		T.equal((teleport("Failed", nil, 1, true)), "Error")
+		for _, value in { "", "1,x", "1,,2", "1.5", 1, "0", "51" } :: { any } do
+			local kind, rows = teleport("Loaded", value, 1)
+			T.equal(kind, "Empty", tostring(value))
+			T.equal(#rows, 0)
 		end
 	end)
 end)
