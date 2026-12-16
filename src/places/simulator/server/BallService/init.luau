@@ -352,10 +352,24 @@ local function setUpStudio()
 				return "removed"
 			end
 			local root = if state then state.root else nil
-			if map == nil or root == nil or root.Parent == nil then
+			if map == nil or state == nil or root == nil or root.Parent == nil then
 				return "not built: needs Workspace.Map and a living target character"
 			end
-			return TrailTestGeometry.create(map, root, MapConfig.TrailTest, groundParams)
+			local layout = MapConfig.TrailTest
+			local line, start = TrailTestGeometry.create(map, layout, groundParams)
+			-- Like a zone move (ADR 0014): stream in, then character and ball to the start.
+			local player = state.player
+			task.spawn(function()
+				pcall(function()
+					player:RequestStreamAroundAsync(start.Position, layout.StreamTimeout)
+				end)
+				local character = player.Character
+				if character and state.root and state.root.Parent == character then
+					character:PivotTo(start + Vector3.new(0, 3, 0))
+					recovery.place(state, state.root)
+				end
+			end)
+			return `{line}; moving {player.Name} to the start`
 		end,
 		describe = function(state: BallState): string
 			local fraction = string.format("%.3f", state.fraction)

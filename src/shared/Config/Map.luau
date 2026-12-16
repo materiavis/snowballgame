@@ -135,13 +135,18 @@ local Map = {
 	}),
 
 	-- Studio-only test geometry of the track (BallTrailTestGeometry, ADR 0024): a row of flat
-	-- patches in front of the target character, then a stand-in of the square floor. Simulator
+	-- patches along -Z from Origin on the open Placeholder ground, then a stand-in of the square
+	-- floor; the target is moved to Origin. Simulator
 	-- code never switches collision off (ADR 0002), so the patches are sunk into the ground like
 	-- the zone builder's deep snow patches and stick out only PatchRise / FloorRise studs.
 	-- Test fixtures, not design values.
 	TrailTest = table.freeze({
 		FolderName = "BallTrailTest",
-		Start = 10, -- studs from the character to the first patch, along its look direction
+		-- Start of the row on the Placeholder's Snow ground (2048 × 2048, top y 0): x 200 is clear
+		-- of its fixtures (x -60..60) and of the recovery test geometry (x -320..-50).
+		Origin = table.freeze({ 200, 0, 300 }),
+		StreamTimeout = 5, -- seconds RequestStreamAroundAsync may take before the move
+		Start = 10, -- studs from Origin to the first patch, along -Z
 		PatchWidth = 16,
 		PatchLength = 24,
 		PatchGap = 12, -- plain snow between two patches

@@ -3,10 +3,12 @@
 -- Only bound in Studio at PlaceId 0; the map files stay as they are. World 1's zones have only
 -- Snow and DeepSnow, and the Placeholder's ice and grass lie behind the zone walls, so AC1 (no
 -- track on ice and grass) is not reachable by walking. The square floor of #243 is not on main
--- yet, so the owner rule "no track and no dust on the plate" is not reachable either.
+-- yet, so the owner rule "no track and no dust on the plate" is not reachable either. Zone 1
+-- has no free straight lane of that length (scale, stations, rocks), so the row lies on the
+-- open Placeholder ground and BallService moves the target there.
 --
--- One folder below Workspace.Map (the scope of the floor index, ADR 0009), in front of the
--- target character along its look direction: flat patches tagged Ice, Grass and DeepSnow, then
+-- One folder below Workspace.Map (the scope of the floor index, ADR 0009), from
+-- Config.Map.TrailTest.Origin along -Z: flat patches tagged Ice, Grass and DeepSnow, then
 -- a stand-in of the square floor: a Model named like a placed copy of the kit template, with an
 -- invisible Foot and a visible grey disc, both with CanQuery and CanTouch off as in the kit
 -- (world/kits/world1.rbxmx, SquareFloor_1). Simulator code never switches collision off (ADR
@@ -19,7 +21,7 @@ local CollectionService = game:GetService("CollectionService")
 
 local TrailTestGeometry = {}
 
-local GROUND_RAY = 50 -- studs below the character's root part
+local GROUND_RAY = 100 -- studs, the ray starts half of it above Origin
 
 local function flatPart(parent: Instance, name: string, size: Vector3, cframe: CFrame): Part
 	local part = Instance.new("Part")
@@ -59,15 +61,16 @@ local function vector(v: Vector3): string
 	return string.format("(%.1f, %.1f, %.1f)", v.X, v.Y, v.Z)
 end
 
--- Builds the row in front of `root` (replacing an earlier one); returns a line for the log.
--- `groundParams` is BallService's ground filter (every ball and every character excluded).
-function TrailTestGeometry.create(map: Instance, root: BasePart, layout: any, groundParams: RaycastParams): string
+-- Builds the row (replacing an earlier one). Returns a line for the log and the start: on the
+-- ground at Origin, facing along the row (-Z). `groundParams` is BallService's ground filter
+-- (every ball and every character excluded).
+function TrailTestGeometry.create(map: Instance, layout: any, groundParams: RaycastParams): (string, CFrame)
 	TrailTestGeometry.remove(map, layout)
-	local look = root.CFrame.LookVector
-	local forward = Vector3.new(look.X, 0, look.Z)
-	forward = if forward.Magnitude > 1e-3 then forward.Unit else Vector3.new(0, 0, -1)
-	local hit = workspace:Raycast(root.Position, Vector3.new(0, -GROUND_RAY, 0), groundParams)
-	local origin = Vector3.new(root.Position.X, if hit then hit.Position.Y else root.Position.Y - 3, root.Position.Z)
+	local o = layout.Origin
+	local above = Vector3.new(o[1], o[2] + GROUND_RAY / 2, o[3])
+	local hit = workspace:Raycast(above, Vector3.new(0, -GROUND_RAY, 0), groundParams)
+	local origin = Vector3.new(o[1], if hit then hit.Position.Y else o[2], o[3])
+	local forward = Vector3.new(0, 0, -1)
 	-- Forward is -Z in this frame.
 	local frame = CFrame.lookAt(origin, origin + forward)
 
@@ -93,9 +96,9 @@ function TrailTestGeometry.create(map: Instance, root: BasePart, layout: any, gr
 	local centre = frame * CFrame.new(0, lift, -(along + layout.FloorDiameter / 2))
 	buildFloor(folder, layout, centre)
 	folder.Parent = map
-	return `built ahead of {root.Parent and root.Parent.Name or "?"} along {vector(forward)}: `
-		.. `{table.concat(names, ", ")} studs, then {layout.FloorName} centre={vector(centre.Position)} `
-		.. `diameter={layout.FloorDiameter}`
+	local line = `built from {vector(origin)} along {vector(forward)}: {table.concat(names, ", ")} studs, `
+		.. `then {layout.FloorName} centre={vector(centre.Position)} diameter={layout.FloorDiameter}`
+	return line, frame
 end
 
 function TrailTestGeometry.remove(map: Instance?, layout: any)

@@ -265,9 +265,7 @@ return T.suite("Ball track and dust wiring (#236)", function(test)
 		local studio = SourceSection.between(BALL_SERVICE, "local function setUpStudio", "function BallService.Start")
 		T.isTrue(string.find(studio, "BallTrailConfig.ReducedEffectsAttribute, enabled", 1, true) ~= nil)
 		T.isTrue(string.find(studio, "state.player:LoadCharacter()", 1, true) ~= nil)
-		T.isTrue(
-			string.find(studio, "TrailTestGeometry.create(map, root, MapConfig.TrailTest, groundParams)", 1, true)
-				~= nil
-		)
+		T.isTrue(string.find(studio, "TrailTestGeometry.create(map, layout, groundParams)", 1, true) ~= nil)
+		T.isTrue(string.find(studio, "recovery.place(state, state.root)", 1, true) ~= nil, "ball to the start")
 	end)
 end)
