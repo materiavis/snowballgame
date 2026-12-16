@@ -140,6 +140,7 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 		balance = nextBalance
 		if nextBalance == nil then
 			value.Text = Ui.Text.Missing
+			gain.Visible = false
 		elseif DisplayMath.shouldCount(previous, nextBalance) then
 			local grown = DisplayMath.gain(previous, nextBalance)
 			if grown and not quiet then

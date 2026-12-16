@@ -6,7 +6,7 @@
 
 export type Rect = { x: number, y: number, width: number, height: number }
 export type Size = { width: number, height: number }
-export type Line = { panel: Size, icon: Rect, text: Rect }
+export type Line = { panel: Size, icon: Rect, second: Rect?, text: Rect }
 export type Rarity = { panel: Size, symbol: Rect, name: Rect, detail: Rect }
 
 local PopupShape = {}
@@ -20,7 +20,8 @@ local function px(base: number, scale: number): number
 end
 
 -- Icon and text. `text` is what the text takes (TextBounds); it is left aligned, centred in height.
-function PopupShape.line(limit: Size, text: Size, shape: any, scale: number): Line
+-- With `perLine` the text has two lines, each with its own smaller icon in front of it.
+function PopupShape.line(limit: Size, text: Size, shape: any, scale: number, perLine: boolean?): Line
 	local left = px(shape.PaddingLeft, scale)
 	local icon = math.min(px(shape.IconSize, scale), limit.height)
 	local textX = left + icon + px(shape.IconGap, scale)
@@ -28,9 +29,15 @@ function PopupShape.line(limit: Size, text: Size, shape: any, scale: number): Li
 	local padY = px(shape.PaddingY, scale)
 	local boxHeight = limit.height - 2 * padY
 	local height = math.min(limit.height, math.max(px(shape.MinHeight, scale), math.ceil(text.height) + 2 * padY))
+	local line = math.ceil(text.height) / 2
+	local small = math.min(icon, math.floor(line))
+	local smallX = left + icon - small
 	return {
 		panel = { width = math.min(limit.width, textX + math.ceil(text.width) + right), height = height },
-		icon = rect(left, (height - icon) / 2, icon, icon),
+		icon = if perLine
+			then rect(smallX, height / 2 - (line + small) / 2, small, small)
+			else rect(left, (height - icon) / 2, icon, icon),
+		second = if perLine then rect(smallX, height / 2 + (line - small) / 2, small, small) else nil,
 		text = rect(textX, (height - boxHeight) / 2, limit.width - textX - right, boxHeight),
 	}
 end

@@ -70,6 +70,7 @@ local Ui = {
 		Height = 72,
 		LineHeight = 40, -- a pop-up with one line (PopupUi.Shape.MinHeight)
 		MinWidth = 90,
+		CentredMinWidth = 240, -- with less, the space may reach beside the middle of the screen
 		MinHeight = 28,
 		DurationSeconds = 1.5,
 		MaxQueued = 3,

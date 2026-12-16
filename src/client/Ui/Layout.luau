@@ -27,6 +27,9 @@ export type LobbyLayout = {
 	snowCoins: Rect,
 	snowCoinsGain: Rect?,
 	hint: Rect,
+	-- Both balances with their "+X". Whatever else shows over the Lobby (pop-ups, the portal
+	-- countdown) keeps off these.
+	taken: { Rect },
 	-- Free for Shop, Trade and Settings. Nothing draws here.
 	reserved: { menuButtons: { Rect } },
 }
@@ -280,11 +283,20 @@ function Layout.lobbyHud(screen: Screen, ui: any): LobbyLayout
 	local hintW = math.max(0, math.min(Layout.px(hud.HintWidth, scale), w - leftLimit - margin))
 	local hint = rect(math.max(leftLimit, math.floor((w - hintW) / 2)), margin, hintW, button)
 
-	-- The hint does not count: it only shows without a balance.
+	-- The hint does not count: it only shows without a balance, and then there is no "+X".
 	local function gainOf(r: Rect): Rect?
 		local x = r.x + r.width + gap
 		local width = math.min(Layout.px(hud.GainWidth, scale), w - margin - x)
 		return if width >= Layout.px(hud.GainMinWidth, scale) then rect(x, r.y, width, button) else nil
+	end
+
+	local coinsGain = if stacked then gainOf(coins) else nil
+	local snowCoinsGain = gainOf(snowCoins)
+	local taken = { coins, snowCoins }
+	for _, r in { coinsGain or false, snowCoinsGain or false } :: { any } do
+		if r then
+			table.insert(taken, r)
+		end
 	end
 
 	local first = { x = margin, y = if stacked then margin + 2 * step else margin + step }
@@ -292,10 +304,11 @@ function Layout.lobbyHud(screen: Screen, ui: any): LobbyLayout
 		scale = scale,
 		button = button,
 		coins = coins,
-		coinsGain = if stacked then gainOf(coins) else nil,
+		coinsGain = coinsGain,
 		snowCoins = snowCoins,
-		snowCoinsGain = gainOf(snowCoins),
+		snowCoinsGain = snowCoinsGain,
 		hint = hint,
+		taken = taken,
 		reserved = {
 			menuButtons = menuGrid(hud.Reserved.LobbyButtons, first, first, button, gap, yLimit, hud.MenuRowMax),
 		},
@@ -378,7 +391,14 @@ function Layout.popup(screen: Screen, ui: any, avoid: { Rect }, windowOpen: bool
 	else
 		local half = math.min(maxWidth / 2, centre - left, right - centre)
 		local width = math.max(minWidth, math.floor(2 * half))
-		result = rect(math.floor(centre - width / 2), y, width, height)
+		local x = math.floor(centre - width / 2)
+		if width < Layout.px(p.CentredMinWidth, scale) then
+			-- Off centre rather than narrow: a part close to the middle moves a long text aside
+			-- instead of making it small. A short text still stands in the middle (PopupShape.left).
+			width = math.max(minWidth, math.min(maxWidth, math.floor(right - left)))
+			x = math.max(left, math.min(math.floor(centre - width / 2), math.floor(right) - width))
+		end
+		result = rect(x, y, width, height)
 	end
 	return { rect = result, centre = centre, coversBall = Layout.overlaps(result, zones.ball) }
 end

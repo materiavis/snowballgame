@@ -10,21 +10,13 @@ function LoadStatus.isLoaded(status: any): boolean
 	return status == "Loaded"
 end
 
--- `format` is NumberFormat.number. A missing or invalid balance also shows Text.Missing.
-function LoadStatus.balanceText(status: any, value: any, format: (number) -> string, ui: any): string
-	if not LoadStatus.isLoaded(status) or type(value) ~= "number" then
-		return ui.Text.Missing
-	end
-	local ok, text = pcall(format, value)
-	if not ok then
-		return ui.Text.Missing
-	end
-	return text
-end
-
--- The balance as a number, or nil while there is none to show (Components.CurrencyDisplay).
+-- The balance as a number, or nil while there is none to show (Components.CurrencyDisplay). An
+-- invalid one counts as none: NumberFormat raises an error for NaN and infinity.
 function LoadStatus.balance(status: any, value: any): number?
-	return if LoadStatus.isLoaded(status) and type(value) == "number" then value else nil
+	if not LoadStatus.isLoaded(status) or type(value) ~= "number" then
+		return nil
+	end
+	return if value == value and math.abs(value) < math.huge then value else nil
 end
 
 -- The hint text for a status, or nil for none. Unknown and missing statuses show no hint.

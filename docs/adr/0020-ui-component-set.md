@@ -70,7 +70,11 @@ Rules the parts share:
 - **Balances** are two `CurrencyDisplay`s with their own icon, count-up and "+X". The captions are gone, so the value has the whole height, as in the Simulator. Coins stands in the same place in both. No HUD here uses `valuePanel` any more. It stays for the event rows of #46 (PR #165) and can go once those use the new components.
 - **Load hint** is the `Components.Hint` of point 10, at the top centre.
 - **Room for Shop, Trade and Settings.** `Layout.lobbyHud().reserved.menuButtons` keeps it under the balances, placed like the Simulator's buttons. Nothing is drawn there until a feature works.
-- **Short screens.** Where that row would reach the joystick (under 317 px high), Snow Coins stands beside Coins instead of under it. Coins then has no "+X", because Snow Coins stands in its place.
+- **Short screens.** Where that row would reach the joystick (under 316 px high), Snow Coins stands beside Coins instead of under it. Coins then has no "+X", because Snow Coins stands in its place.
+- **Places to keep free.** `Layout.lobbyHud().taken` lists both balances with their "+X". Pop-ups avoid them, and so does everything else that shows over the Lobby: the HUD keeps the top left, and the portal countdown gives way. The load hint and `reserved.menuButtons` are separate, because they are not always in use.
+- **Pop-ups beside the middle.** The "+X" of Snow Coins ends close to the middle on small screens. Where the centred space gets narrower than `Config.Ui.Popup.CentredMinWidth`, `Layout.popup` uses the whole free width, and a long text moves a little aside instead of getting small. A short text stays in the middle. This holds for every HUD.
+- **Two currencies in one pop-up** (the group chest) have an icon in front of each line. It is the icon with the name of `SecondColour`.
+- **"+X" and balance go together.** When a balance turns to "–", `CurrencyDisplay` hides a running "+X". `LoadStatus.balance` gives no balance for NaN or infinity; `LoadStatus.balanceText` had no caller any more and is gone.
 
 ## Reason
 
