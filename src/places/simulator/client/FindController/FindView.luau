@@ -47,4 +47,31 @@ function FindView.billboardHeight(visual: any, size: number): number
 	return size / (1 - visual.SymbolHeightShare)
 end
 
+-- Height of the stars or crown alone, the same as under a placeholder disc of `size`, so a
+-- model's marker reads as large as a placeholder's.
+function FindView.markerHeight(visual: any, size: number): number
+	return FindView.billboardHeight(visual, size) - size
+end
+
+-- Name of the kit template a find is drawn with, or nil: then it is drawn as the placeholder.
+function FindView.templateName(visual: any, findId: any): string?
+	local name = if type(findId) == "string" then visual.Templates[findId] else nil
+	return if type(name) == "string" and name ~= "" then name else nil
+end
+
+-- Factor that scales a template whose largest dimension is `largest` studs to `size` studs, or
+-- nil for a template without extent (drawn as the placeholder).
+function FindView.modelScale(largest: number, size: number): number?
+	if not (largest > 0 and largest < math.huge) then
+		return nil
+	end
+	return size / largest
+end
+
+-- Distance from the ball centre to the bottom of a model of `height` studs stuck in a ball of
+-- `diameter` studs: InBallSinkShare of its height lies under the surface.
+function FindView.inBallBase(visual: any, diameter: number, height: number): number
+	return math.max(0, diameter / 2 - height * visual.InBallSinkShare)
+end
+
 return table.freeze(FindView)

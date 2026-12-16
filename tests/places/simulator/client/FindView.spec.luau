@@ -2,7 +2,7 @@
 -- Find display (#40, concept 7.7, 8.5, ADR 0016): the client accepts only catalogue finds and
 -- valid slots, spreads the finds stuck in the ball over its surface, sizes them with the ball,
 -- and shows every rarity with its colour and stars or crown (never colour alone). Source checks:
--- no part is created (nothing local can collide), and a sale clears the ball's finds.
+-- no part is built (finds are kit clones or billboards), and a sale clears the ball's finds.
 
 local fs = require("@lune/fs")
 local T = require("../../../TestKit")
@@ -13,6 +13,7 @@ local FindView = require("../../../../src/places/simulator/client/FindController
 local Finds = E.Config.Finds
 local Visual = Finds.Visual
 local CONTROLLER = "src/places/simulator/client/FindController/init.luau"
+local MARKER = "src/places/simulator/client/FindController/FindMarker.luau"
 
 local function code(path: string): string
 	local lines = {}
@@ -82,15 +83,20 @@ return T.suite("FindController view (7.7, 8.5)", function(test)
 		end
 	end)
 
-	test("the controller draws billboards, never parts, and only for its own player", function()
+	test("the controller builds no parts, marks every find's rarity and draws only its own player", function()
 		local source = code(CONTROLLER)
-		T.equal(string.find(source, 'Instance.new("Part")', 1, true), nil, "no part")
-		T.equal(string.find(source, 'Instance.new("MeshPart")', 1, true), nil)
-		T.isTrue(string.find(source, 'Instance.new("BillboardGui")', 1, true) ~= nil)
+		local marker = code(MARKER)
+		for _, text in { source, marker } do
+			T.equal(string.find(text, 'Instance.new("Part")', 1, true), nil, "no part (models are kit clones)")
+			T.equal(string.find(text, 'Instance.new("MeshPart")', 1, true), nil)
+		end
+		T.isTrue(string.find(marker, 'Instance.new("BillboardGui")', 1, true) ~= nil)
 		T.isTrue(string.find(source, "attachment.Parent = Workspace.Terrain", 1, true) ~= nil)
-		T.isTrue(string.find(source, "symbol.Text = info.symbol", 1, true) ~= nil, "stars or crown")
-		T.isTrue(string.find(source, "disc.BackgroundColor3 = colour", 1, true) ~= nil, "and the colour")
-		T.isTrue(string.find(source, "gui.MaxDistance = Visual.MaxDistance", 1, true) ~= nil)
+		T.isTrue(string.find(marker, "symbol.Text = info.symbol", 1, true) ~= nil, "stars or crown")
+		T.isTrue(string.find(marker, "symbol.TextColor3 = colour", 1, true) ~= nil, "in the colour, also over a model")
+		T.isTrue(string.find(marker, "disc.BackgroundColor3 = colour", 1, true) ~= nil, "and the placeholder disc")
+		T.isTrue(string.find(marker, "gui.MaxDistance = Visual.MaxDistance", 1, true) ~= nil)
+		T.isTrue(string.find(source, "<= Visual.MaxDistance", 1, true) ~= nil, "models beyond MaxDistance hidden")
 		T.isTrue(
 			string.find(source, "child:GetAttribute(BallConfig.OwnerAttribute) == player.UserId", 1, true) ~= nil,
 			"finds in the ball only on the own ball"
