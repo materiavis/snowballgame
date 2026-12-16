@@ -58,7 +58,9 @@ return T.suite("Portal countdown (#198)", function(test)
 			T.isTrue(r.x >= 0 and r.y >= 0 and r.x + r.width <= s.width and r.y + r.height <= s.height, label)
 			T.isTrue(r.width >= Layout.px(Lobby.Display.Countdown.MinSize, hud.scale), `{label}: {r.width} px`)
 			local others = Layout.zoneList(Layout.zones(s, Ui))
-			for _, part in { hud.coins, hud.snowCoins, hud.coinsGain or hud.coins, hud.snowCoinsGain or hud.coins } do
+			local avoid: { Rect } = table.clone(hud.taken)
+			table.insert(avoid, hud.hint)
+			for _, part in avoid do
 				table.insert(others, part)
 			end
 			for _, part in hud.reserved.menuButtons do
@@ -68,7 +70,6 @@ return T.suite("Portal countdown (#198)", function(test)
 				T.isTrue(not Layout.overlaps(r, part), `{label} meets part {index}`)
 			end
 			-- Above the ball zone the pop-ups give way, beside it the ring does.
-			local avoid: { Rect } = { hud.coins, hud.snowCoins, hud.hint }
 			if place.abovePlayer then
 				table.insert(avoid, r)
 			end
@@ -79,17 +80,18 @@ return T.suite("Portal countdown (#198)", function(test)
 		end
 	end)
 
-	test("it stands above the ball zone, and beside it where Snow Coins stands beside Coins", function()
-		for _, s in { { 568, 262 }, { 640, 302 }, { 667, 302 }, { 740, 302 } } do
-			local size = { width = s[1], height = s[2], touch = true }
-			local hud = Layout.lobbyHud(size, Ui)
-			T.equal(hud.snowCoins.y, hud.coins.y, name(size))
-			T.equal(find(size).abovePlayer, false, name(size))
+	test("it stands above the ball zone, or beside it on phones on their side, and is never small", function()
+		for _, s in SWEEP do
+			T.isTrue(find(s).rect.width >= 80, `{name(s)}: {find(s).rect.width} px`)
 		end
-		for _, s in { { 592, 360 }, { 667, 317 }, { 740, 360 }, { 844, 390 }, { 932, 430 }, { 1366, 800 } } do
-			T.equal(find({ width = s[1], height = s[2], touch = true }).abovePlayer, true, `{s[1]}x{s[2]}`)
+		for _, s in { { 568, 262 }, { 592, 360 }, { 640, 302 }, { 667, 317 }, { 740, 360 }, { 844, 390 }, { 932, 430 } } do
+			local place = find({ width = s[1], height = s[2], touch = true })
+			T.equal(place.abovePlayer, false, `{s[1]}x{s[2]}`)
+			T.equal(place.rect.width, Layout.px(Lobby.Display.Countdown.Size, place.scale), "full size")
 		end
-		T.equal(find(LobbySignSetup.DESKTOP).abovePlayer, true)
+		for _, s in { LobbySignSetup.DESKTOP, { width = 390, height = 788, touch = true } :: Size } do
+			T.equal(find(s).abovePlayer, true, name(s))
+		end
 	end)
 
 	test("3, 2, 1 with two tweens and three texts, and no work in between", function()
@@ -157,18 +159,39 @@ return T.suite("Portal countdown (#198)", function(test)
 	end)
 
 	test("pop-ups keep off the ring while it runs", function()
-		local setup = start(LobbySignSetup.PHONE)
-		enter(setup, "Countdown", "Singleplayer", 3)
-		setup.popup.show("GroupChestOpened", { 500, 100 })
-		setup.layout()
-		local popup = setup.gui("LobbyHud").Popup
-		T.equal(popup.Visible, true)
-		local ringRect = { setup.h.rect(setup.gui("PortalCountdown").Ring) }
-		T.isTrue(not LobbySignSetup.overlaps(ringRect, { setup.h.rect(popup) }))
-		enter(setup, "Idle", "")
-		setup.layout()
-		local _, y = setup.h.rect(popup)
-		T.isTrue(y < ringRect[2] + ringRect[4], "back in its place")
+		for _, s in
+			{ LOW, LobbySignSetup.PHONE, LobbySignSetup.DESKTOP, { width = 390, height = 788, touch = true } :: Size }
+		do
+			local setup = start(s)
+			enter(setup, "Countdown", "Singleplayer", 3)
+			setup.popup.show("GroupChestOpened", { 500, 100 })
+			setup.layout()
+			local popup = setup.gui("LobbyHud").Popup
+			T.equal(popup.Visible, true, name(s))
+			local ringRect = { setup.h.rect(setup.gui("PortalCountdown").Ring) }
+			T.isTrue(not LobbySignSetup.overlaps(ringRect, { setup.h.rect(popup) }), name(s))
+			local _, during = setup.h.rect(popup)
+			enter(setup, "Idle", "")
+			setup.layout()
+			local _, after = setup.h.rect(popup)
+			T.isTrue(after <= during, `{name(s)}: back in its place`)
+			T.equal(after < during, find(s).abovePlayer, `{name(s)}: it only moves for a ring above the player`)
+		end
+	end)
+
+	test("one sentence at a time says that the progress is missing", function()
+		local setup = start(LobbySignSetup.PHONE, { DataLoadStatus = "Loading" })
+		local hud = setup.gui("LobbyHud")
+		enter(setup, "Locked", "Singleplayer")
+		for _, status in { "Loading", "Failed", "Loading" } do
+			setup.set("DataLoadStatus", status)
+			for _ = 1, 3 do
+				setup.h.finishTweens()
+				T.equal(hud.LoadHint.Visible, status == "Failed", `{status}: hint`)
+				T.equal(hud.Popup.Visible, status == "Loading", `{status}: status`)
+				setup.advance(10)
+			end
+		end
 	end)
 
 	test("Closed, Locked and Travelling show one pop-up, at 14 px or more and clear of everything", function()

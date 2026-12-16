@@ -87,6 +87,7 @@ local Lobby = {
 		Countdown = table.freeze({
 			Size = 120,
 			MinSize = 60, -- with less room than this above the ball zone it stands beside it
+			AboveMinSize = 100, -- smaller than this it stands beside the player instead
 			NumberSize = 62,
 			NumberHeight = 0.64,
 			Ring = 0.77, -- inner diameter of the moving ring

@@ -120,45 +120,48 @@ return T.suite("Lobby signs (#198)", function(test)
 		T.equal(withAnchor.AlwaysOnTop, false)
 	end)
 
-	test("board texts: 14 px from any distance, whole and inside the board, also 40 % longer", function()
-		local cases = {
-			{ "Singleplayer", 12, "Loaded" },
-			{ "Singleplayer", 99900, "Loaded" },
-			{ "Singleplayer", 99900, "Loading" },
-			{ "Multiplayer", 0, "Loaded" },
-		} :: { { any } }
-		for _, height in { 320, 360, 375, 390, 448, 800, 1080 } do
-			for _, case in cases do
-				for _, distance in { Board.DistanceLowerLimit, 29, Board.DistanceUpperLimit } do
-					local setup = LobbySignSetup.start(LobbySignSetup.PHONE, { DataLoadStatus = case[3] })
-					local _, gui = bound(setup, case[1], case[2], 5)
-					local stud = scaleAt(height, distance)
-					local root = gui.Board
-					LobbySignSetup.onScreen(setup.h, root, Board.WidthStuds * stud, Board.HeightStuds * stud)
-					local label = `{case[1]} {case[2]} {case[3]} at {distance} on {height}`
-					checkInside(setup, root, { setup.h.rect(root.Face) }, label)
-					local previous = 0
-					for _, name in { "LineIcon", "Count", "Playing", "Status" } do
-						local item = root:FindFirstChild(name)
-						if item.Visible then
-							local x, _, width = setup.h.rect(item)
-							T.isTrue(x >= previous - 0.5, `{label}: {name} runs into the text before it`)
-							previous = x + if item:IsA("TextLabel") then item.TextBounds.X else width
+	test(
+		"board texts: 14 px from any distance (12 px on a 320 px high viewport), whole and inside the board, also 40 % longer",
+		function()
+			local cases = {
+				{ "Singleplayer", 12, "Loaded" },
+				{ "Singleplayer", 99900, "Loaded" },
+				{ "Singleplayer", 99900, "Loading" },
+				{ "Multiplayer", 0, "Loaded" },
+			} :: { { any } }
+			for _, height in { 320, 360, 375, 390, 448, 800, 1080 } do
+				for _, case in cases do
+					for _, distance in { Board.DistanceLowerLimit, 29, Board.DistanceUpperLimit } do
+						local setup = LobbySignSetup.start(LobbySignSetup.PHONE, { DataLoadStatus = case[3] })
+						local _, gui = bound(setup, case[1], case[2], 5)
+						local stud = scaleAt(height, distance)
+						local root = gui.Board
+						LobbySignSetup.onScreen(setup.h, root, Board.WidthStuds * stud, Board.HeightStuds * stud)
+						local label = `{case[1]} {case[2]} {case[3]} at {distance} on {height}`
+						checkInside(setup, root, { setup.h.rect(root.Face) }, label)
+						local previous = 0
+						for _, name in { "LineIcon", "Count", "Playing", "Status" } do
+							local item = root:FindFirstChild(name)
+							if item.Visible then
+								local x, _, width = setup.h.rect(item)
+								T.isTrue(x >= previous - 0.5, `{label}: {name} runs into the text before it`)
+								previous = x + if item:IsA("TextLabel") then item.TextBounds.X else width
+							end
 						end
-					end
-					for _, name in { "Title", "Count", "Playing", "Status" } do
-						local text = root:FindFirstChild(name)
-						if text.Visible and height >= 360 then
-							local size = LobbySignSetup.drawn(setup.h, text)
-							T.isTrue(size >= 14, `{label}: {name} {size} px`)
-							local long = text.Text .. string.rep("n", math.ceil(0.4 * #text.Text))
-							T.isTrue(LobbySignSetup.drawn(setup.h, text, long) >= 9, `{label}: longer {name}`)
+						for _, name in { "Title", "Count", "Playing", "Status" } do
+							local text = root:FindFirstChild(name)
+							if text.Visible then
+								local size = LobbySignSetup.drawn(setup.h, text)
+								T.isTrue(size >= if height < 360 then 12 else 14, `{label}: {name} {size} px`)
+								local long = text.Text .. string.rep("n", math.ceil(0.4 * #text.Text))
+								T.isTrue(LobbySignSetup.drawn(setup.h, text, long) >= 8, `{label}: longer {name}`)
+							end
 						end
 					end
 				end
 			end
 		end
-	end)
+	)
 
 	test("two boards of the test layout do not touch from the spawn", function()
 		local distance = Lobby.Test.PortalDistance + 12 -- the camera stands behind the player

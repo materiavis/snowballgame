@@ -6,7 +6,7 @@ Replaces the display part of [ADR 0015](0015-lobby-portals.md). Server behaviour
 
 ## Context
 
-The portals, the countdown and the news board showed plain text labels. On low phones the Lobby HUD puts Snow Coins beside Coins, which leaves no room above the player for the countdown. Playtests read these displays by name, so a new build changes handles that others use.
+The portals, the countdown and the news board showed plain text labels. On phones on their side, the balances, the load hint and the pop-ups leave too little room above the player for the countdown. Playtests read these displays by name, so a new build changes handles that others use.
 
 ## Decision
 
@@ -21,17 +21,17 @@ The portals, the countdown and the news board showed plain text labels. On low p
 
 **2. Countdown ring.** Two clipped halves, each with a hard-edged gradient on its stroke that one linear tween turns. A countdown costs two tweens and three text changes, and nothing runs per frame. It starts only when `PortalCountdownEnds` lies ahead, because the state attribute arrives before the new end. The last second stays until the server changes the state.
 
-**3. Place of the ring.** `CountdownPlace.find` takes it from `Layout.lobbyHud` and `Layout.zones`, without fixed positions: centred above the ball zone where it fits, else to the right of the ball zone and below the pop-ups. Above the ball zone, pop-ups keep off the ring through `PopupController.avoid`.
+**3. Place of the ring.** `CountdownPlace.find` takes it from `Layout.lobbyHud` (`taken`, `hint`, `reserved.menuButtons`), `Layout.zones` and `Layout.popup`, without fixed positions. It stands centred above the ball zone where at least `AboveMinSize` fits (desktops, tablets, phones held upright). Elsewhere, on phones on their side, it stands right of the ball zone and below the pop-ups, at its full size. Above the ball zone, pop-ups keep off the ring through `PopupController.avoid`.
 
 **4. Status line.** Closed, Locked and Travelling use `PopupController.message`, not a label of their own. Locked shows `Config.Ui.Text.StillLoading`, and nothing after a failed load, because the load hint already says that.
 
 **5. News board.** A SurfaceGui with a canvas 288 px high on every board size, so lines are never cut. It has a timer only while a date lies ahead, set to the next whole second.
 
-**6. Playtest handles.** These replace the display handles of ADR 0015:
-- `PortalBoard` (BillboardGui, attribute `State`: Open, Loading, Locked, Closed) with `Board.Title`, `Board.Count`, `Board.Playing`, `Board.Status`.
+**6. Playtest handles.** ADR 0015 did not name the display objects. Some names changed:
+- `PortalBoard` (BillboardGui, attribute `State`: Open, Loading, Locked, Closed) with `Board.Title`, `Board.Count`, `Board.Playing`, `Board.Status`. Before: `Title`, `Status`, `Players`.
 - `PlayerGui.PortalCountdown.Ring` with `Seconds`.
-- The status line is the HUD's `Popup`.
-- `NewsBoardGui.Board` (attribute `State`: Loading, Soon, Countdown) with `LatestUpdate` and `NextUpdate`.
+- The status line is `PlayerGui.LobbyHud.Popup`. Before: `PortalCountdown.Status`.
+- `NewsBoardGui.Board` (attribute `State`: Loading, Soon, Countdown) with `LatestUpdate` and `NextUpdate`. Before: `LastUpdate`, `NextUpdate`.
 
 ## Rejected
 
@@ -42,6 +42,7 @@ The portals, the countdown and the news board showed plain text labels. On low p
 
 ## Consequences
 
+- On a viewport 320 px high, board text is 12 px. Larger boards would overlap each other from the spawn.
 - Seen from more than about 60 studs the two boards touch, because they keep their size on the screen.
 - The news board is readable from about 16 studs on a phone, not from the spawn.
 - There is one message at a time. Another owner of `message()` replaces the status line.
