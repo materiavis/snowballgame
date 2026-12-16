@@ -57,7 +57,7 @@ return T.suite("Ui Components (ADR 0020)", function(test)
 		C.window("Window", "Upgrades").root.Parent = gui
 		C.valuePanel("Coins", "Coins").frame.Parent = gui
 		C.progressBar("Progress").frame.Parent = gui
-		C.popup("Popup").Parent = gui
+		C.Popup.new("Popup", 1).root.Parent = gui
 		C.Tabs.new("Tabs", { { id = "All", text = "All" } }, 1, function() end).root.Parent = gui
 		C.Toggle.new("Toggle", 1).root.Parent = gui
 		C.Card.new("Card", 1).root.Parent = gui

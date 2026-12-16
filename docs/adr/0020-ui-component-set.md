@@ -19,7 +19,8 @@ The screens so far share one small builder file. It has no waiting, disabled or 
 | `IconButton` | Square icon button with tooltip and badge. Disabled needs a reason, shown on a tap. |
 | `Tooltip` | Name and key on mouse hover and gamepad selection, never on touch. |
 | `Badge`, `Toggle`, `Tabs`, `Card`, `CurrencyDisplay`, `ScrollArea`, `StatePanel` | Marker, switch, tab row, item cell with rarity and mark, balance with count-up, themed list, loading/empty/error. |
-| `window`, `applyWindow`, `progressBar`, `panel`, `label`, `button`, `valuePanel`, `popup`, `place`, `scaleText` | The builders from before, same signatures, new look. `button` leaves text and colours to its caller; new screens use `Button`. |
+| `Popup` | The centre pop-up: panel, icon per kind, rarity banner. Screens use `PopupController` (decision 8). |
+| `window`, `applyWindow`, `progressBar`, `panel`, `label`, `button`, `valuePanel`, `place`, `scaleText` | The builders from before, same signatures, new look. `button` leaves text and colours to its caller; new screens use `Button`. |
 
 Rules the parts share:
 - State is never colour alone: a selected button has a check mark, a selected tab a bar, a card mark its word.
@@ -43,6 +44,16 @@ Rules the parts share:
 
 **7. Components are tested headless on Lune's Roblox Instances** (`tests/client/Ui/RobloxHarness.luau`). Lune checks classes, properties and enums against its own copy of Roblox's reflection data, which is close but not identical. `TextMetrics` holds the advance widths of the three fonts, so tests can measure the narrow buttons and texts 40 % longer. `ScreenHarness` starts the real HUD and window controllers the same way.
 
+**8. Pop-ups.** `Components.Popup` draws every pop-up, `PopupController` decides what shows. `Config.PopupUi` holds the look.
+- **Kinds.** Info, Success, Gain, Waiting (turning icon), Cooldown (clock), Warning and Failed each have an icon and colours. A text key without an entry in `Config.PopupUi.Keys` is Info. An Epic find has its rarity as its own line on the normal panel. Legendary and Secret get a solid banner for 2.5 s.
+- **Size.** Each text has a box that depends only on the free space, and the panel follows the `TextBounds` in it. One line, two lines and longer translations need no case of their own.
+- **Place.** `Layout.popup` takes whether a window is open. Beside a docked window the space ends before the window and the pop-up moves left. Round a centred window it goes above, or below where there is no room above.
+- **Messages.** `message()` shows a text that stays until its owner replaces or closes it. There is one at a time. A timed pop-up shows in front of it for its time, then the message comes back. The handle of a replaced message does nothing. Without a HUD (Arena) a message gets its own ScreenGui, `PopupHud`.
+- **Queue.** A banner is dropped from a full queue only when nothing else waits.
+- **Sale.** `SaleController.onFlight` tells the HUD when an amount is under way, and `CurrencyDisplay.hold` keeps a gain back until it lands. A lower balance always shows at once. The hold ends by itself 0.1 s after the landing was due.
+
+**9. A list keeps a gap to its scrollbar.** `ScrollArea.contentWidth` gives the width for the rows: all of it while they fit, else up to the gap before the bar.
+
 ## Reason
 
 Four parallel reworks on one tested set give one look and no duplicates. The states and the mapping sit in pure modules because those are the parts that go wrong quietly. Keeping the old builders means every existing screen gets the new look without being edited.
@@ -56,10 +67,14 @@ Four parallel reworks on one tested set give one look and no duplicates. The sta
 - **A window root as `CanvasGroup` with a fade:** renders the window to a texture, which blurs text and costs memory on phones.
 - **`UIShadow` and the newer per-corner and stroke properties:** they are in the reflection data, but whether they are live for all clients is not verified.
 - **"Buy 1.2K" as one text, or the price without a word:** the first cannot translate and gets under 18 px on phones, the second does not say what the button does.
+- **A fixed pop-up size per kind:** cuts translations off or leaves empty panels.
+- **A travel message as a pop-up with a very long time:** it would block every other pop-up, and nobody could take it back.
+- **The HUD waiting a fixed time after a sale:** repeats the flight times in a second place. The flight knows when it lands.
 
 ## Consequences
 
 - New screens use the modules and take no look values of their own. A missing part is added to the set, not built in a screen.
 - `setOpen(false)` now comes 0.15 s after `MenuController.close`. Code that needs to know whether a window is open asks `MenuController.isOpen`, not `root.Visible`.
+- On a 568 x 262 screen with four text buttons, a pop-up has 8 to 13 px text, under the 14 px floor. It stays centred there (#90). Narrower menu buttons give it the room.
 - The server has no channel that says why it refused `UpgradeBuy`, `PetEquip` or `ZoneUnlock`. Until there is one, a refusal shows as the 5 s timeout. Adding one is a separate decision.
 - The headless harness shows that the code runs and what it sets. How Roblox draws it, touch and gamepad behaviour still need Studio and a device.

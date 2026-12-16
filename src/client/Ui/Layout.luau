@@ -25,6 +25,7 @@ export type LobbyLayout = {
 }
 export type PopupLayout = {
 	rect: Rect,
+	centre: number, -- where the middle of the pop-up belongs if the space reaches that far
 	-- True when the screen is too small to keep the pop-up off the ball area.
 	coversBall: boolean,
 }
@@ -213,20 +214,24 @@ function Layout.lobbyHud(screen: Screen, ui: any): LobbyLayout
 	return { scale = scale, button = button, coins = coins, snowCoins = snowCoins, hint = hint }
 end
 
--- Centre pop-up (#90). It sits below every HUD part that crosses the vertical centre line,
--- just above the ball zone where there is room (else as high as allowed, and coversBall
--- reports the overlap). It narrows to stay clear of HUD parts beside it and of the joystick and
--- jump zones, and gets flatter if it would still reach the joystick.
-function Layout.popup(screen: Screen, ui: any, avoid: { Rect }): PopupLayout
+-- Centre pop-up (#90, ADR 0020 "Pop-ups"): the space it may use. The pop-up itself is as large as
+-- its text, stands at the top of this space and as close to `centre` as it can (PopupShape.left).
+-- The space sits below every HUD part that crosses the vertical centre line, just above the ball
+-- zone where there is room (else as high as allowed, and coversBall reports the overlap). It ends
+-- above the joystick and stays clear of the HUD parts beside it and of the jump zone.
+-- With `windowOpen` it also keeps off Layout.window: beside a docked window it moves left, and
+-- round a centred one it goes above, or below where the screen has no room above.
+function Layout.popup(screen: Screen, ui: any, avoid: { Rect }, windowOpen: boolean?): PopupLayout
 	local scale = Layout.scale(screen, ui)
 	local margin = Layout.px(ui.Margin, scale)
 	local gap = Layout.px(ui.Gap, scale)
 	local p = ui.Popup
 	local zones = Layout.zones(screen, ui)
 	local centre = screen.width / 2
+	local window = if windowOpen then Layout.window(screen, ui).rect else nil
 
-	local width = math.min(Layout.px(p.Width, scale), screen.width - 2 * margin)
-	local minWidth = math.min(Layout.px(p.MinWidth, scale), width)
+	local maxWidth = math.min(Layout.px(p.Width, scale), screen.width - 2 * margin)
+	local minWidth = math.min(Layout.px(p.MinWidth, scale), maxWidth)
 	local height = Layout.px(p.Height, scale)
 	local minHeight = Layout.px(p.MinHeight, scale)
 
@@ -236,17 +241,32 @@ function Layout.popup(screen: Screen, ui: any, avoid: { Rect }): PopupLayout
 			top = math.max(top, r.y + r.height + gap)
 		end
 	end
+	-- Flatter rather than into the ball, as long as one line fits.
+	local room = math.floor(zones.ball.y - gap) - top
+	if room >= Layout.px(p.LineHeight, scale) then
+		height = math.min(height, room)
+	end
 	local y = math.max(top, math.floor(zones.ball.y - gap - height))
+	if window and not screen.touch then
+		-- Two gaps above: the snow on the window's edge stands out.
+		local above = window.y - 2 * gap - height
+		y = if above >= top then math.min(y, above) else window.y + window.height + gap
+		height = math.max(minHeight, math.min(height, screen.height - margin - y))
+	end
+	local joystick = zones.joystick
+	if joystick and joystick.y > y then
+		height = math.max(minHeight, math.min(height, math.floor(joystick.y - y)))
+	end
 
-	local half = width / 2
+	local left, right = margin, screen.width - margin
 	local function keepClear(r: Rect?)
 		if r == nil or not (r.y < y + height and y < r.y + r.height) then
 			return
 		end
 		if r.x + r.width <= centre then
-			half = math.min(half, centre - (r.x + r.width) - gap)
+			left = math.max(left, r.x + r.width + gap)
 		elseif r.x >= centre then
-			half = math.min(half, r.x - gap - centre)
+			right = math.min(right, r.x - gap)
 		end
 	end
 	for _, r in avoid do
@@ -254,14 +274,22 @@ function Layout.popup(screen: Screen, ui: any, avoid: { Rect }): PopupLayout
 	end
 	keepClear(zones.joystick)
 	keepClear(zones.jump)
-	width = math.max(minWidth, math.floor(2 * half))
+	left = math.ceil(left)
 
-	local result = rect(math.floor(centre - width / 2), y, width, height)
-	local joystick = zones.joystick
-	if joystick and Layout.overlaps(result, joystick) then
-		result.height = math.max(minHeight, math.floor(joystick.y - y))
+	local result: Rect
+	if window and screen.touch then
+		right = math.floor(math.min(right, window.x - gap))
+		local width = math.max(minWidth, math.min(maxWidth, right - left))
+		-- If there is not even room for the smallest pop-up, it rather covers a menu button than
+		-- the window the player is using.
+		local x = math.max(margin, math.min(math.max(left, math.floor(centre - width / 2)), right - width))
+		result = rect(x, y, width, height)
+	else
+		local half = math.min(maxWidth / 2, centre - left, right - centre)
+		local width = math.max(minWidth, math.floor(2 * half))
+		result = rect(math.floor(centre - width / 2), y, width, height)
 	end
-	return { rect = result, coversBall = Layout.overlaps(result, zones.ball) }
+	return { rect = result, centre = centre, coversBall = Layout.overlaps(result, zones.ball) }
 end
 
 -- Touch screens: docked to the right edge, right of the ball area and above the jump button,

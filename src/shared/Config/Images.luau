@@ -34,6 +34,7 @@ local Images = {
 		Check = icon("check", "✅"),
 		Warning = icon("warning", "⚠"),
 		Star = icon("star", "⭐"),
+		Info = icon("info", "ℹ"),
 		-- Secret rarity: always this icon, never Config.Rarity's symbol as text. The glyph is only
 		-- the stand-in until the image is uploaded.
 		Crown = icon("crown", "👑"),
