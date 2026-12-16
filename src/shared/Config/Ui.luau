@@ -37,11 +37,12 @@ local Ui = {
 		BallSizeWidth = 172,
 		BallSizeMinWidth = 150,
 		BallPanel = table.freeze({ PaddingX = 8, Top = 3, Value = 30, Bar = 19, Bottom = 8, CaptionShare = 0.4 }),
+		WindowEdge = 6, -- stroke and snow of a window beside the ball size panel
 		ZoneNameHeight = 22, -- hangs from the ball size panel
 		ZoneNameInset = 10,
 		MenuRowMax = 3, -- where only one row fits (568 x 262); the next button stands beside Coins
 		HintWidth = 300, -- load hint, top row
-		-- Free room for later features: event rows top right (as #46), Rebirth bottom centre.
+		-- Free for later features: event rows top right (as #46), Rebirth bottom centre.
 		Reserved = table.freeze({ EventWidth = 170, EventRowGap = 6, EventRows = 3, RebirthWidth = 220 }),
 		-- Caption ("Coins") share of a HUD panel's height; the value takes the rest.
 		CaptionFraction = 0.35,
@@ -299,7 +300,7 @@ local Ui = {
 		-- Interim: replaces the "Size" caption while the ball is at MAX. Where and how long MAX!
 		-- shows for good is an open owner question (follow-up issue to #35).
 		BallSizeMax = "MAX!",
-		LoadFailed = "Progress not loaded. Trying again…",
+		LoadFailed = "Progress not loaded.\nTrying again…",
 		-- Pets and eggs (#41, ADR 0013). Templates with {…} are filled into unlocalised labels.
 		PetHatched = "New Pet!",
 		PetInventoryFull = "Inventory full!",

@@ -251,6 +251,42 @@ return T.suite("Ui Simulator HUD (#196)", function(test)
 		end
 	end)
 
+	test("an open window, with its stroke and snow, never hides the size or the goal", function()
+		local function edgeOf(s: Size, hud: Layout.HudLayout): number
+			local cap = Layout.px(UiTheme.Window.CapOverhang, hud.scale)
+			return Layout.window(s, Ui).rect.x - math.max(cap, UiTheme.Stroke.Strong)
+		end
+		for _, s in SWEEP do
+			local hud = Layout.hud(s, Ui, #Ui.LeftButtons)
+			local panel = hud.ballSize
+			local inner = Layout.ballPanel(panel.width, hud.scale, Ui, hud.ballCovered)
+			local window = Layout.window(s, Ui).rect
+			local capTop = window.y + Layout.px(UiTheme.Window.CapTop, hud.scale)
+			local goal = panel.x + inner.bar.x + inner.goal.x + inner.goal.width
+			for part, right in { value = panel.x + inner.value.x + inner.value.width, goal = goal } do
+				-- Docked windows stand beside the texts, centred ones below them.
+				local clear = if s.touch
+					then right <= edgeOf(s, hud)
+					else panel.y + inner.bar.y + inner.bar.height <= capTop
+				T.isTrue(clear, `{name(s)}: the window hides the {part}`)
+			end
+			-- "Size 1.8 m" still reads where the window pushes the value.
+			local fitted = TextMetrics.fit("FredokaOne", "99.9 m", 99, inner.value.width, inner.value.height)
+			T.isTrue(fitted >= 18, `{name(s)}: 99.9 m at {fitted} px`)
+		end
+		-- The same in the HUD that really runs.
+		for _, s in SCREENS do
+			if s.touch then
+				local screens, gui = start(s)
+				local hud = Layout.hud(s, Ui, #Ui.LeftButtons)
+				for _, item in { gui.BallSize.Value, gui.BallSize.ZoneProgress.Value } do
+					local x, _, width = screens.h.rect(item)
+					T.isTrue(x + width <= edgeOf(s, hud), `{name(s)} {item.Name} with a window`)
+				end
+			end
+		end
+	end)
+
 	test("finds, banners and chest amounts stay readable beside the HUD and a window", function()
 		local short: { Size } = { SMALLEST, SMALL, PHONE }
 		for _, s in { { 640, 302 }, { 720, 302 }, { 640, 360 }, { 667, 375 } } do

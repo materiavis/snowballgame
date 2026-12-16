@@ -60,15 +60,12 @@ function BallPanel.new(parent: Instance): BallPanel
 		end,
 		layout = function(hud: Layout.HudLayout)
 			Style.place(panel, hud.ballSize)
-			local inner = Layout.ballPanel(hud.ballSize.width, hud.scale, Ui)
+			local inner = Layout.ballPanel(hud.ballSize.width, hud.scale, Ui, hud.ballCovered)
 			Style.place(caption, inner.caption)
 			Style.place(value, inner.value)
 			Style.place(bar.frame, inner.bar)
 			local padding = Layout.px(Ui.Hud.BallPanel.PaddingX, hud.scale)
-			Style.place(
-				bar.value,
-				{ x = padding, y = 0, width = inner.bar.width - 2 * padding, height = inner.bar.height }
-			)
+			Style.place(bar.value, inner.goal)
 			-- The plate starts behind the panel, so only its lower corners show.
 			local r, behind = hud.zoneName, Tokens.Radius.Normal
 			Style.place(plate, { x = r.x, y = r.y - behind, width = r.width, height = r.height + behind })
