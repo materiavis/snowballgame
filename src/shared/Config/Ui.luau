@@ -293,6 +293,8 @@ local Ui = {
 		UpgradeStandObject = "Upgrade stand",
 		-- Shown instead of a balance while the profile is not loaded (owner decision on #35).
 		Missing = "–",
+		-- The one sentence for "not loaded yet" in windows and on signs.
+		StillLoading = "Your progress is still loading…",
 		-- Ball size before the server has published one (BallSizeMetres, #34).
 		BallSizePlaceholder = "– m",
 		-- Interim: replaces the "Size" caption while the ball is at MAX. Where and how long MAX!
