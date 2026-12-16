@@ -1,6 +1,6 @@
 # 0020: UI component set, image mapping and request helper
 
-**Status:** Accepted with merge of PR #201. Points 8 and 9: Accepted with merge of PR #208.
+**Status:** Accepted with merge of PR #201. Points 8 and 9: Accepted with merge of PR #208. Point 10: Accepted with merge of PR #PRNUM.
 
 Builds on [ADR 0008](0008-hud-and-windows.md) (plain Instances, layout, window stack), which stays valid. Source: #196, part of #195.
 
@@ -55,7 +55,16 @@ Rules the parts share:
 - **Hatching.** While the hatch reveal is in sight, `PopupController.mute` keeps the server's `PetHatched` away. Where the player can see no reveal (no station loaded, or too far away), the pop-up still shows.
 - **Sale.** `SaleController.onFlight` tells the HUD which amount is under way, and `CurrencyDisplay.hold` keeps back exactly that amount until it lands (`HeldBalance`). A purchase or another gain shows at once. If the purchase already spent coins that are still in the air, the display shows the real balance. Each amount lands by itself, at the latest 0.1 s after it was due. A gain that has already counted up is never taken back.
 
-**9. A list keeps a gap to its scrollbar.** `ScrollArea.contentWidth` gives the width for the rows: all of it while they fit, else up to the gap before the bar.
+**9. A list keeps a gap to its scrollbar.** `ScrollArea.contentWidth` gives the width for the rows: all of it while they fit, else up to the gap before the bar. The thumb has 3:1 contrast on every surface and runs on a thin rail, a line as long as the canvas.
+
+**10. Simulator HUD** (PR #PRNUM). Replaces parts of ADR 0008 "HUD scaffold (#90)" for the Simulator. The button registry, the keys and the places of Coins, ball size and button column stay; the Lobby HUD is unchanged.
+- **Ball size** is one panel (`BallPanel`): caption or MAX!, the size, and the bar under them with the zone maximum at its end. The size is no longer repeated in the bar. The zone name hangs from the panel on a plate. Paths: `BallSize.Value`, `BallSize.ZoneProgress`, `ZoneName.Value`.
+- **Menu buttons** are square `IconButton`s, still `SimulatorHud.<Id>Button`. Name and key are in the tooltip. `KeyLabel` takes the key from `TutorialGlyphs.menuKey`, so a tooltip and a tutorial hint name the same key. The button of the open window is marked.
+- **Badges** belong to `MenuController` (`setBadge`, `badge`). One goes when the player opens the window or uses the button. It is not saved. No feature sets one yet; `HudTestButtons` shows two samples.
+- **Small screens.** Where one row of buttons fits above the joystick (568 x 262), three stand in it and the next one beside Coins, so a pop-up gets the middle of the screen. Where the ball size cannot stay in the top row (narrow portrait windows), it takes the second one.
+- **"+X"** stands right of Coins where there is room (`Layout.hud().gain`). A sale shows none, because the flying amount was it.
+- **Load hint** is a `Components.Hint`: a panel with a warning sign in the orange of every failure. Where a window covers its place, it hides while one is open, because the window shows its own error.
+- **Room for later.** `Layout.hud().reserved` names the places of the event rows (those of #46) and the Rebirth button. Tests keep them free. Nothing is drawn there.
 
 ## Reason
 
@@ -76,11 +85,14 @@ Four parallel reworks on one tested set give one look and no duplicates. The sta
 - **17 px pop-up text:** harder to read over the game than 22 px.
 - **Ignoring `PetHatched` always:** a hatch without a visible reveal would show nothing.
 - **The HUD waiting a fixed time after a sale:** repeats the flight times in a second place. The flight knows when it lands.
+- **"1.8 m / 3.1 m" in the bar:** repeats the size that stands right above it, at caption size.
+- **Four buttons in one row on 568 x 262:** leaves too little width for a pop-up at 14 px.
+- **Hiding the load hint behind every window:** on a desktop the two do not meet, and the hint stays useful.
 
 ## Consequences
 
 - New screens use the modules and take no look values of their own. A missing part is added to the set, not built in a screen.
 - `setOpen(false)` now comes 0.15 s after `MenuController.close`. Code that needs to know whether a window is open asks `MenuController.isOpen`, not `root.Visible`.
-- On a 568 x 262 screen with four text buttons, a normal pop-up has 8 to 13 px text, stars and "Legendary" 8 to 9 px, and the line under a rarity 5 px, under the 14 px floor. It stays centred there (#90). Narrower menu buttons give it the room.
+- On a 568 x 262 screen sentences, find names and rarities have 14 px with four buttons. Two cases stay under the floors: the longest sentence beside an open window (12 px), and the two chest amounts (14 px, floor 18).
 - The server has no channel that says why it refused `UpgradeBuy`, `PetEquip` or `ZoneUnlock`. Until there is one, a refusal shows as the 5 s timeout. Adding one is a separate decision.
 - The headless harness shows that the code runs and what it sets. How Roblox draws it, touch and gamepad behaviour still need Studio and a device.
