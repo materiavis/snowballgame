@@ -77,7 +77,8 @@ end
 local function drawn(screens: any, label: any, text: string?): number
 	local _, _, width, height = screens.h.rect(label)
 	local limit = label:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize
-	return (TextMetrics.fit(label.Font.Name, text or label.Text, limit, width, height))
+	local plain = string.gsub(text or label.Text, "<[^>]+>", "") -- without rich text tags
+	return (TextMetrics.fit(label.Font.Name, plain, limit, width, height))
 end
 
 local function longer(text: string): string
@@ -161,7 +162,7 @@ return T.suite("Ui Simulator HUD (#196)", function(test)
 	test("every text keeps its floor: values 18, texts 14, the goal 12 px", function()
 		for _, s in SCREENS do
 			-- The longest zone name, a late ball and the widest balance.
-			local screens, gui = start(s, { Coins = 222.2e15, BallSizeMetres = 11.9, BallZone = 10 })
+			local screens, gui = start(s, { BallSizeMetres = 11.9, BallZone = 10 })
 			local panel = gui.BallSize
 			for _, case in
 				{
@@ -175,6 +176,7 @@ return T.suite("Ui Simulator HUD (#196)", function(test)
 				T.isTrue(size >= case[2], `{name(s)} {case[1]:GetFullName()} "{case[1].Text}": {size} px`)
 			end
 			T.isTrue(drawn(screens, panel.Value, "999.9 m") >= 18, `{name(s)} 999.9 m`)
+			T.isTrue(drawn(screens, gui.Coins.Value, "222.2Qa") >= 18, `{name(s)} 222.2Qa`)
 			T.isTrue(drawn(screens, panel.Caption, Ui.Text.BallSizeMax) >= 14, `{name(s)} MAX!`)
 			T.isTrue(drawn(screens, panel.Caption, longer(Ui.Text.BallSize)) >= 8, `{name(s)} caption +40 %`)
 			for _, zone in Zones.Names do
@@ -216,7 +218,7 @@ return T.suite("Ui Simulator HUD (#196)", function(test)
 	end)
 
 	test("pop-ups keep 14 px, values 18, on every phone and short window", function()
-		local long = "Progress not loaded. Back to the Lobby…"
+		local long = "Progress not loaded. Back to the Lobby…" -- as in PopupViews.spec
 		local shape = require("../../../src/shared/Config/PopupUi").Shape :: any
 		for _, s in SWEEP do
 			for count = 0, #Ui.LeftButtons do
@@ -225,20 +227,60 @@ return T.suite("Ui Simulator HUD (#196)", function(test)
 				for _, r in hud.menuButtons do
 					table.insert(avoid, r)
 				end
-				local space = Layout.popup(s, Ui, avoid).rect
-				local px = function(base: number): number
-					return Layout.px(base, hud.scale)
+				-- Beside a window, from 667 px up. On 568 x 262 the longest text has 12 px there.
+				for _, open in if s.width >= 667 then { false, true } else { false } do
+					local space = Layout.popup(s, Ui, avoid, open).rect
+					local px = function(base: number): number
+						return Layout.px(base, hud.scale)
+					end
+					local width = space.width
+						- px(shape.PaddingLeft)
+						- math.min(px(shape.IconSize), space.height)
+						- px(shape.IconGap)
+						- px(shape.PaddingRight)
+					local height = space.height - 2 * px(shape.PaddingY)
+					for _, case in { { long, 14 }, { "Need 999.9K more", 18 } } :: { any } do
+						local size = TextMetrics.fit("FredokaOne", case[1], px(Ui.TextSize.Popup), width, height)
+						T.isTrue(size >= case[2], `{name(s)} with {count} "{case[1]}": {size} px in {width}x{height}`)
+					end
 				end
-				local width = space.width
-					- px(shape.PaddingLeft)
-					- math.min(px(shape.IconSize), space.height)
-					- px(shape.IconGap)
-					- px(shape.PaddingRight)
-				local height = space.height - 2 * px(shape.PaddingY)
-				for _, case in { { long, 14 }, { "Need 999.9K more", 18 } } :: { any } do
-					local size = TextMetrics.fit("FredokaOne", case[1], px(Ui.TextSize.Popup), width, height)
-					T.isTrue(size >= case[2], `{name(s)} with {count} "{case[1]}": {size} px in {width}x{height}`)
+			end
+		end
+	end)
+
+	test("finds, banners and chest amounts stay readable beside the HUD and a window", function()
+		local short: { Size } = { SMALLEST, SMALL, PHONE, { width = 800, height = 600, touch = false } }
+		table.insert(short, { width = 1280, height = 570, touch = false })
+		for _, s in short do
+			for _, open in { false, true } do
+				local screens, gui = start(s)
+				local popups = screens.h.load("Client/Controllers/PopupController")
+				if open then
+					screens.menu.open("Pets")
 				end
+				local function check(item: any, floor: number)
+					local size = drawn(screens, item)
+					local label = `{name(s)} window={open} {item.Name} "{item.Text}"`
+					T.isTrue(size >= floor, `{label}: {size} px, at least {floor}`)
+				end
+				for _, key in { "FindRockCrystal", "FindGoldenCowbell", "FindYetiFootprint" } do
+					popups.show(key)
+					screens.h.layout(gui)
+					screens.h.finishTweens()
+					local body = gui.Popup.Body
+					if body.Symbol.Visible then
+						check(body.Symbol, 12)
+					end
+					check(body.Rarity, 14)
+					check(body.Text, 14)
+					screens.h.advance(3)
+					screens.h.finishTweens()
+				end
+				popups.show("GroupChestOpened", { 999900, 25 })
+				screens.h.layout(gui)
+				screens.h.finishTweens()
+				-- Two lines in the 36 px of the smallest phone are 14 px, under the 18 px for values.
+				check(gui.Popup.Body.Text, if s ~= SMALLEST then 18 elseif open then 12 else 14)
 			end
 		end
 	end)
