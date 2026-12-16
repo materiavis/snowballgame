@@ -60,7 +60,7 @@ local function start(station: boolean, inView: boolean): (any, () -> boolean, (k
 		end,
 	}
 	-- The player stands at the station.
-	local showPrompt: (prompt: any) -> () = function() end
+	local showPrompt: (prompt: any) -> () = function(_prompt: any) end
 	local promptShown = {
 		Connect = function(_self: any, callback: any)
 			showPrompt = callback
@@ -166,13 +166,19 @@ return T.suite("Hatch pop-up and reveal (#41, ADR 0020, ADR 0023)", function(tes
 		local screens, serverPopup, hatch, popup, control = start(true, true)
 		hatch("SnowyOwl")
 		screens.h.advance(1)
+		screens.h.finishTweens()
 		control.unload()
 		T.equal(control.reveal():GetAttribute("Host"), "Screen")
 		T.equal(serverPopup(), false)
-		screens.h.advance(Reveal.BigEndAt)
-		T.equal(control.reveal(), nil)
-		screens.h.advance(MUTE)
+		T.equal(popup.Visible, true, "the banner")
+		screens.h.advance(2.6) -- PopupUi.BannerSeconds is 2.5
+		screens.h.finishTweens()
 		T.equal(popup.Visible, false, "one banner, not two")
+		T.isTrue(control.reveal() ~= nil)
+		screens.h.advance(Reveal.BigEndAt - 2.6)
+		T.equal(control.reveal(), nil)
+		T.equal(popup.Visible, false, "no second banner at the end")
+		screens.h.advance(MUTE)
 		T.equal(serverPopup(), true)
 	end)
 
