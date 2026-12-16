@@ -57,7 +57,8 @@ local Ui = {
 	-- The most a pop-up may take; it is as large as its text (ADR 0020). Less (down to the minimums)
 	-- beside the joystick, the HUD or a window. Height: two lines, or three at the 14 px floor.
 	Popup = {
-		Width = 420,
+		Width = 520,
+		WindowGap = 12, -- beside a window; the stroke takes part of it
 		Height = 72,
 		LineHeight = 40, -- a pop-up with one line (PopupUi.Shape.MinHeight)
 		MinWidth = 90,
@@ -202,7 +203,6 @@ local Ui = {
 		SnowCoins = table.freeze({ 155, 225, 255 }),
 		Success = table.freeze({ 123, 228, 149 }),
 		Warning = table.freeze({ 255, 184, 77 }), -- missing amount, full
-		Error = table.freeze({ 255, 168, 163 }), -- rejected, failed
 		Select = table.freeze({ 155, 225, 255 }), -- selected, gamepad selection
 		-- The ball-size caption while the ball is at MAX (same yellow as the MAX arrow, 7.4).
 		Max = table.freeze({ 255, 210, 60 }),

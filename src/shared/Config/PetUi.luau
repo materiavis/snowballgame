@@ -180,6 +180,9 @@ local PetUi = {
 		BonusSize = 19,
 		LineIcon = 18,
 		LineGap = 5,
+		-- The running reveal keeps the server's "New Pet!" pop-up away this long at a time, so it is
+		-- never away for longer than this after the end.
+		MuteSeconds = 0.3,
 		PopScale = 0.6,
 		PulseScale = 1.08, -- with fewer effects, instead of the wobble
 		-- Soft light behind the cracked egg, as circles of one transparency.

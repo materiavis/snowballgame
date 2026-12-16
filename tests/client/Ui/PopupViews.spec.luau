@@ -9,6 +9,7 @@ local Layout = require("../../../src/client/Ui/Layout")
 local TextMetrics = require("./TextMetrics")
 local PopupUi = require("../../../src/shared/Config/PopupUi") :: any
 local Ui = require("../../../src/shared/Config/Ui") :: any
+local UiTheme = require("../../../src/shared/Config/UiTheme") :: any
 
 type Size = { width: number, height: number, touch: boolean }
 
@@ -23,6 +24,7 @@ local SIZES: { Size } = {
 	{ width = 932, height = 430, touch = true },
 	{ width = 1180, height = 820, touch = true },
 	{ width = 800, height = 600, touch = false },
+	{ width = 1280, height = 570, touch = false },
 	{ width = 1280, height = 720, touch = false },
 	{ width = 1920, height = 1080, touch = false },
 }
@@ -120,6 +122,90 @@ return T.suite("Ui pop-ups (ADR 0020)", function(test)
 		T.equal(body.Symbol.Visible, false, "no crown as text")
 	end)
 
+	test("a find reads at 14 px in every size, with even space above and below, also by a window", function()
+		for _, size in SIZES do
+			for _, open in { false, true } do
+				for _, key in { "FindRockCrystal", "FindGoldenCowbell", "FindYetiFootprint" } do
+					local screens, popups, gui = start(size)
+					if open then
+						screens.menu.open("Pets")
+					end
+					popups.show(key)
+					settle(screens, gui)
+					local scale = Layout.scale(size, Ui)
+					local label = `{key} {size.width}x{size.height} window={open}`
+					local body = gui.Popup.Body
+					for _, item in { body.Symbol, body.Rarity, body.Text } do
+						if item.Visible then
+							local _, _, width, height = screens.h.rect(item)
+							local maximum = item:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize
+							local fitted = TextMetrics.fit(item.Font.Name, item.Text, maximum, width, height)
+							T.isTrue(fitted >= 14, `{label} {item.Name}: {fitted} px`)
+						end
+					end
+					local _, py, _, ph = screens.h.rect(gui.Popup)
+					local _, ty = screens.h.rect(body.Text)
+					local _, hy = screens.h.rect(body.Rarity)
+					local pad = Layout.px(PopupUi.Shape.PaddingY, scale)
+					T.equal(body.Text.TextYAlignment.Name, "Top", "the line stands where it was measured")
+					local below = py + ph - (ty + body.Text.TextBounds.Y)
+					T.isTrue(below >= pad, `{label}: {below} px below the text`)
+					T.isTrue(math.abs(below - (hy - py)) <= 2, `{label}: {hy - py} above, {below} below`)
+					T.isTrue(ty >= hy + body.Rarity.TextBounds.Y, `{label}: lines apart`)
+				end
+			end
+		end
+	end)
+
+	test("the shadow starts at the panel's top edge, so it never shows through", function()
+		local screens, popups, gui = start()
+		popups.show("PetInventoryFull")
+		settle(screens, gui)
+		local x, y, w, h = screens.h.rect(gui.Popup.Body.Shadow)
+		local px, py, pw, ph = screens.h.rect(gui.Popup.Body.Panel)
+		T.equal(x, px)
+		T.equal(y, py)
+		T.equal(w, pw)
+		T.isTrue(h > ph)
+	end)
+
+	test("both chest currencies show, the second in its own colour", function()
+		local screens, popups, gui = start()
+		popups.show("GroupChestOpened", { 999900, 25 })
+		settle(screens, gui)
+		T.equal(gui.Popup.Body.Text.RichText, true)
+		T.isTrue(string.find(gui.Popup.Body.Text.Text, "+999.9K Coins\n<font", 1, true) ~= nil)
+		screens.h.advance(Ui.Popup.DurationSeconds + 0.01)
+		popups.show("PetInventoryFull")
+		T.equal(gui.Popup.Body.Text.RichText, false)
+	end)
+
+	test("a muted text stays away, showing or waiting, and comes back by itself", function()
+		local screens, popups, gui = start()
+		popups.show("PetHatched")
+		popups.show("PetInventoryFull")
+		popups.show("PetHatched")
+		popups.mute("PetHatched", 2)
+		T.equal(gui.Popup.Body.Text.Text, Ui.Text.PetInventoryFull)
+		T.equal(popups.show("PetHatched"), false)
+		screens.h.advance(Ui.Popup.DurationSeconds + 0.01)
+		screens.h.finishTweens()
+		T.equal(gui.Popup.Visible, false)
+		screens.h.advance(1)
+		T.equal(popups.show("PetHatched"), true)
+	end)
+
+	test("an unknown kind leaves the message before it with its owner", function()
+		local screens, popups, gui = start()
+		local message = popups.message({ kind = "Waiting", text = "A" })
+		T.throws(function()
+			popups.message({ kind = "Nope", text = "B" })
+		end, "unknown kind")
+		message.close()
+		screens.h.finishTweens()
+		T.equal(gui.Popup.Visible, false)
+	end)
+
 	test("a banner works without a second line, and only for Legendary and Secret", function()
 		local screens, popups, gui = start()
 		popups.banner("Legendary")
@@ -185,6 +271,10 @@ return T.suite("Ui pop-ups (ADR 0020)", function(test)
 			local popup = { screens.h.rect(gui.Popup) }
 			local window = { screens.h.rect(screens.gui("PetsHud").PetsWindow) }
 			T.isTrue(not overlaps(popup, window), `{label} covers the window`)
+			if size.touch then
+				local free = window[1] - (popup[1] + popup[3]) - UiTheme.Stroke.Strong
+				T.isTrue(free >= 6, `{label}: {free} px free before the window`)
+			end
 			for _, item in gui:GetChildren() do
 				if item:IsA("GuiObject") and item.Visible and item.Name ~= "Popup" then
 					T.isTrue(not overlaps(popup, { screens.h.rect(item) }), `{label} covers {item.Name}`)

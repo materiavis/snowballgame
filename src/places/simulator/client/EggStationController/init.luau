@@ -274,6 +274,7 @@ function EggStationController.Start()
 			for _, connection in station.connections do
 				connection:Disconnect()
 			end
+			reveal.leaveStation(station.label.adornee)
 			station.label.destroy()
 			if near == prompt then
 				near = nil

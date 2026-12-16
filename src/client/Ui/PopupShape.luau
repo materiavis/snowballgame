@@ -35,11 +35,20 @@ function PopupShape.line(limit: Size, text: Size, shape: any, scale: number): Li
 	}
 end
 
+-- How wide the stars' box is. Stars and name share the row in fixed parts, so neither box depends
+-- on the other's text and both shrink by the same share when the space is narrow.
+function PopupShape.symbolBox(limit: Size, shape: any, scale: number): number
+	local row = limit.width - 2 * px(shape.PaddingRight, scale) - px(shape.IconGap, scale)
+	return math.max(0, math.floor(row * shape.SymbolShare))
+end
+
 -- A rarity: symbol and name in one centred row, and a text under it. `symbol`, `name` and `detail`
--- are the sizes the texts take; a detail of height 0 means there is none.
+-- are the sizes the texts take; a detail of height 0 means there is none. `symbolBox` is the width
+-- of the symbol's own box.
 function PopupShape.rarity(
 	limit: Size,
 	symbol: Size,
+	symbolBox: number,
 	name: Size,
 	detail: Size,
 	lineHeight: number, -- of the font, in text sizes
@@ -59,10 +68,11 @@ function PopupShape.rarity(
 	local boxWidth = limit.width - 2 * pad
 	return {
 		panel = { width = width, height = height },
-		symbol = rect(x, top, symbol.width, head),
+		symbol = rect(x, top, symbolBox, head),
 		-- Left aligned, so its own box may be wider than the text.
-		name = rect(x + symbol.width + gap, top, boxWidth - symbol.width - gap, head),
-		-- Centred text in a box centred on the panel.
+		name = rect(x + symbol.width + gap, top, boxWidth - symbolBox - gap, head),
+		-- Centred text in a box centred on the panel. It stands at the top of the box, because the
+		-- box is as high as the space allows and the panel only as high as the text.
 		detail = rect((width - boxWidth) / 2, top + head, boxWidth, limit.height - 2 * padY - head),
 	}
 end

@@ -34,12 +34,15 @@ local Times = EggsConfig.Reveal
 
 local GUI_NAME = "EggReveal"
 local TINT_NAME = "EggRevealTint"
+local HATCHED_POPUP = "PetHatched"
 
 export type Station = { adornee: Instance, offset: Vector3 }
 export type EggReveal = {
 	-- `fewer`: no wobble, burst or tint; egg, light, card and banner stay.
 	play: (view: EggStationView.Reveal, station: Station?, screen: Layout.Screen, fewer: boolean) -> (),
 	isRunning: () -> boolean,
+	-- The station is gone. A reveal that stood there starts again on the screen.
+	leaveStation: (adornee: Instance) -> (),
 	stop: () -> (),
 }
 
@@ -68,6 +71,7 @@ end
 function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 	local token = 0
 	local stopCurrent: (() -> ())? = nil
+	local current: { station: Station?, play: () -> () }? = nil
 
 	-- The host gui, and where the reveal's middle is on the screen.
 	local function host(station: Station?, screen: Layout.Screen, scale: number): (LayerCollector, EggLayout.Rect)
@@ -106,12 +110,25 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 		return gui, box
 	end
 
-	local function play(view: EggStationView.Reveal, station: Station?, screen: Layout.Screen, fewer: boolean)
+	local play: (EggStationView.Reveal, Station?, Layout.Screen, boolean, boolean?) -> ()
+	play = function(
+		view: EggStationView.Reveal,
+		station: Station?,
+		screen: Layout.Screen,
+		fewer: boolean,
+		bannerDone: boolean?
+	)
 		token += 1
 		local mine = token
 		if stopCurrent then
 			stopCurrent()
 		end
+		current = {
+			station = station,
+			play = function()
+				play(view, nil, screen, fewer, true) -- stop() has shown the banner
+			end,
+		}
 		local scale = Layout.scale(screen, Ui)
 		local big = Look.Effects[view.rarity].Big == true
 		local gui, box = host(station, screen, scale)
@@ -137,7 +154,7 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 		gui.Parent = playerGui
 
 		-- The banner of a replaced reveal still comes: the moment belongs to the player.
-		local bannerShown = not big
+		local bannerShown = not big or bannerDone == true
 		local function banner()
 			if not bannerShown then
 				bannerShown = true
@@ -170,6 +187,14 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 				end
 			end)
 		end
+
+		-- The reveal shows the pet, the server's pop-up would only repeat it (ADR 0020). It can come
+		-- before or after the hatch attribute.
+		local function keepMuted()
+			PopupController.mute(HATCHED_POPUP, Look.MuteSeconds)
+			at(Look.MuteSeconds * 0.9, keepMuted)
+		end
+		keepMuted()
 
 		local wobble: Tween
 		if fewer then
@@ -261,6 +286,12 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 	end
 
 	return table.freeze({
+		leaveStation = function(adornee: Instance)
+			local running = current
+			if stopCurrent and running and running.station and running.station.adornee == adornee then
+				running.play()
+			end
+		end,
 		play = play,
 		isRunning = function(): boolean
 			return stopCurrent ~= nil

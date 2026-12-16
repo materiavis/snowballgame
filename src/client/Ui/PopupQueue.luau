@@ -18,6 +18,7 @@ export type PopupQueue<T> = {
 	setMessage: (entry: T?) -> (),
 	-- Takes one entry away, showing or waiting.
 	remove: (entry: T, now: number) -> (),
+	removeWhere: (matches: (entry: T) -> boolean, now: number) -> (),
 	-- The entry showing at `now` (advancing past expired ones), or nil.
 	current: (now: number) -> T?,
 	-- When the showing timed entry ends, or nil if none shows.
@@ -50,11 +51,12 @@ function PopupQueue.new<T>(duration: number, maxQueued: number): PopupQueue<T>
 		end
 	end
 
-	local function trim()
+	-- `first` is the entry that was just put before the others: it goes last of all.
+	local function trim(first: Item<T>?)
 		while #queue > maxQueued do
-			local drop = 1
+			local drop = if first and #queue > 1 then 2 else 1
 			for index, item in queue do
-				if not item.keep then
+				if not item.keep and item ~= first then
 					drop = index
 					break
 				end
@@ -76,7 +78,7 @@ function PopupQueue.new<T>(duration: number, maxQueued: number): PopupQueue<T>
 			return true
 		end
 		table.insert(queue, if given.first then 1 else #queue + 1, item)
-		trim()
+		trim(if given.first then item else nil)
 		return false
 	end
 
@@ -84,15 +86,21 @@ function PopupQueue.new<T>(duration: number, maxQueued: number): PopupQueue<T>
 		message = entry
 	end
 
-	function popups.remove(entry: T, now: number)
+	function popups.removeWhere(matches: (entry: T) -> boolean, now: number)
 		for index = #queue, 1, -1 do
-			if queue[index].entry == entry then
+			if matches(queue[index].entry) then
 				table.remove(queue, index)
 			end
 		end
-		if showing and showing.entry == entry then
+		if showing and matches(showing.entry) then
 			start(table.remove(queue, 1), now)
 		end
+	end
+
+	function popups.remove(entry: T, now: number)
+		popups.removeWhere(function(other: T)
+			return other == entry
+		end, now)
 	end
 
 	function popups.current(now: number): T?

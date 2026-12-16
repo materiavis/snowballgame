@@ -109,12 +109,13 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 		local bounds = text.TextBounds
 		local size: PopupShape.Size
 		if entry.rarity then
-			local symbolWidth = if slot.Visible
-				then math.floor(Shape.HeadIcon * scale + 0.5)
-				else math.ceil(symbol.TextBounds.X)
+			local iconWidth = math.floor(Shape.HeadIcon * scale + 0.5)
+			local symbolWidth = if slot.Visible then iconWidth else math.ceil(symbol.TextBounds.X)
+			local symbolBox = if slot.Visible then iconWidth else PopupShape.symbolBox(limit, Shape, scale)
 			local result = PopupShape.rarity(
 				limit,
 				{ width = symbolWidth, height = 0 },
+				symbolBox,
 				{ width = rarityName.TextBounds.X, height = 0 },
 				{ width = bounds.X, height = if entry.text then bounds.Y else 0 },
 				PopupUi.LineHeight,
@@ -123,11 +124,7 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 			)
 			size = result.panel
 			place(slot, result.symbol)
-			-- The stars' box is as wide as the pop-up may be; only its left edge follows the row.
-			place(
-				symbol,
-				{ x = result.symbol.x, y = result.symbol.y, width = limitWidth, height = result.symbol.height }
-			)
+			place(symbol, result.symbol)
 			place(rarityName, result.name)
 			place(text, result.detail)
 		else
@@ -195,7 +192,7 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 			if banner then
 				panel.BackgroundColor3 = Theme.Colours.Snow -- the gradient multiplies it
 				panelRest = 0
-				gradient.Rotation = 0
+				gradient.Rotation = banner.Rotation
 				gradient.Color = sequence(banner.Fill)
 			end
 			local nameColour = if banner and not banner.RarityText then Theme.Text else colour
@@ -227,9 +224,12 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 			if entry.rarity then Shape.DetailSize else entry.textSize or Ui.TextSize.Popup
 		)
 		text.TextXAlignment = if entry.rarity then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		text.TextYAlignment = if entry.rarity then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
 		text.TextColor3 = textColour
 		text.AutoLocalize = entry.autoLocalize ~= false
-		text.Text = entry.text or ""
+		local second = entry.secondColour
+		text.RichText = second ~= nil
+		text.Text = if second then PopupLook.rich(entry.text or "", Ui.Colours[second]) else entry.text or ""
 		Style.scaleText(root, scale)
 		root:SetAttribute("Kind", if entry.rarity then entry.rarity else entry.kind) -- for playtests
 	end
@@ -302,7 +302,9 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 			local corner = UDim.new(0, math.floor(Shape.Corner * scale + 0.5))
 			panelCorner.CornerRadius = corner
 			shadowCorner.CornerRadius = corner
-			shadow.Position = UDim2.fromOffset(0, math.floor(Shape.Shadow * scale + 0.5) + Theme.Tokens.Stroke.Strong)
+			-- From the panel's top edge, so its own edge never shows through the panel.
+			local below = math.floor(Shape.Shadow * scale + 0.5) + Theme.Tokens.Stroke.Strong
+			shadow.Size = UDim2.new(1, 0, 1, below)
 			Style.scaleText(root, scale)
 			arrange()
 		end,
