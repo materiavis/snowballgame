@@ -1,0 +1,42 @@
+{
+  "RouteFlag_Z09_1": {
+    "meshId": 123135565376897,
+    "textureId": 100698422265621
+  },
+  "RouteFlag_Z09_2": {
+    "meshId": 138021417776721,
+    "textureId": 100698422265621
+  },
+  "IceCone_Z09_1": {
+    "meshId": 80504350744283,
+    "textureId": 100698422265621
+  },
+  "IceCone_Z09_2": {
+    "meshId": 72457698595082,
+    "textureId": 100698422265621
+  },
+  "IceLump_Z09_1": {
+    "meshId": 107561902636586,
+    "textureId": 100698422265621
+  },
+  "IceLump_Z09_2": {
+    "meshId": 100737837077927,
+    "textureId": 100698422265621
+  },
+  "Serac_1": {
+    "meshId": 94473926690049,
+    "textureId": 100698422265621
+  },
+  "Serac_2": {
+    "meshId": 83922670212805,
+    "textureId": 100698422265621
+  },
+  "GlacierTable_1": {
+    "meshId": 134268151944719,
+    "textureId": 100698422265621
+  },
+  "GlacierTable_2": {
+    "meshId": 126163440652726,
+    "textureId": 100698422265621
+  }
+}

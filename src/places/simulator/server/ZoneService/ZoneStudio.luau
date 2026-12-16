@@ -7,6 +7,7 @@
 --   ZonePurchase      number, idle 0: runs the unlock of that zone through the remote's path
 --   ZoneTeleportTo    number, idle 0: runs a zone teleport through the remote's path
 --   ZoneResetUnlocks  bool: true resets the targets to zone 1 only, then back to false
+--   ZoneGrantUnlocks  number, idle 0: unlocks zones 1..N of this world for the targets, free
 -- A value switch runs once and resets itself to idle. Invalid values reach the normal checks
 -- and show up as refusals. Every event is printed and mirrored to player attributes
 -- (ZoneAttributes); the map state goes to the host attribute ZoneMapState.
@@ -17,6 +18,7 @@ export type Hooks = {
 	purchase: (player: Player, zone: any) -> (),
 	teleport: (player: Player, zone: any) -> (),
 	reset: (player: Player) -> (),
+	grant: (player: Player, zone: any) -> (),
 	-- Builds (true) or removes (false) the test zones; returns a log line.
 	setTestGeometry: (enabled: boolean) -> string,
 }
@@ -26,6 +28,7 @@ local GEOMETRY_SWITCH = "ZoneTestGeometry"
 local PURCHASE_SWITCH = "ZonePurchase"
 local TELEPORT_SWITCH = "ZoneTeleportTo"
 local RESET_SWITCH = "ZoneResetUnlocks"
+local GRANT_SWITCH = "ZoneGrantUnlocks"
 local MAP_STATE = "ZoneMapState"
 
 local ZoneStudio = {}
@@ -83,6 +86,12 @@ function ZoneStudio.bind(host: Instance, hooks: Hooks)
 			for _, player in ZoneStudio.targets(host) do
 				hooks.reset(player)
 			end
+		end
+	end)
+
+	bindValue(GRANT_SWITCH, 0, function(zone)
+		for _, player in ZoneStudio.targets(host) do
+			hooks.grant(player, zone)
 		end
 	end)
 
