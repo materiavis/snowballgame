@@ -1403,10 +1403,637 @@
     </Item>
     <Item class="Model" referent="56">
       <Properties>
-        <string name="Name">Scale_1</string>
+        <string name="Name">DecoTaennchen_1</string>
+        <BinaryString name="AttributesSerialize">AgAAAAgAAABTY2FsZU1heAbNzMzMzMz0PwgAAABTY2FsZU1pbgUAAIA/</BinaryString>
         <Ref name="PrimaryPart">57</Ref>
       </Properties>
       <Item class="MeshPart" referent="58">
+        <Properties>
+          <string name="Name">Mesh</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>2</Y>
+            <Z>0</Z>
+            <R00>-1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>-1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>4.5821075</X>
+            <Y>4</Y>
+            <Z>4.5547943</Z>
+          </Vector3>
+          <Content name="MeshContent">
+            <uri>rbxassetid://137806190355203</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>4.5821075</X>
+            <Y>4</Y>
+            <Z>4.5547943</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://100698422265621</uri>
+          </Content>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="57">
+        <Properties>
+          <string name="Name">Foot</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>0.8999939</Y>
+            <Z>0</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>3.894699</X>
+            <Y>1.800003</Y>
+            <Z>3.8715973</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="59">
+        <Properties>
+          <string name="Name">Top</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-0.0440979</X>
+            <Y>2.899994</Y>
+            <Z>0.05369568</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>2.3858032</X>
+            <Y>2.199997</Y>
+            <Z>2.3860016</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Model" referent="60">
+      <Properties>
+        <string name="Name">DecoTaennchen_2</string>
+        <BinaryString name="AttributesSerialize">AgAAAAgAAABTY2FsZU1heAbNzMzMzMz0PwgAAABTY2FsZU1pbgUAAIA/</BinaryString>
+        <Ref name="PrimaryPart">61</Ref>
+      </Properties>
+      <Item class="MeshPart" referent="62">
+        <Properties>
+          <string name="Name">Mesh</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>2</Y>
+            <Z>0</Z>
+            <R00>-1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>-1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>4.2518005</X>
+            <Y>4</Y>
+            <Z>4.2180023</Z>
+          </Vector3>
+          <Content name="MeshContent">
+            <uri>rbxassetid://104839833466875</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>4.2518005</X>
+            <Y>4</Y>
+            <Z>4.2180023</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://100698422265621</uri>
+          </Content>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="61">
+        <Properties>
+          <string name="Name">Foot</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>0.8999939</Y>
+            <Z>0</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>3.6139984</X>
+            <Y>1.800003</Y>
+            <Z>3.5852966</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="63">
+        <Properties>
+          <string name="Name">Top</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-0.042404175</X>
+            <Y>2.899994</Y>
+            <Z>0.07640076</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>2.3159027</X>
+            <Y>2.199997</Y>
+            <Z>2.3312073</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Model" referent="64">
+      <Properties>
+        <string name="Name">DecoSmallRock_1</string>
+        <BinaryString name="AttributesSerialize">AgAAAAgAAABTY2FsZU1heAbNzMzMzMz0PwgAAABTY2FsZU1pbgUAAIA/</BinaryString>
+        <Ref name="PrimaryPart">65</Ref>
+      </Properties>
+      <Item class="MeshPart" referent="66">
+        <Properties>
+          <string name="Name">Mesh</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>1</Y>
+            <Z>0</Z>
+            <R00>-1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>-1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>2.5455017</X>
+            <Y>2</Y>
+            <Z>1.9723053</Z>
+          </Vector3>
+          <Content name="MeshContent">
+            <uri>rbxassetid://115474156034981</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>2.5455017</X>
+            <Y>2</Y>
+            <Z>1.9723053</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://100698422265621</uri>
+          </Content>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="65">
+        <Properties>
+          <string name="Name">Foot</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>0.55000305</Y>
+            <Z>0</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>2.1636963</X>
+            <Y>1.1000061</Y>
+            <Z>1.6764984</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="67">
+        <Properties>
+          <string name="Name">Top</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0.086502075</X>
+            <Y>1.550003</Y>
+            <Z>-0.09240723</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>1.485199</X>
+            <Y>0.8999939</Y>
+            <Z>1.3002014</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Model" referent="68">
+      <Properties>
+        <string name="Name">DecoSmallRock_2</string>
+        <BinaryString name="AttributesSerialize">AgAAAAgAAABTY2FsZU1heAbNzMzMzMz0PwgAAABTY2FsZU1pbgUAAIA/</BinaryString>
+        <Ref name="PrimaryPart">69</Ref>
+      </Properties>
+      <Item class="MeshPart" referent="70">
+        <Properties>
+          <string name="Name">Mesh</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>1</Y>
+            <Z>0</Z>
+            <R00>-1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>-1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>3.398407</X>
+            <Y>2</Y>
+            <Z>2.7165985</Z>
+          </Vector3>
+          <Content name="MeshContent">
+            <uri>rbxassetid://88855936778771</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>3.398407</X>
+            <Y>2</Y>
+            <Z>2.7165985</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://100698422265621</uri>
+          </Content>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="69">
+        <Properties>
+          <string name="Name">Foot</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>0.55000305</Y>
+            <Z>0</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>2.8887024</X>
+            <Y>1.1000061</Y>
+            <Z>2.3090973</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="71">
+        <Properties>
+          <string name="Name">Top</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0.0007019043</X>
+            <Y>1.550003</Y>
+            <Z>-0.032196045</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>2.1573029</X>
+            <Y>0.8999939</Y>
+            <Z>1.7064056</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Model" referent="72">
+      <Properties>
+        <string name="Name">DecoRockBlock_1</string>
+        <BinaryString name="AttributesSerialize">AgAAAAgAAABTY2FsZU1heAbNzMzMzMz0PwgAAABTY2FsZU1pbgUAAIA/</BinaryString>
+        <Ref name="PrimaryPart">73</Ref>
+      </Properties>
+      <Item class="MeshPart" referent="74">
+        <Properties>
+          <string name="Name">Mesh</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>2.880005</Y>
+            <Z>0</Z>
+            <R00>-1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>-1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>8.788101</X>
+            <Y>5.7599945</Y>
+            <Z>5.898407</Z>
+          </Vector3>
+          <Content name="MeshContent">
+            <uri>rbxassetid://90938670096701</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>8.788101</X>
+            <Y>5.7599945</Y>
+            <Z>5.898407</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://100698422265621</uri>
+          </Content>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="73">
+        <Properties>
+          <string name="Name">Foot</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0.47810364</X>
+            <Y>1.5839996</Y>
+            <Z>0</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>6.6569977</X>
+            <Y>3.1679993</Y>
+            <Z>5.0137024</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="75">
+        <Properties>
+          <string name="Name">Top</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0.5146942</X>
+            <Y>4.4640045</Y>
+            <Z>-0.27459717</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>5.222702</X>
+            <Y>2.5919952</Y>
+            <Z>4.2059937</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="76">
+        <Properties>
+          <string name="Name">Side</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-2.4898071</X>
+            <Y>1.1604004</Y>
+            <Z>-0.8704071</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>3.2371063</X>
+            <Y>2.3208008</Y>
+            <Z>2.9087982</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Model" referent="77">
+      <Properties>
+        <string name="Name">DecoRockBlock_2</string>
+        <BinaryString name="AttributesSerialize">AgAAAAgAAABTY2FsZU1heAbNzMzMzMz0PwgAAABTY2FsZU1pbgUAAIA/</BinaryString>
+        <Ref name="PrimaryPart">78</Ref>
+      </Properties>
+      <Item class="MeshPart" referent="79">
+        <Properties>
+          <string name="Name">Mesh</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>2.880005</Y>
+            <Z>0</Z>
+            <R00>-1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>-1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>6.821106</X>
+            <Y>5.7599945</Y>
+            <Z>6.406494</Z>
+          </Vector3>
+          <Content name="MeshContent">
+            <uri>rbxassetid://109300208975772</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>6.821106</X>
+            <Y>5.7599945</Y>
+            <Z>6.406494</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://100698422265621</uri>
+          </Content>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="78">
+        <Properties>
+          <string name="Name">Foot</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>1.5839996</Y>
+            <Z>0</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>5.798004</X>
+            <Y>3.1679993</Y>
+            <Z>5.4454956</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="80">
+        <Properties>
+          <string name="Name">Top</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-0.09449768</X>
+            <Y>4.4640045</Y>
+            <Z>0.05909729</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>4.647995</X>
+            <Y>2.5919952</Y>
+            <Z>4.3583984</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Model" referent="81">
+      <Properties>
+        <string name="Name">Scale_1</string>
+        <Ref name="PrimaryPart">82</Ref>
+      </Properties>
+      <Item class="MeshPart" referent="83">
         <Properties>
           <string name="Name">Mesh</string>
           <bool name="Anchored">true</bool>
@@ -1445,7 +2072,7 @@
           </Content>
         </Properties>
       </Item>
-      <Item class="Part" referent="57">
+      <Item class="Part" referent="82">
         <Properties>
           <string name="Name">Foot</string>
           <bool name="Anchored">true</bool>
@@ -1472,7 +2099,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="59">
+      <Item class="Part" referent="84">
         <Properties>
           <string name="Name">Dial</string>
           <bool name="Anchored">true</bool>
@@ -1499,7 +2126,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="60">
+      <Item class="Part" referent="85">
         <Properties>
           <string name="Name">CaneFrontLeft</string>
           <bool name="Anchored">true</bool>
@@ -1526,7 +2153,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="61">
+      <Item class="Part" referent="86">
         <Properties>
           <string name="Name">CaneFrontRight</string>
           <bool name="Anchored">true</bool>
@@ -1553,7 +2180,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="62">
+      <Item class="Part" referent="87">
         <Properties>
           <string name="Name">CaneBackLeft</string>
           <bool name="Anchored">true</bool>
@@ -1580,7 +2207,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="63">
+      <Item class="Part" referent="88">
         <Properties>
           <string name="Name">CaneBackRight</string>
           <bool name="Anchored">true</bool>
@@ -1607,7 +2234,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="64">
+      <Item class="Part" referent="89">
         <Properties>
           <string name="Name">ScalePlate</string>
           <bool name="Anchored">true</bool>
@@ -1635,7 +2262,7 @@
           <BinaryString name="Tags">U2NhbGVQbGF0ZQ==</BinaryString>
           <float name="Transparency">1</float>
         </Properties>
-        <Item class="Attachment" referent="65">
+        <Item class="Attachment" referent="90">
           <Properties>
             <string name="Name">ScaleAnchor</string>
             <Vector3 name="Position">
@@ -1648,14 +2275,14 @@
         </Item>
       </Item>
     </Item>
-    <Item class="Model" referent="66">
+    <Item class="Model" referent="91">
       <Properties>
         <string name="Name">UpgradeStand_1</string>
         <token name="ModelStreamingMode">1</token>
-        <Ref name="PrimaryPart">67</Ref>
+        <Ref name="PrimaryPart">92</Ref>
         <BinaryString name="Tags">VXBncmFkZVN0YW5k</BinaryString>
       </Properties>
-      <Item class="MeshPart" referent="68">
+      <Item class="MeshPart" referent="93">
         <Properties>
           <string name="Name">Mesh</string>
           <bool name="Anchored">true</bool>
@@ -1694,7 +2321,7 @@
           </Content>
         </Properties>
       </Item>
-      <Item class="Part" referent="67">
+      <Item class="Part" referent="92">
         <Properties>
           <string name="Name">Foot</string>
           <bool name="Anchored">true</bool>
@@ -1720,7 +2347,7 @@
           </Vector3>
           <float name="Transparency">1</float>
         </Properties>
-        <Item class="Attachment" referent="69">
+        <Item class="Attachment" referent="94">
           <Properties>
             <string name="Name">LabelAnchor</string>
             <Vector3 name="Position">
@@ -1731,7 +2358,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="Part" referent="70">
+      <Item class="Part" referent="95">
         <Properties>
           <string name="Name">Back</string>
           <bool name="Anchored">true</bool>
@@ -1758,7 +2385,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="71">
+      <Item class="Part" referent="96">
         <Properties>
           <string name="Name">Roof</string>
           <bool name="Anchored">true</bool>
@@ -1786,14 +2413,14 @@
         </Properties>
       </Item>
     </Item>
-    <Item class="Model" referent="72">
+    <Item class="Model" referent="97">
       <Properties>
         <string name="Name">EggStation_1</string>
         <token name="ModelStreamingMode">1</token>
-        <Ref name="PrimaryPart">73</Ref>
+        <Ref name="PrimaryPart">98</Ref>
         <BinaryString name="Tags">RWdnU3RhdGlvbg==</BinaryString>
       </Properties>
-      <Item class="MeshPart" referent="74">
+      <Item class="MeshPart" referent="99">
         <Properties>
           <string name="Name">Mesh</string>
           <bool name="Anchored">true</bool>
@@ -1832,7 +2459,7 @@
           </Content>
         </Properties>
       </Item>
-      <Item class="Part" referent="73">
+      <Item class="Part" referent="98">
         <Properties>
           <string name="Name">Foot</string>
           <bool name="Anchored">true</bool>
@@ -1858,7 +2485,7 @@
           </Vector3>
           <float name="Transparency">1</float>
         </Properties>
-        <Item class="Attachment" referent="75">
+        <Item class="Attachment" referent="100">
           <Properties>
             <string name="Name">EggSeat</string>
             <Vector3 name="Position">
@@ -1868,7 +2495,7 @@
             </Vector3>
           </Properties>
         </Item>
-        <Item class="Attachment" referent="76">
+        <Item class="Attachment" referent="101">
           <Properties>
             <string name="Name">LabelAnchor</string>
             <Vector3 name="Position">
@@ -1879,7 +2506,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="Part" referent="77">
+      <Item class="Part" referent="102">
         <Properties>
           <string name="Name">Nest</string>
           <bool name="Anchored">true</bool>
@@ -1907,14 +2534,14 @@
         </Properties>
       </Item>
     </Item>
-    <Item class="Model" referent="78">
+    <Item class="Model" referent="103">
       <Properties>
         <string name="Name">Barrier_1</string>
         <token name="ModelStreamingMode">1</token>
-        <Ref name="PrimaryPart">79</Ref>
+        <Ref name="PrimaryPart">104</Ref>
         <BinaryString name="Tags">QmFycmllcg==</BinaryString>
       </Properties>
-      <Item class="MeshPart" referent="80">
+      <Item class="MeshPart" referent="105">
         <Properties>
           <string name="Name">Mesh</string>
           <bool name="Anchored">true</bool>
@@ -1954,7 +2581,7 @@
           <float name="Transparency">0.5</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="79">
+      <Item class="Part" referent="104">
         <Properties>
           <string name="Name">Foot</string>
           <bool name="Anchored">true</bool>
@@ -1980,7 +2607,7 @@
           </Vector3>
           <float name="Transparency">1</float>
         </Properties>
-        <Item class="Attachment" referent="81">
+        <Item class="Attachment" referent="106">
           <Properties>
             <string name="Name">LabelAnchor</string>
             <Vector3 name="Position">
@@ -1992,12 +2619,12 @@
         </Item>
       </Item>
     </Item>
-    <Item class="Model" referent="82">
+    <Item class="Model" referent="107">
       <Properties>
         <string name="Name">FindPointMarker_1</string>
-        <Ref name="PrimaryPart">83</Ref>
+        <Ref name="PrimaryPart">108</Ref>
       </Properties>
-      <Item class="Part" referent="83">
+      <Item class="Part" referent="108">
         <Properties>
           <string name="Name">Foot</string>
           <bool name="Anchored">true</bool>
@@ -2026,7 +2653,7 @@
           </Vector3>
           <float name="Transparency">1</float>
         </Properties>
-        <Item class="Attachment" referent="84">
+        <Item class="Attachment" referent="109">
           <Properties>
             <string name="Name">FindPoint</string>
             <Vector3 name="Position">
