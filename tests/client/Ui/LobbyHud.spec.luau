@@ -236,7 +236,7 @@ return T.suite("Ui Lobby HUD (#196)", function(test)
 			screens.h.layout(gui)
 			screens.h.finishTweens()
 			local size = drawn(screens, gui.Popup.Body.Text)
-			T.isTrue(size >= (if s == SMALLEST then 14 else 18), `{name(s)} chest: {size} px`)
+			T.isTrue(size >= 18, `{name(s)} chest: {size} px`)
 			local px, py, pw, ph = screens.h.rect(gui.Popup)
 			for _, id in { "Coins", "SnowCoins" } do
 				local gain = gui:FindFirstChild(id).Gain
