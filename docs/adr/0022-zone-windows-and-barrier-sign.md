@@ -49,5 +49,5 @@ Two messages for one refusal read like two errors, and a window that closes befo
 ## Consequences
 
 - A new server pop-up that refuses one of these two requests has to be added to `answered` in its window, else the window waits for the 5 s timeout.
-- Another placement of the ball while a teleport request runs, such as a respawn, also closes the window. That is rare and harmless.
+- Another placement of the ball while a teleport request runs, such as a respawn, also closes the window. That is rare and harmless. Without a ball of one's own at the moment of the press, the window cannot see the arrival and says "No answer" after 5 s.
 - `AlwaysOnTop` signs also show through trees and buildings, up to 200 studs. Whether that disturbs is a question for the END PLAYTEST.

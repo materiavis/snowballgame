@@ -1,5 +1,5 @@
 --!strict
--- The zone teleport window (#39, #198, ADR 0014, ADR 0022; concept 7.6 "Zonen-Teleport (T)": a list
+-- The zone teleport window (#39, #198, ADR 0014, ADR 0022; concept 7.6): a list
 -- of all unlocked zones). Opens with T, D-pad up and the left-edge "Teleport" button
 -- (MenuController). One row per unlocked zone of this world, from the server's ZonesUnlocked
 -- attribute (ZoneView). A press sends only the zone number; the server checks the unlock, the zone

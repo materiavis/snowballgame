@@ -107,7 +107,9 @@ function BarrierSign.new(offset: Vector3): BarrierSign
 	local function place()
 		local second = if soon then studs(soonLabel, room) else coin + studs(priceLabel, room - coin)
 		local width = left + math.max(studs(zoneLabel, room), second) + config.PaddingX + edge
-		if math.abs(width - shownWidth) < config.WidthTolerance * width then
+		-- Text sizes move in whole pixels, so the share of the box steps a little with the distance.
+		-- The plate only follows a clear change, else it would twitch while the player walks.
+		if width <= shownWidth and width > shownWidth * (1 - config.ShrinkFrom) then
 			return
 		end
 		shownWidth = width

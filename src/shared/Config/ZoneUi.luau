@@ -36,9 +36,9 @@ local ZoneUi = {
 		PriceSize = 2.35,
 		SoonSize = 1.8,
 		LineOverlap = 0.25, -- the two lines' boxes are higher than their letters
-		-- A new text width smaller than this share of the sign changes nothing: the font steps in
-		-- whole pixels while the camera moves.
-		WidthTolerance = 0.01,
+		-- The sign gets narrower only if at least this share of it would go: the font steps in whole
+		-- pixels while the camera moves.
+		ShrinkFrom = 0.12,
 	}),
 
 	-- Both windows: the round snow badge with the zone number, and the lines of the fonts in text

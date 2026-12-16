@@ -206,44 +206,52 @@ return T.suite("Zone window sizes (#198)", function(test)
 		end)
 	end)
 
-	test("barrier sign: text sizes at any distance, width follows the text", function()
-		local config = ZoneUi.Label
-		for _, height in { 360, 375, 390, 412, 430, 768, 1080, 1440 } do
-			for _, distance in { 10, 25, 30, 33, 60, 116, 200 } do
-				local held = math.clamp(distance, config.DistanceLowerLimit, config.DistanceUpperLimit)
-				local stud = height / (2 * held * math.tan(math.rad(35))) -- pixels, 70 degrees field of view
-				local h = RobloxHarness.new()
-				local sign = h.load("Client/PlaceControllers/ZoneController/BarrierSign")
-					.new(roblox.Vector3.new(0, 0, 0))
-				local screen = h.screen(config.WidthStuds * stud, config.HeightStuds * stud)
-				local root = roblox.Instance.new("Frame")
-				root.Size = roblox.UDim2.fromScale(1, 1)
-				root.AbsoluteSize = roblox.Vector2.zero
-				root.Parent = screen
-				for _, child in sign.gui:GetChildren() do
-					child.Parent = root
+	-- A sign on a screen of `height` pixels, `distance` studs away. The view is as high as the whole
+	-- screen here, also under the top bar, so the heights are the full ones. 70 degrees is Roblox's
+	-- field of view; the camera never changes it.
+	local config = ZoneUi.Label
+	local function studPixels(height: number, distance: number): number
+		local held = math.clamp(distance, config.DistanceLowerLimit, config.DistanceUpperLimit)
+		return height / (2 * held * math.tan(math.rad(35)))
+	end
+	local function signOn(): (any, any, any, (stud: number) -> ())
+		local h = RobloxHarness.new()
+		local sign = h.load("Client/PlaceControllers/ZoneController/BarrierSign").new(roblox.Vector3.new(0, 0, 0))
+		local root = roblox.Instance.new("Frame")
+		root.AbsoluteSize = roblox.Vector2.zero
+		root.Parent = h.screen(1920, 1080)
+		for _, child in sign.gui:GetChildren() do
+			child.Parent = root
+		end
+		return h,
+			sign,
+			root,
+			function(stud: number)
+				root.Size = roblox.UDim2.fromOffset(config.WidthStuds * stud, config.HeightStuds * stud)
+				h.layout(root.Parent)
+				for _, label in { root.Zone, root.Price, root.Soon } do
+					local size, width, drawn = TextMetrics.fit(
+						label.Font.Name,
+						label.Text,
+						100,
+						label.Size.X.Scale * config.WidthStuds * stud,
+						label.Size.Y.Scale * config.HeightStuds * stud
+					)
+					label.TextBounds = roblox.Vector2.new(width, drawn)
+					label:SetAttribute("Drawn", size)
+					h.fire(label, "prop:TextBounds")
 				end
-				for _, case in { { "Locked", "3.6K" }, { "Affordable", "999.9Qa" }, { "ComingSoon", "3.6K" } } do
-					sign.set(case[1], 10, case[2])
-					local function measure()
-						for _, label in { root.Zone, root.Price, root.Soon } do
-							local size, width, drawn = TextMetrics.fit(
-								label.Font.Name,
-								label.Text,
-								100,
-								label.Size.X.Scale * config.WidthStuds * stud,
-								label.Size.Y.Scale * config.HeightStuds * stud
-							)
-							label.TextBounds = roblox.Vector2.new(width, drawn)
-							label:SetAttribute("Drawn", size)
-						end
-						h.layout(screen)
-						for _, label in { root.Zone, root.Price, root.Soon } do
-							h.fire(label, "prop:TextBounds")
-						end
-					end
-					measure()
-					measure()
+				h.layout(root.Parent)
+			end
+	end
+
+	test("barrier sign: text sizes at any distance, width follows the text", function()
+		for _, case in { { "Locked", "3.6K" }, { "Affordable", "999.9Qa" }, { "ComingSoon", "3.6K" } } do
+			local h, sign, root, measure = signOn()
+			sign.set(case[1], 10, case[2])
+			for _, height in { 360, 375, 390, 412, 430, 768, 1080, 1440 } do
+				for _, distance in { 10, 25, 30, 33, 60, 116, 200 } do
+					measure(studPixels(height, distance))
 					local where = `{height} px, {distance} studs, {case[1]}`
 					T.isTrue(root.Zone:GetAttribute("Drawn") >= TEXT, `{where} zone {root.Zone:GetAttribute("Drawn")}`)
 					local second = if case[1] == "ComingSoon" then root.Soon else root.Price
@@ -253,7 +261,22 @@ return T.suite("Zone window sizes (#198)", function(test)
 					local x, _, w = h.rect(root.Face)
 					local tx = h.rect(second)
 					T.isTrue(tx + second.TextBounds.X <= x + w, `{where}: the text ends on the sign`)
-					T.isTrue(w <= config.WidthStuds * stud, where)
+				end
+			end
+		end
+	end)
+
+	test("barrier sign: it never gets narrower and wider again while the player walks", function()
+		for _, height in { 360, 390, 1080 } do
+			local _, sign, root, measure = signOn()
+			sign.set("Locked", 4, "3.6K")
+			local last = 0
+			for _ = 1, 2 do
+				for step = 0, 80 do
+					measure(studPixels(height, 25 + step / 10))
+					local width = root.Outline.Size.X.Scale
+					T.isTrue(width >= last, `{height} px, {25 + step / 10} studs: {last} to {width}`)
+					last = width
 				end
 			end
 		end

@@ -1,7 +1,7 @@
 --!strict
--- The barrier unlock window (#39, #198, ADR 0014, ADR 0022; concept 7.6: "Zone 6 freischalten für
--- 3.7M?" with Yes and No). Opens when this player walks into a barrier they can afford, or uses its
--- prompt. Yes sends only the zone number (ZoneRequests) and waits; the server checks and charges.
+-- The barrier unlock window (#39, #198, ADR 0014, ADR 0022; concept 7.6): asks whether
+-- to unlock the next zone for its price. Opens when this player walks into a barrier they can
+-- afford, or uses its prompt. Yes sends only the zone number (ZoneRequests) and waits; the server checks and charges.
 -- The window closes once the server's ZonesUnlocked attribute lists the zone.
 --
 -- If the coins drop while it is open, Yes turns grey with a warning sign. How much is missing is
