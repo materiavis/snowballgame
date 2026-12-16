@@ -42,14 +42,18 @@ local Sell = {
 		CoinsPanelName = "Coins",
 		-- Start: centre of the screen, this share of its height from the top (over the ball).
 		StartYFraction = 0.4,
-		-- Label size before the HUD scale; shrinks to EndScale on the way.
-		Width = 200,
+		-- The most the label may take, before the HUD scale; it is as wide as its amount. It
+		-- shrinks to EndScale on the way.
+		Width = 260,
 		Height = 48,
+		TextSize = 28,
 		EndScale = 0.6,
 		-- Shows at the start, flies, then fades out on the Coins display.
 		ShowSeconds = 0.35,
 		FlySeconds = 0.7,
 		FadeSeconds = 0.3,
+		-- The Coins display counts up at the landing, or this long after it was due at the latest.
+		LandingGrace = 0.1,
 	}),
 
 	-- Studio-only test scale (SellScaleTestGeometry, ADR 0012). Not design values.

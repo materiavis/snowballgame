@@ -66,7 +66,7 @@ function LobbyHudController.Start()
 		Components.placeValuePanel(snowCoins, hud.snowCoins, padding)
 		Components.place(hint, hud.hint)
 		Components.scaleText(gui, hud.scale)
-		PopupController.place(Layout.popup(screen, Ui, { hud.coins, hud.snowCoins, hud.hint }).rect, hud.scale)
+		PopupController.place(screen, { hud.coins, hud.snowCoins, hud.hint })
 	end
 
 	local function refresh()

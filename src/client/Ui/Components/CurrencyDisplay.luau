@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 
 local UiFolder = script.Parent.Parent
 local DisplayMath = require(UiFolder:WaitForChild("DisplayMath"))
+local HeldBalance = require(UiFolder:WaitForChild("HeldBalance"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
 local Icon = require(script.Parent:WaitForChild("Icon"))
 local Style = require(script.Parent:WaitForChild("Style"))
@@ -24,6 +25,9 @@ export type CurrencyDisplay = {
 	root: Frame,
 	value: TextLabel,
 	set: (balance: number?) -> (),
+	-- For an amount that is still flying here: holds it back from the balance until the returned
+	-- function runs, then it counts up. Everything else shows at once (HeldBalance).
+	hold: (amount: number) -> () -> (),
 }
 
 local CurrencyDisplay = {}
@@ -76,6 +80,7 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 	local from = 0
 	local counting: Tween? = nil
 	local gainToken = 0
+	local held = HeldBalance.new()
 
 	counter.Changed:Connect(function(current: number)
 		if counting and balance then
@@ -116,12 +121,13 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 			if counting == tween then
 				counting = nil
 				value.Text = spec.format(target)
+				held.settle()
 			end
 		end)
 		tween:Play()
 	end
 
-	local function set(nextBalance: number?)
+	local function show(nextBalance: number?)
 		local previous = balance
 		if nextBalance == previous then
 			return
@@ -142,8 +148,39 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 		end
 	end
 
+	-- A gain that only just began to count may go back to its start; later it stays, because the
+	-- display must not jump back to an older balance.
+	local function mayTakeBack(target: number): boolean
+		if counting == nil or balance == nil then
+			return false
+		end
+		return counter.Value - target <= (balance - target) * Tokens.Currency.TakeBackShare
+	end
+
+	local function hold(amount: number): () -> ()
+		local release = held.hold(amount, mayTakeBack)
+		local target = held.shown()
+		if target ~= balance then
+			stop()
+			balance = target
+			gain.Visible = false
+			value.Text = if target then spec.format(target) else Ui.Text.Missing
+		end
+		return function()
+			release()
+			show(held.shown())
+		end
+	end
+
 	root.Destroying:Connect(stop)
-	return table.freeze({ root = root, value = value, set = set })
+	return table.freeze({
+		root = root,
+		value = value,
+		set = function(nextBalance: number?)
+			show(held.set(nextBalance))
+		end,
+		hold = hold,
+	})
 end
 
 return table.freeze(CurrencyDisplay)
