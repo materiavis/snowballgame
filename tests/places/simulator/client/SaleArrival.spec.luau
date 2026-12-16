@@ -63,6 +63,34 @@ return T.suite("SaleController in the HUD (AC2)", function(test)
 		end)
 	end
 
+	test("with two sales in the air the balance waits for the second", function()
+		local screens, sell, value = start()
+		sell(3400)
+		screens.set("Coins", 3500)
+		screens.h.advance(0.2)
+		sell(1000)
+		screens.set("Coins", 4500)
+		screens.h.advance(FEEDBACK.ShowSeconds + FEEDBACK.FlySeconds + FEEDBACK.LandingGrace - 0.2)
+		T.equal(value.Text, "100", "the first landed, the second has not")
+		screens.h.advance(0.2)
+		screens.h.finishTweens()
+		T.equal(value.Text, "4.5K")
+	end)
+
+	test("the amount only fades at Coins, it does not slide away", function()
+		local screens, sell = start()
+		sell(3400)
+		screens.h.advance(FEEDBACK.ShowSeconds)
+		screens.h.tweens()[1].finish()
+		local label = screens.gui(FEEDBACK.GuiName)[FEEDBACK.LabelName]
+		T.equal(label.Body.Position.Y.Offset, 0)
+		for _, tween in screens.h.tweens() do
+			if tween.Instance == label.Body then
+				T.equal(tween.Goal.Position.Y.Offset, 0, "no slide")
+			end
+		end
+	end)
+
 	test("the balance does not wait for a flight that never lands", function()
 		local screens, sell, value = start()
 		sell(3400)

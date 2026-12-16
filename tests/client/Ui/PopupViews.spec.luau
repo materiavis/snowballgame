@@ -13,6 +13,8 @@ local Ui = require("../../../src/shared/Config/Ui") :: any
 type Size = { width: number, height: number, touch: boolean }
 
 local PHONE: Size = { width = 844, height = 390, touch = true }
+-- Four text buttons leave this phone too little in the middle (ADR 0020, consequences).
+local SMALLEST: Size = { width = 568, height = 262, touch = true }
 local SIZES: { Size } = {
 	{ width = 667, height = 317, touch = true },
 	{ width = 740, height = 360, touch = true },
@@ -169,7 +171,9 @@ return T.suite("Ui pop-ups (ADR 0020)", function(test)
 	end)
 
 	test("an open window is never covered; closing it brings the pop-up back to the middle", function()
-		for _, size in SIZES do
+		local sizes = table.clone(SIZES)
+		table.insert(sizes, SMALLEST)
+		for _, size in sizes do
 			local screens, popups, gui = start(size)
 			popups.message({ kind = "Waiting", text = "Teleport failed. Trying again…" })
 			settle(screens, gui)

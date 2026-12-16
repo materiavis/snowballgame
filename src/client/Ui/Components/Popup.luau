@@ -268,7 +268,8 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 		for _, part in fadeParts() do
 			table.insert(running, Motion.tween(part.item, duration, { [part.property] = 1 }))
 		end
-		local slide = Motion.tween(body, duration, { Position = slideOffset() })
+		-- A frozen pop-up fades where it is: its caller moved it there.
+		local slide = Motion.tween(body, duration, { Position = if frozen then body.Position else slideOffset() })
 		table.insert(running, slide)
 		slide.Completed:Connect(function()
 			-- A newer show() or hide() cancelled this one.

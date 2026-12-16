@@ -77,6 +77,20 @@ return T.suite("Ui pop-up rules (ADR 0020)", function(test)
 		end
 	end)
 
+	test("text of every kind has 4.5:1 on the panel, also with snow behind it", function()
+		local see = Ui.PanelTransparency
+		for name, kind in PopupUi.Kinds do
+			for _, shade in { 1, 0.88 } do -- the panel's gradient, light to dark
+				local behind = {}
+				for index, value in Ui.Colours.Surface do
+					behind[index] = value * shade * (1 - see) + 255 * see
+				end
+				local ratio = contrast(Ui.Colours[kind.Text], behind)
+				T.isTrue(ratio >= 4.5, string.format("%s: %.2f", name, ratio))
+			end
+		end
+	end)
+
 	test("sizes at the smallest scale, and motion times", function()
 		local shape = PopupUi.Shape
 		T.isTrue(Layout.px(Ui.TextSize.Popup, Ui.MinScale) >= 18, "amounts")

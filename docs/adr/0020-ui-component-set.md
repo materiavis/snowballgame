@@ -75,5 +75,6 @@ Four parallel reworks on one tested set give one look and no duplicates. The sta
 
 - New screens use the modules and take no look values of their own. A missing part is added to the set, not built in a screen.
 - `setOpen(false)` now comes 0.15 s after `MenuController.close`. Code that needs to know whether a window is open asks `MenuController.isOpen`, not `root.Visible`.
+- On a 568 x 262 screen with four text buttons, a pop-up has 8 to 13 px text, under the 14 px floor. It stays centred there (#90). Narrower menu buttons give it the room.
 - The server has no channel that says why it refused `UpgradeBuy`, `PetEquip` or `ZoneUnlock`. Until there is one, a refusal shows as the 5 s timeout. Adding one is a separate decision.
 - The headless harness shows that the code runs and what it sets. How Roblox draws it, touch and gamepad behaviour still need Studio and a device.
