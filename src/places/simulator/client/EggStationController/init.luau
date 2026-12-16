@@ -24,6 +24,7 @@ local Components = require(UiFolder:WaitForChild("Components"))
 local Layout = require(UiFolder:WaitForChild("Layout"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
 local MenuController = require(Client:WaitForChild("Controllers"):WaitForChild("MenuController"))
+local PopupController = require(Client:WaitForChild("Controllers"):WaitForChild("PopupController"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local MapConfig = require(Config:WaitForChild("Map")) :: any
@@ -100,6 +101,9 @@ function EggStationController.Start()
 	local asked: Instance? = nil
 	local lastUsed: Instance? = nil -- where the reveal plays, also after a late answer
 	local pinToken = 0
+	-- From the opening of a window until it has faded out.
+	local covered = MenuController.top() ~= nil
+	local coverToken = 0
 	local requestMessage: EggStationView.Message? = nil
 	local dock: EggDock.Dock
 	local reveal: EggReveal.EggReveal
@@ -117,7 +121,6 @@ function EggStationController.Start()
 	end
 
 	local function update()
-		local windowOpen = MenuController.top() ~= nil
 		local revealing = reveal.isRunning()
 		local isBusy = request.phase() ~= "Idle"
 		local docked: Station? = nil
@@ -130,7 +133,7 @@ function EggStationController.Start()
 				-- One request at a time, so no station sells during a request.
 				requesting = isBusy,
 				pinned = asked == prompt,
-				windowOpen = windowOpen,
+				windowOpen = covered,
 				revealing = revealing,
 			})
 			station.prompt.Enabled = shown.prompt
@@ -311,9 +314,15 @@ function EggStationController.Start()
 		if station == nil or not station.open then
 			return
 		end
+		if near == nil then
+			-- Shown before this client had bound it. This press brings up the chances, the next one buys.
+			near = prompt
+			update()
+			return
+		end
 		update()
 		-- The last word on "never buy without seeing the chances", whatever the prompt did.
-		if dock.shownEgg() ~= station.egg or MenuController.top() ~= nil or reveal.isRunning() then
+		if dock.shownEgg() ~= station.egg or covered or reveal.isRunning() then
 			return
 		end
 		-- A hint from the server's attributes; the server checks again.
@@ -335,7 +344,22 @@ function EggStationController.Start()
 		update()
 	end)
 
-	MenuController.onWindowsChanged(update)
+	MenuController.onWindowsChanged(function(anyOpen: boolean)
+		coverToken += 1
+		local token = coverToken
+		if anyOpen then
+			covered = true
+			reveal.interrupt()
+			update()
+		else
+			task.delay(Theme.Tokens.Motion.WindowClose, function()
+				if token == coverToken then
+					covered = false
+					update()
+				end
+			end)
+		end
+	end)
 	for _, name in
 		{ COINS_ATTRIBUTE, STATUS_ATTRIBUTE, PetsConfig.Attributes.Inventory, PetsConfig.Attributes.InventorySize }
 	do
@@ -347,7 +371,12 @@ function EggStationController.Start()
 		local view = if kind then EggStationView.reveal(kind, viewDeps) else nil
 		request.confirm()
 		asked = nil
-		if view then
+		if view and covered then
+			-- The window would hide the reveal. The server's pop-up shows beside the window.
+			if PetUi.EggReveal.Effects[view.rarity].Big then
+				PopupController.banner(view.rarity)
+			end
+		elseif view then
 			-- The station the player used. Without one (a Studio purchase, or it streamed out) the
 			-- reveal stands on the screen, because it is the only message about the new pet.
 			local used = lastUsed or near

@@ -112,6 +112,10 @@ function EggLayout.dock(Layout: any, screen: any, ui: any, fullHeight: number, c
 	local zones = Layout.zones(screen, ui)
 	local width =
 		math.min(Layout.px(if screen.touch then config.TouchWidth else config.Width, scale), screen.width - 2 * margin)
+	if screen.touch then
+		local room = math.floor(screen.width - margin - gap - zones.ball.x - zones.ball.width)
+		width = math.min(width, math.max(room, Layout.px(config.TouchMinWidth, scale)))
+	end
 	local right = screen.width - margin - width
 	local top = margin + Layout.button(screen, ui) + gap
 	local jump = zones.jump
@@ -180,6 +184,18 @@ function EggLayout.inSight(Layout: any, screen: any, ui: any, box: Rect): boolea
 		and box.y + box.height <= screen.height - margin
 end
 
+-- Whether a running reveal can still be seen. The player may walk and look round a little, so only
+-- its middle counts: on the screen and not behind a part of the HUD.
+function EggLayout.stillSeen(Layout: any, screen: any, ui: any, box: Rect): boolean
+	local middle = rect(box.x + box.width / 2, box.y + box.height / 2, 1, 1)
+	for _, part in EggLayout.hudParts(Layout, screen, ui) do
+		if Layout.overlaps(middle, part) then
+			return false
+		end
+	end
+	return Layout.overlaps(middle, rect(0, 0, screen.width, screen.height))
+end
+
 -- The middle point of a reveal that stands on the screen: circle and card in the middle of the
 -- screen, or just under the top centre of the HUD where that reaches further down.
 function EggLayout.revealCentre(Layout: any, screen: any, ui: any, config: any): { x: number, y: number }
@@ -187,7 +203,13 @@ function EggLayout.revealCentre(Layout: any, screen: any, ui: any, config: any):
 	local box = EggLayout.revealBox(Layout, scale, { x = 0, y = 0 }, config)
 	local top = EggLayout.hudParts(Layout, screen, ui)[1]
 	local y = math.max((screen.height - box.height) / 2, top.y + top.height + Layout.px(ui.Gap, scale))
-	return { x = screen.width / 2, y = math.ceil(y - box.y) }
+	-- On the smallest phones a little to the right, off the joystick.
+	local joystick = Layout.zones(screen, ui).joystick
+	local x = screen.width / 2
+	if joystick and y + box.height > joystick.y then
+		x = math.max(x, joystick.x + joystick.width + box.width / 2)
+	end
+	return { x = math.ceil(x), y = math.ceil(y - box.y) }
 end
 
 -- Whether the Legendary or Secret banner would touch the pet. It then waits for the end.

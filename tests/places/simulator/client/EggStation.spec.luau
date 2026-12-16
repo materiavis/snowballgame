@@ -12,6 +12,7 @@ local MapConfig = require("../../../../src/shared/Config/Map") :: any
 local PetUi = require("../../../../src/shared/Config/PetUi") :: any
 local RarityConfig = require("../../../../src/shared/Config/Rarity") :: any
 local Ui = require("../../../../src/shared/Config/Ui") :: any
+local UiTheme = require("../../../../src/shared/Config/UiTheme") :: any
 local Layout = require("../../../../src/client/Ui/Layout")
 local EggLayout = require("../../../../src/places/simulator/client/EggStationController/EggLayout")
 local EggStationView = require("../../../../src/places/simulator/client/EggStationController/EggStationView")
@@ -23,16 +24,45 @@ local DIR = "Client/PlaceControllers/EggStationController"
 type Size = { width: number, height: number, touch: boolean }
 local SMALL: Size = { width = 667, height = 317, touch = true }
 local PHONE: Size = { width = 844, height = 390, touch = true }
-local TABLET: Size = { width = 1180, height = 820, touch = true }
 local PC: Size = { width = 1920, height = 1080, touch = false }
-local SIZES: { Size } = {
-	SMALL,
-	{ width = 844, height = 332, touch = true },
-	PHONE,
-	{ width = 1024, height = 744, touch = true },
-	TABLET,
-	PC,
-}
+-- Usable areas in landscape of phones and tablets, with and without notch and system bars, from the
+-- smallest to the largest, then PC windows.
+local SIZES: { Size } = {}
+for _, size in
+	{
+		{ 667, 302 },
+		{ 667, 317 },
+		{ 667, 375 },
+		{ 690, 320 },
+		{ 720, 360 },
+		{ 740, 332 },
+		{ 780, 360 },
+		{ 800, 360 },
+		{ 800, 542 },
+		{ 812, 375 },
+		{ 844, 332 },
+		{ 844, 390 },
+		{ 851, 393 },
+		{ 896, 414 },
+		{ 915, 412 },
+		{ 932, 430 },
+		{ 960, 540 },
+		{ 1024, 744 },
+		{ 1080, 752 },
+		{ 1133, 686 },
+		{ 1180, 762 },
+		{ 1180, 820 },
+		{ 1280, 742 },
+		{ 1366, 800 },
+	}
+do
+	table.insert(SIZES, { width = size[1], height = size[2], touch = true })
+end
+for _, size in { { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 } } do
+	table.insert(SIZES, { width = size[1], height = size[2], touch = false })
+end
+-- Larger touch screens without room for the card under the events, like every phone.
+local EVENTS_YIELD = { "800x542", "960x540", "1024x744", "1080x752", "1133x686", "1180x762", "1280x742" }
 
 local RICH = {
 	DataLoadStatus = "Loaded",
@@ -242,6 +272,8 @@ return T.suite("Egg station (ADR 0023)", function(test)
 			T.equal(e.sent(), 0, `{window}: nothing is sent`)
 			e.s.menu.close(window)
 			e.sync()
+			T.equal(e.prompt.Enabled, false, `{window} still fades out`)
+			e.advance(UiTheme.Motion.WindowClose)
 			T.equal(e.prompt.Enabled, true, `{window} is closed`)
 			T.equal(e.card().Visible, true)
 			e.check("after the window")
@@ -278,6 +310,15 @@ return T.suite("Egg station (ADR 0023)", function(test)
 		e.check("after the reveal")
 		e.press()
 		T.equal(e.sent(), 2)
+	end)
+
+	test("a prompt shown before it was bound: the first press brings up the chances, the second buys", function()
+		local e = start(PHONE, RICH)
+		e.force()
+		T.equal(e.sent(), 0)
+		T.equal(e.card().Visible, true)
+		e.force()
+		T.equal(e.sent(), 1)
 	end)
 
 	test("a press without the card on the screen sends nothing", function()
@@ -455,10 +496,8 @@ return T.suite("Egg station (ADR 0023)", function(test)
 			end
 			local events = EggLayout.eventArea(Layout, size, Ui, Station.Dock)
 			T.equal(Layout.overlaps(r, events), dock.coversEvents, `{what} events`)
-			-- Large tablets and PC have the room for both. On phones the events step aside.
-			if not size.touch or size.width >= 1180 then
-				T.equal(dock.coversEvents, false, `{what} covers the events`)
-			end
+			local yields = Layout.isPhone(size, Ui) or table.find(EVENTS_YIELD, what) ~= nil
+			T.equal(dock.coversEvents, yields, `{what}: the events step aside`)
 			-- Guardrail: at most two thirds of a phone's width and height.
 			if Layout.isPhone(size, Ui) then
 				T.isTrue(r.width <= size.width * 2 / 3 and r.height <= size.height * 2 / 3, what)
@@ -478,7 +517,7 @@ return T.suite("Egg station (ADR 0023)", function(test)
 			e.sync()
 			T.equal(events.Enabled, true, "back while a window is open")
 			e.s.menu.close("Pets")
-			e.sync()
+			e.advance(UiTheme.Motion.WindowClose)
 			e.near(false)
 			T.equal(events.Enabled, true, "back after the egg")
 		end

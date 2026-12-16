@@ -107,16 +107,16 @@ local PetUi = {
 			PaddingY = 5,
 			HeaderHeight = 30,
 			HeaderIcon = 24,
-			Gap = 6,
+			Gap = 5,
 			RowHeight = 22,
 			WideRowHeight = 26,
 			-- Small phones: lower rows, and the message takes the place of the name.
 			CompactRowHeight = 21,
 			MessageHeight = 27,
 			Paw = 16,
-			StarsWidth = 62, -- five stars at the caption size
+			StarsWidth = 60, -- five stars at the caption size
 			Crown = 18,
-			ChanceWidth = 50, -- "0.01%"
+			ChanceWidth = 46, -- "0.01%"
 			RarityWidth = 88, -- the word, only on the wide world card
 			WorldWidth = 280,
 			WideWorldWidth = 372,
@@ -139,6 +139,7 @@ local PetUi = {
 
 		Dock = table.freeze({
 			TouchWidth = 280,
+			TouchMinWidth = 240, -- where the ball area leaves less room
 			Width = 330,
 			-- The boosts and events at the top right (#46, PR #165): as many rows of this size as can
 			-- run, under the top row. The card moves below them. Where there is no room for that

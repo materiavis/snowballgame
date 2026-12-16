@@ -14,10 +14,14 @@ local Reveal = Eggs.Reveal
 local MUTE = PetUi.EggReveal.MuteSeconds + 0.01
 
 -- A HUD, and an egg station unless `station` is false. Its place on the screen: `inView` or not.
-local function start(station: boolean, inView: boolean): (any, () -> boolean, (kind: string?) -> (), any, any)
+local function start(
+	station: boolean,
+	inView: boolean,
+	large: boolean?
+): (any, () -> boolean, (kind: string?) -> (), any, any)
 	local screens = ScreenHarness.start(
 		"simulator",
-		{ width = 844, height = 390, touch = true },
+		if large then { width = 1920, height = 1080, touch = false } else { width = 844, height = 390, touch = true },
 		{ DataLoadStatus = "Loaded" }
 	)
 	local h = screens.h
@@ -78,10 +82,12 @@ local function start(station: boolean, inView: boolean): (any, () -> boolean, (k
 			return connection
 		end,
 	}
+	local isInView = inView
 	h.services.Workspace = {
 		CurrentCamera = {
 			WorldToScreenPoint = function()
-				return roblox.Vector3.new(600, 220, 20), inView
+				local at = if large then { 1250, 600 } else { 600, 220 }
+				return roblox.Vector3.new(at[1], at[2], 20), isInView
 			end,
 		},
 	}
@@ -97,6 +103,9 @@ local function start(station: boolean, inView: boolean): (any, () -> boolean, (k
 		screens.set("EggLastHatch", `a1:{kind or "SnowHare"}`)
 	end
 	local control = {
+		turnAway = function()
+			isInView = false
+		end,
 		skip = function()
 			local key = { KeyCode = roblox.Enum.KeyCode.E, UserInputType = roblox.Enum.UserInputType.Keyboard }
 			for _, callback in table.clone(pressed) do
@@ -180,6 +189,84 @@ return T.suite("Hatch pop-up and reveal (#41, ADR 0020, ADR 0023)", function(tes
 		T.equal(popup.Visible, false, "no second banner at the end")
 		screens.h.advance(MUTE)
 		T.equal(serverPopup(), true)
+	end)
+
+	-- The server's pop-up arrives with the answer, so before all that happens later.
+	test("a window open when the answer arrives: the pop-up shows, and no reveal behind the window", function()
+		for _, large in { false, true } do
+			for _, first in { "answer", "pop-up" } do
+				local screens, serverPopup, hatch, popup, control = start(true, true, large)
+				screens.menu.open("Pets")
+				if first == "answer" then
+					hatch()
+					T.equal(serverPopup(), true)
+				else
+					T.equal(serverPopup(), true)
+					hatch()
+				end
+				T.equal(control.reveal(), nil)
+				screens.h.finishTweens()
+				T.equal(popup.Visible, true, first)
+				T.equal(popup.Body.Text.Text, Ui.Text.PetHatched)
+			end
+		end
+	end)
+
+	test("a window opened during the reveal: the reveal ends and the pop-up shows once", function()
+		for _, large in { false, true } do
+			for _, seconds in { 0.1, 0.5, 1.3, 2 } do
+				local screens, serverPopup, hatch, popup, control = start(true, true, large)
+				hatch()
+				T.equal(serverPopup(), false)
+				screens.h.advance(seconds)
+				screens.h.finishTweens()
+				screens.menu.open("Upgrades")
+				T.equal(control.reveal(), nil, `after {seconds} s`)
+				screens.h.advance(MUTE)
+				screens.h.finishTweens()
+				T.equal(popup.Visible, true, `after {seconds} s`)
+				T.equal(popup.Body.Text.Text, Ui.Text.PetHatched)
+				screens.h.advance(Ui.Popup.DurationSeconds + 0.01)
+				screens.h.finishTweens()
+				T.equal(popup.Visible, false, "once")
+			end
+		end
+	end)
+
+	test("a Legendary behind a window still gets its banner", function()
+		local screens, _, hatch, popup = start(true, true, true)
+		screens.menu.open("Pets")
+		hatch("SnowyOwl")
+		screens.h.finishTweens()
+		T.equal(popup.Visible, true)
+	end)
+
+	test("the player turns away: on the screen before the pet was shown in full, the pop-up after", function()
+		for _, large in { false, true } do
+			local screens, serverPopup, hatch, _, control = start(true, true, large)
+			hatch()
+			T.equal(control.reveal():GetAttribute("Host"), "Station")
+			T.equal(serverPopup(), false)
+			control.turnAway()
+			screens.h.advance(MUTE)
+			T.equal(control.reveal():GetAttribute("Host"), "Screen")
+			T.equal(control.reveal():GetAttribute("Phase"), "Wobble", "from the start")
+			screens.h.advance(Reveal.BurstAt)
+			T.isTrue(control.reveal().Reveal:FindFirstChild("Pet") ~= nil)
+
+			local late, latePopup, lateHatch, popup, lateControl = start(true, true, large)
+			lateHatch()
+			T.equal(latePopup(), false)
+			late.h.advance(Reveal.HoldAt)
+			late.h.finishTweens()
+			lateControl.turnAway()
+			late.h.advance(MUTE)
+			T.equal(lateControl.reveal(), nil)
+			late.h.advance(MUTE)
+			late.h.finishTweens()
+			T.equal(popup.Visible, true)
+			T.equal(popup.Body.Text.Text, Ui.Text.PetHatched)
+		end
 	end)
 
 	test("a hatch without a reveal shows the pop-up", function()
