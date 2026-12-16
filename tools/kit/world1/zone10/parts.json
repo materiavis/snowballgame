@@ -1,0 +1,788 @@
+{
+  "kit": "world1",
+  "set": "zone10",
+  "issues": [
+    155
+  ],
+  "units": "1 unit = 1 stud, Y up, front +Z, origin at the bottom centre",
+  "zone": 10,
+  "character": 5.0,
+  "ballMaxD": 12.46,
+  "texture": {
+    "file": "world1_palette.png",
+    "size": [
+      256,
+      128
+    ],
+    "sha256": "cb779d00a9062072a7f61a790661f6c5222a4bf2048cb644a532b14c0853a4da",
+    "bands": [
+      "snow",
+      "fir",
+      "trunk",
+      "rock",
+      "wood",
+      "red"
+    ]
+  },
+  "gateTexture": {
+    "file": "world1_zone10_gate_palette.png",
+    "size": [
+      256,
+      128
+    ],
+    "sha256": "06e1fd69ecce6f575e911c5af9f4f46f40f58c37027514b72abf1f85a1feb8f8",
+    "bands": [
+      "snow",
+      "rock",
+      "ice",
+      "glow",
+      "flake",
+      "gold",
+      "glowing gold"
+    ]
+  },
+  "templates": [
+    {
+      "template": "Cairn_Z10_1",
+      "part": "Cairn",
+      "role": "knock-over obstacle (stacked stone cairn)",
+      "kind": "knock-over",
+      "zone": 10,
+      "variant": 1,
+      "seed": 15501,
+      "mesh": "glb/Cairn_Z10_1.glb",
+      "glbSha256": "c0b6b49241b02300f6191a0efba1e6d291c063d0516064f800e1b3fae183cbf2",
+      "triangles": 300,
+      "budget": 400,
+      "height": 2.75,
+      "meshSize": [
+        3.1556,
+        2.75,
+        2.6352
+      ],
+      "meshCentre": [
+        0.0,
+        1.375,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.6823,
+            2.75,
+            2.2399
+          ],
+          "position": [
+            0.0,
+            1.375,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 2.75
+          }
+        }
+      ]
+    },
+    {
+      "template": "Cairn_Z10_2",
+      "part": "Cairn",
+      "role": "knock-over obstacle (stacked stone cairn)",
+      "kind": "knock-over",
+      "zone": 10,
+      "variant": 2,
+      "seed": 15502,
+      "mesh": "glb/Cairn_Z10_2.glb",
+      "glbSha256": "9c46624b4c390495c3fe58651c92dff893c7adc73bd6e7beb5c9ed31e59da32b",
+      "triangles": 314,
+      "budget": 400,
+      "height": 2.75,
+      "meshSize": [
+        2.4088,
+        2.75,
+        2.2582
+      ],
+      "meshCentre": [
+        0.0,
+        1.375,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.0474,
+            2.75,
+            1.9195
+          ],
+          "position": [
+            0.0,
+            1.375,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 2.75
+          }
+        }
+      ]
+    },
+    {
+      "template": "RimeRock_Z10_1",
+      "part": "RimeRock",
+      "role": "knock-over obstacle (rock covered in rime ice)",
+      "kind": "knock-over",
+      "zone": 10,
+      "variant": 1,
+      "seed": 15511,
+      "mesh": "glb/RimeRock_Z10_1.glb",
+      "glbSha256": "88067a4fdf3044f1c6e72938a58d027152b6b44913e6313d8af28de443cdd0e9",
+      "triangles": 352,
+      "budget": 400,
+      "height": 3.0,
+      "meshSize": [
+        4.0979,
+        3.0,
+        3.7103
+      ],
+      "meshCentre": [
+        0.0,
+        1.5,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            3.4832,
+            3.0,
+            3.1538
+          ],
+          "position": [
+            0.0,
+            1.5,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 3.0
+          }
+        }
+      ]
+    },
+    {
+      "template": "RimeRock_Z10_2",
+      "part": "RimeRock",
+      "role": "knock-over obstacle (rock covered in rime ice)",
+      "kind": "knock-over",
+      "zone": 10,
+      "variant": 2,
+      "seed": 15512,
+      "mesh": "glb/RimeRock_Z10_2.glb",
+      "glbSha256": "6b5db1a1ae04e60433ecdb33b2645d661dc064a8a248e7055a6be07ee988718a",
+      "triangles": 352,
+      "budget": 400,
+      "height": 3.0,
+      "meshSize": [
+        4.6231,
+        3.0,
+        3.9954
+      ],
+      "meshCentre": [
+        0.0,
+        1.5,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            3.9297,
+            3.0,
+            3.3961
+          ],
+          "position": [
+            0.0,
+            1.5,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 3.0
+          }
+        }
+      ]
+    },
+    {
+      "template": "SummitBookBox_Z10_1",
+      "part": "SummitBookBox",
+      "role": "knock-over obstacle (small metal summit book box on a post)",
+      "kind": "knock-over",
+      "zone": 10,
+      "variant": 1,
+      "seed": 15522,
+      "mesh": "glb/SummitBookBox_Z10_1.glb",
+      "glbSha256": "92d609edd42d870af5a486b1de9f4d8ea1e25b36cee748efbe031fad86b2246f",
+      "triangles": 304,
+      "budget": 400,
+      "height": 3.5,
+      "meshSize": [
+        1.6681,
+        3.5,
+        1.4905
+      ],
+      "meshCentre": [
+        0.0,
+        1.75,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.4179,
+            3.5,
+            1.2669
+          ],
+          "position": [
+            0.0,
+            1.75,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 3.5
+          }
+        }
+      ]
+    },
+    {
+      "template": "SummitBookBox_Z10_2",
+      "part": "SummitBookBox",
+      "role": "knock-over obstacle (small metal summit book box on a post)",
+      "kind": "knock-over",
+      "zone": 10,
+      "variant": 2,
+      "seed": 15525,
+      "mesh": "glb/SummitBookBox_Z10_2.glb",
+      "glbSha256": "a28adbbe9b20a4921aef4b25b59a477f47806ec3daa52c1b3b7c91db5daf0274",
+      "triangles": 340,
+      "budget": 400,
+      "height": 3.5,
+      "meshSize": [
+        1.6079,
+        3.5,
+        1.3833
+      ],
+      "meshCentre": [
+        0.0,
+        1.75,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.3667,
+            3.5,
+            1.1758
+          ],
+          "position": [
+            0.0,
+            1.75,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 3.5
+          }
+        }
+      ]
+    },
+    {
+      "template": "SummitCrag_1",
+      "part": "SummitCrag",
+      "role": "obstacle, fixed (summit crag)",
+      "kind": "fixed",
+      "zone": 10,
+      "variant": 1,
+      "seed": 15531,
+      "mesh": "glb/SummitCrag_1.glb",
+      "glbSha256": "4e8e40c5bc5d818dd7b6312cae11462447aed7d7a4014a3343d5a1faa428e80f",
+      "triangles": 948,
+      "budget": 1200,
+      "height": 12.0,
+      "meshSize": [
+        17.5686,
+        12.0,
+        14.1938
+      ],
+      "meshCentre": [
+        0.0,
+        6.0,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            14.9333,
+            4.32,
+            12.0647
+          ],
+          "position": [
+            0.0,
+            2.16,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Middle",
+          "primaryPart": false,
+          "size": [
+            11.5764,
+            3.84,
+            7.5765
+          ],
+          "position": [
+            -0.0972,
+            6.24,
+            0.9138
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            10.011,
+            3.84,
+            3.734
+          ],
+          "position": [
+            0.5418,
+            10.08,
+            -0.3576
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "SummitCrag_2",
+      "part": "SummitCrag",
+      "role": "obstacle, fixed (summit crag)",
+      "kind": "fixed",
+      "zone": 10,
+      "variant": 2,
+      "seed": 15532,
+      "mesh": "glb/SummitCrag_2.glb",
+      "glbSha256": "623eb4e08ad53a85e55f568ba8d14763cc572f7b65d724e43a09807e9ec692a1",
+      "triangles": 948,
+      "budget": 1200,
+      "height": 12.0,
+      "meshSize": [
+        15.0663,
+        12.0,
+        13.6574
+      ],
+      "meshCentre": [
+        0.0,
+        6.0,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            12.3887,
+            4.32,
+            9.3872
+          ],
+          "position": [
+            0.2457,
+            2.16,
+            -1.3068
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Middle",
+          "primaryPart": false,
+          "size": [
+            10.951,
+            3.84,
+            4.8335
+          ],
+          "position": [
+            -0.1976,
+            6.24,
+            0.6233
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            8.4262,
+            3.84,
+            3.0905
+          ],
+          "position": [
+            -0.3394,
+            10.08,
+            0.8855
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "RimeTower_1",
+      "part": "RimeTower",
+      "role": "obstacle, fixed (rock tower covered in rime ice)",
+      "kind": "fixed",
+      "zone": 10,
+      "variant": 1,
+      "seed": 15541,
+      "mesh": "glb/RimeTower_1.glb",
+      "glbSha256": "60a44ce72dbbd6aaaf18406320d0f7da651c4f45eee8f38b3f8c2038ea64f358",
+      "triangles": 984,
+      "budget": 1200,
+      "height": 15.0,
+      "meshSize": [
+        9.3514,
+        15.0,
+        9.8663
+      ],
+      "meshCentre": [
+        0.0,
+        7.5,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            5.3827,
+            5.4,
+            6.1203
+          ],
+          "position": [
+            -0.1478,
+            2.7,
+            0.361
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Middle",
+          "primaryPart": false,
+          "size": [
+            4.7073,
+            4.8,
+            4.4878
+          ],
+          "position": [
+            -0.1192,
+            7.8,
+            0.4629
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            3.353,
+            4.8,
+            3.3535
+          ],
+          "position": [
+            -0.3315,
+            12.6,
+            0.9116
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "RimeTower_2",
+      "part": "RimeTower",
+      "role": "obstacle, fixed (rock tower covered in rime ice)",
+      "kind": "fixed",
+      "zone": 10,
+      "variant": 2,
+      "seed": 15542,
+      "mesh": "glb/RimeTower_2.glb",
+      "glbSha256": "82f3c8ed23ee5b492ebeb70d982b60e86493b938fc5408f6f40d52bc7ce6ba5d",
+      "triangles": 984,
+      "budget": 1200,
+      "height": 15.0,
+      "meshSize": [
+        9.9683,
+        15.0,
+        8.5216
+      ],
+      "meshCentre": [
+        0.0,
+        7.5,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            6.9108,
+            5.4,
+            5.4873
+          ],
+          "position": [
+            0.2176,
+            2.7,
+            0.1876
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Middle",
+          "primaryPart": false,
+          "size": [
+            4.8509,
+            4.8,
+            3.981
+          ],
+          "position": [
+            0.5776,
+            7.8,
+            0.7106
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            2.8271,
+            4.8,
+            3.351
+          ],
+          "position": [
+            0.0716,
+            12.6,
+            0.6601
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "SummitCross_1",
+      "part": "SummitCross",
+      "role": "decoration (summit cross); may stand in the path (F7); one colliding box without tag",
+      "kind": "decoration",
+      "zone": 10,
+      "variant": 1,
+      "seed": 15551,
+      "mesh": "glb/SummitCross_1.glb",
+      "glbSha256": "d757523370209f96f9c8707ab50fd0e0ce9fe1f4be37d7084bf6d08b1b6e87fe",
+      "triangles": 688,
+      "budget": 1200,
+      "height": 12.5,
+      "meshSize": [
+        4.8077,
+        12.5,
+        3.229
+      ],
+      "meshCentre": [
+        0.0,
+        6.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.1676,
+            12.5,
+            2.1482
+          ],
+          "position": [
+            -0.0248,
+            6.25,
+            -0.1366
+          ],
+          "tags": [],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "WorldGate_1",
+      "part": "WorldGate",
+      "role": "station shell at the end of zone 10: half transparent, glowing gate (7.6), like the barrier",
+      "kind": "station",
+      "zone": 10,
+      "variant": 1,
+      "seed": 15561,
+      "mesh": "glb/WorldGate_1.glb",
+      "texture": "world1_zone10_gate_palette.png",
+      "glbSha256": "e677ce0ac88fcc28238fd6c184763c24f27982fab249b1f5cbdef619b98509fd",
+      "triangles": 2418,
+      "budget": 3000,
+      "size": [
+        150.0,
+        20.0,
+        2.0
+      ],
+      "height": 20.0,
+      "meshSize": [
+        150.0,
+        20.0,
+        2.0
+      ],
+      "meshCentre": [
+        0.0,
+        10.0,
+        0.0
+      ],
+      "meshTransparency": 0.5,
+      "scaleMin": null,
+      "scaleMax": null,
+      "modelTags": [
+        "WorldGate"
+      ],
+      "streamingMode": "Atomic",
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            150.0,
+            20.0,
+            2.0
+          ],
+          "position": [
+            0.0,
+            10.0,
+            0.0
+          ],
+          "tags": [],
+          "attributes": {},
+          "canCollide": true
+        }
+      ],
+      "attachments": [
+        {
+          "name": "LabelAnchor",
+          "box": "Foot",
+          "position": [
+            0.0,
+            11.0,
+            0.0
+          ],
+          "worldPosition": [
+            0.0,
+            21.0,
+            0.0
+          ],
+          "tags": []
+        }
+      ],
+      "triangleGroups": {
+        "arch": 276,
+        "snow": 672,
+        "star": 20,
+        "portal": 328,
+        "ice crystals": 546,
+        "curtain": 288,
+        "snowflakes": 288
+      }
+    }
+  ]
+}
