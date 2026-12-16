@@ -8,6 +8,7 @@ local roblox = require("@lune/roblox") :: any
 local E = require("../../../helpers/Economy")
 local P = require("../../../helpers/Pets")
 local ScreenHarness = require("../../../client/Ui/ScreenHarness")
+local TextMetrics = require("../../../client/Ui/TextMetrics")
 local PetUi = require("../../../../src/shared/Config/PetUi") :: any
 local RarityConfig = require("../../../../src/shared/Config/Rarity") :: any
 local Ui = require("../../../../src/shared/Config/Ui") :: any
@@ -27,8 +28,15 @@ type Size = { width: number, height: number, touch: boolean }
 local SMALL: Size = { width = 667, height = 317, touch = true }
 local PHONE: Size = { width = 844, height = 390, touch = true }
 local PC: Size = { width = 1920, height = 1080, touch = false }
-local SIZES: { Size } =
-	{ SMALL, { width = 844, height = 332, touch = true }, PHONE, { width = 1180, height = 820, touch = true }, PC }
+local LOW: Size = { width = 740, height = 320, touch = true }
+local SIZES: { Size } = {
+	SMALL,
+	LOW,
+	{ width = 844, height = 332, touch = true },
+	PHONE,
+	{ width = 1180, height = 820, touch = true },
+	PC,
+}
 
 -- c1 is equipped and one more slot is free.
 local FEW = "a1:SnowHare:0;b1:SnowyOwl:0;c1:Marmot:1;d1:RedFox:0;e1:AlpineChough:0;f1:SnowHare:0"
@@ -86,6 +94,14 @@ local function isShown(item: any, stop: any): boolean
 		current = current.Parent
 	end
 	return true
+end
+
+-- The text size TextScaled picks. Not TextBounds.Y, which is the drawn height: a line is about a
+-- quarter higher than its text size.
+local function textSizeOf(label: any): number
+	local most = label:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize
+	local size = TextMetrics.fit(label.Font.Name, label.Text, most, label.AbsoluteSize.X, label.AbsoluteSize.Y)
+	return size
 end
 
 local function luminance(rgb: { number }): number
@@ -183,6 +199,70 @@ return T.suite("Pets window (ADR 0013, ADR 0020)", function(test)
 		T.equal(none.canvas, 0)
 	end)
 
+	test("opening shows the chosen pet, equipping never scrolls", function()
+		local cases = {
+			{ size = SMALL, slots = 4, equipped = 3 },
+			{ size = LOW, slots = 6, equipped = 5 },
+			{ size = PHONE, slots = 8, equipped = 7 },
+			{ size = PC, slots = 12, equipped = 11 },
+		}
+		for _, case in cases do
+			local pets = inventory(50, case.equipped)
+			local s, window = start(case.size, attributes(pets, case.slots))
+			local grid, detail = window.Content.Grid, window.Content.Detail
+			local function offset(item: any, stroke: number): (number, number)
+				local top = item.Position.Y.Offset - grid.CanvasPosition.Y
+				return top - stroke, top + item.AbsoluteSize.Y + stroke
+			end
+			local path = `{case.size.width}x{case.size.height}`
+			local chosen = grid:FindFirstChild(detail:GetAttribute("Uid"))
+			T.isTrue(chosen ~= nil and chosen.Visible, `{path}: the chosen cell exists`)
+			T.equal(chosen:GetAttribute("State"), "Equip", path)
+			local top, bottom = offset(grid.Chosen, UiTheme.Stroke.Strong)
+			T.isTrue(top >= 0 and bottom <= grid.AbsoluteSize.Y, `{path}: frame {top} to {bottom}`)
+
+			-- The player scrolls back up; the answer to a request must not move the list again.
+			grid.CanvasPosition = roblox.Vector2.new(0, 0)
+			s.h.fire(grid, "prop:CanvasPosition")
+			s.h.fire(detail.Equip, "Activated")
+			local uid = detail:GetAttribute("Uid")
+			s.set("PetInventory", (string.gsub(pets, `({uid}:%a+):0`, "%1:1")))
+			T.equal(detail.Equip.Label.Text, Ui.Text.PetsUnequip, path)
+			T.equal(grid.CanvasPosition, roblox.Vector2.new(0, 0), path)
+
+			s.menu.close("Pets")
+			s.h.finishTweens()
+			s.menu.open("Pets")
+			s.h.finishTweens()
+			top, bottom = offset(grid.Chosen, UiTheme.Stroke.Strong)
+			T.isTrue(top >= 0 and bottom <= grid.AbsoluteSize.Y, `{path}: in view again after reopening`)
+		end
+	end)
+
+	test("a window opened while loading shows the chosen pet once the pets arrive", function()
+		local s, window = start(SMALL, { DataLoadStatus = "Loading" })
+		local grid = window.Content.Grid
+		T.equal(grid.CanvasPosition.Y, 0)
+		for name, value in attributes(inventory(50, 3), 4) do
+			s.set(name, value)
+		end
+		T.isTrue(grid.CanvasPosition.Y > 0)
+		T.isTrue(grid.Chosen.Position.Y.Offset >= grid.CanvasPosition.Y)
+	end)
+
+	test("the frames of neighbours never touch", function()
+		local strong = UiTheme.Stroke.Strong
+		T.isTrue(View.Grid.Gap > 3 * strong, "chosen and equipped beside equipped")
+		T.equal(View.Grid.Inset, 2 * strong)
+	end)
+
+	test("stars keep 3 px to the frame and 12 px of height", function()
+		T.equal(PetsView.starSize(60, 0.975, 14, View), 13)
+		T.equal(PetsView.starSize(60, 0.85, 14, View), 12)
+		T.equal(PetsView.starSize(112, 1.25, 14, View), 18)
+		T.equal(PetsView.starSize(40, 1, 14, View), 12, "never below the caption floor")
+	end)
+
 	test("every index in view is inside the range of kept cells", function()
 		local count = 50
 		local grid = PetsView.grid(293, 105, count, 0.975, 6, View)
@@ -205,6 +285,19 @@ return T.suite("Pets window (ADR 0013, ADR 0020)", function(test)
 			local top, _, strip = PetsView.cellTones(tier.FillColor, Ui.Colours.Outline, View)
 			local onTop, onStrip = contrast(Ui.Colours.Text, top), contrast(tier.Color, strip)
 			T.isTrue(onTop >= 4.5, string.format("bonus on %s %.2f", id, onTop))
+			-- The hover veil lies over the whole cell, also over the stars.
+			local shade = UiTheme.Shade.Hover
+			local function veiled(colour: { number }): { number }
+				local out = {}
+				for i = 1, 3 do
+					out[i] = colour[i] * shade.Transparency + Ui.Colours[shade.Colour][i] * (1 - shade.Transparency)
+				end
+				return out
+			end
+			local hoverTop = contrast(veiled(Ui.Colours.Text), veiled(top))
+			local hoverStrip = contrast(veiled(tier.Color), veiled(strip))
+			T.isTrue(hoverTop >= 4.5, string.format("hovered bonus on %s %.2f", id, hoverTop))
+			T.isTrue(hoverStrip >= 4.5, string.format("hovered stars on %s %.2f", id, hoverStrip))
 			T.isTrue(onStrip >= 4.5, string.format("stars on %s %.2f", id, onStrip))
 		end
 	end)
@@ -261,7 +354,7 @@ return T.suite("Pets window (ADR 0013, ADR 0020)", function(test)
 			T.equal(detail.Rarity.Visible, false, "never two texts in one place")
 			T.equal(detail.Equip:GetAttribute("State"), "Normal")
 			s.h.layout(s.gui("PetsHud"))
-			local textSize = detail.Message.Message.TextBounds.Y
+			local textSize = textSizeOf(detail.Message.Message)
 			T.isTrue(textSize >= 14, `{size.width}: message at {textSize} px`)
 
 			s.h.fire(window.Content.Grid.d1, "Activated")
@@ -339,6 +432,77 @@ return T.suite("Pets window (ADR 0013, ADR 0020)", function(test)
 		end
 	end)
 
+	test("controller: Equip is one step right of every row, and back to the chosen pet", function()
+		for _, size in SIZES do
+			local s, window = start(size, attributes(inventory(50, 1), 3))
+			local grid, equip = window.Content.Grid, window.Content.Detail.Equip
+			for _, scroll in { 0, 300, grid.CanvasSize.Y.Offset, 90 } do
+				grid.CanvasPosition = roblox.Vector2.new(0, scroll)
+				s.h.fire(grid, "prop:CanvasPosition")
+				for _, cell in shownCells(window) do
+					local ends = true
+					for _, other in shownCells(window) do
+						local to = other.Position
+						if to.Y == cell.Position.Y and to.X.Offset > cell.Position.X.Offset then
+							ends = false
+						end
+					end
+					local beside = cell.NextSelectionRight
+					T.equal(beside == equip, ends, `{size.width}: {cell.Name}`)
+					if not ends then
+						T.equal(beside.Position.Y, cell.Position.Y, "the cell beside it")
+						T.isTrue(beside.Visible and beside.Position.X.Offset > cell.Position.X.Offset)
+					end
+				end
+			end
+			grid.CanvasPosition = roblox.Vector2.new(0, 0)
+			s.h.fire(grid, "prop:CanvasPosition")
+			for _, cell in shownCells(window) do
+				s.h.fire(cell, "Activated")
+				T.equal(equip.NextSelectionLeft, cell)
+			end
+		end
+	end)
+
+	test("controller: the focused cell differs from the chosen one", function()
+		local _, window = start(PHONE, attributes(FEW, 3))
+		for _, cell in shownCells(window) do
+			local line = cell.SelectionImageObject.Line:FindFirstChildOfClass("UIStroke")
+			T.equal(line.Color, roblox.Color3.fromRGB(255, 255, 255))
+			T.equal(line.Thickness, View.Cell.FocusLine)
+		end
+		T.equal(window.Content.Grid.Chosen:FindFirstChild("Line"), nil)
+	end)
+
+	test("controller: when its pet is gone, the selection goes to the chosen pet", function()
+		local s, window = start(PHONE, attributes(FEW, 3))
+		local service, grid = s.h.services.GuiService, window.Content.Grid
+		service.SelectedObject = grid.d1
+		s.set("PetInventory", (string.gsub(FEW, "d1:RedFox:0;", "")))
+		T.equal(service.SelectedObject, grid.b1)
+		s.set("PetInventory", "")
+		T.equal(service.SelectedObject:GetAttribute("Kind"), nil)
+		T.isTrue(not service.SelectedObject:IsDescendantOf(grid), "no cell is left")
+		service.SelectedObject = nil
+		s.set("PetInventory", FEW)
+		T.equal(service.SelectedObject, nil, "mouse and touch never get a selection")
+	end)
+
+	test("a reused cell shows no hover of the pet before", function()
+		local s, window = start(PHONE, attributes(inventory(50, 0), 3))
+		local grid = window.Content.Grid
+		local cell = shownCells(window)[1]
+		local uid = cell.Name
+		s.h.fire(cell, "SelectionGained")
+		for scroll = 0, 900, 60 do
+			grid.CanvasPosition = roblox.Vector2.new(0, scroll)
+			s.h.fire(grid, "prop:CanvasPosition")
+		end
+		T.isTrue(cell.Name ~= uid, "the cell shows another pet")
+		s.h.finishTweens()
+		T.equal(cell.Veil.BackgroundTransparency, 1)
+	end)
+
 	test("a full inventory keeps few instances and makes none when a pet is equipped", function()
 		local function instances(window: any): number
 			return #window.Content.Grid:GetDescendants()
@@ -387,7 +551,8 @@ return T.suite("Pets window (ADR 0013, ADR 0020)", function(test)
 							local inCell = item:IsDescendantOf(window.Content.Grid)
 							local floor = if inCell then 12 else 14
 							local path = `{size.width}x{size.height} {item:GetFullName()} "{item.Text}"`
-							T.isTrue(item.TextBounds.Y >= floor, `{path}: {item.TextBounds.Y} px`)
+							local textSize = textSizeOf(item)
+							T.isTrue(textSize >= floor, `{path}: {textSize} px`)
 						end
 					end
 				end
@@ -436,8 +601,14 @@ return T.suite("Pets window (ADR 0013, ADR 0020)", function(test)
 			for _, cell in shownCells(window) do
 				seen += 1
 				local bonus = cell.Bonus
-				T.isTrue(bonus.TextBounds.Y >= 12, `{size.width}: {bonus.Text} at {bonus.TextBounds.Y} px`)
-				T.isTrue(bonus.Position.X.Offset + bonus.AbsoluteSize.X <= cell.EquippedMark.Position.X.Offset)
+				local textSize = textSizeOf(bonus)
+				T.isTrue(textSize >= 12, `{size.width}: {bonus.Text} at {textSize} px`)
+				local outline = cell.EquippedMark.Position.X.Offset - UiTheme.Stroke.Normal
+				T.isTrue(
+					bonus.Position.X.Offset + bonus.AbsoluteSize.X + 2 <= outline,
+					`{size.width}: gap to the outline`
+				)
+				T.isTrue(cell.EquippedMark.AbsoluteSize.X + 2 * UiTheme.Stroke.Normal <= 21 * 1.25 + 1)
 			end
 			T.equal(seen, 5)
 		end

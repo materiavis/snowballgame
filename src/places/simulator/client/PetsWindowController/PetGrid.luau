@@ -1,8 +1,8 @@
 --!strict
 -- The scrolling grid of pets. It keeps cells only for the rows in view and one row above and
 -- below, and reuses them while scrolling, so a full inventory costs no more than a small one.
--- A cell keeps its pet as long as it is in range; a refresh changes cells in place and never
--- touches the scroll position.
+-- A cell keeps its pet as long as it is in range; a refresh changes cells in place. Only opening
+-- the window sets the scroll position: once, so the chosen pet is in view.
 
 local GuiService = game:GetService("GuiService")
 
@@ -23,13 +23,15 @@ export type PetGrid = {
 	show: (cells: { PetsView.Cell }, selected: string?, waiting: string?) -> (),
 	showLoading: () -> (),
 	hide: () -> (),
-	toTop: () -> (),
+	open: () -> (), -- start at the top, then show the chosen pet as soon as there is one
 	layout: (rect: PetsView.Rect, scale: number) -> (),
 }
 
 local PetGrid = {}
 
-function PetGrid.new(zIndex: number, onChosen: (uid: string) -> ()): PetGrid
+-- For the controller: `equip` is one step right of every row's last cell, so it never takes the way
+-- down through the whole list. `fallback` gets the selection when no cell is left for it.
+function PetGrid.new(zIndex: number, onChosen: (uid: string) -> (), equip: GuiObject, fallback: GuiObject): PetGrid
 	local z = zIndex
 	local root = Components.ScrollArea.new("Grid", z)
 	root.Visible = false
@@ -54,6 +56,7 @@ function PetGrid.new(zIndex: number, onChosen: (uid: string) -> ()): PetGrid
 	local scale = 1
 	local grid: PetsView.Grid? = nil
 	local first, last = 0, -1
+	local revealChosen = false
 
 	local bound: { [string]: PetCell.PetCell } = {}
 	local spare: { PetCell.PetCell } = {}
@@ -111,15 +114,18 @@ function PetGrid.new(zIndex: number, onChosen: (uid: string) -> ()): PetGrid
 		for index = first, last do
 			wanted[if loading then `Blank{index}` else cells[index].uid] = index
 		end
+		local focused = GuiService.SelectedObject
+		local lostFocus = false
 		for key in table.clone(bound) do
 			if wanted[key] == nil then
 				-- The controller's selection must not jump to another pet, so its cell stays.
-				local index = if loading or GuiService.SelectedObject ~= bound[key].root
+				local index = if loading or focused ~= bound[key].root
 					then nil
 					else table.find(cells, PetsView.find(cells, key) :: any)
 				if index then
 					wanted[key] = index
 				else
+					lostFocus = lostFocus or focused == bound[key].root
 					release(key)
 				end
 			end
@@ -134,6 +140,23 @@ function PetGrid.new(zIndex: number, onChosen: (uid: string) -> ()): PetGrid
 			end
 			view.setWaiting(not loading and key == waiting)
 			view.place(PetsView.cellRect(current, index), scale, current.wide)
+		end
+		if not loading then
+			for key, index in wanted do
+				local beside = if index % current.columns ~= 0 and cells[index + 1]
+					then bound[cells[index + 1].uid]
+					else nil
+				bound[key].root.NextSelectionRight = if beside then beside.root else equip
+			end
+		end
+		local back = if selected then bound[selected] else nil
+		back = back or (if cells[first] then bound[cells[first].uid] else nil)
+		if back then
+			equip.NextSelectionLeft = back.root
+		end
+		if lostFocus then
+			-- The controller's pet is gone. Its cell may come back as another pet, so move on.
+			GuiService.SelectedObject = if back then back.root else fallback
 		end
 	end
 
@@ -151,6 +174,15 @@ function PetGrid.new(zIndex: number, onChosen: (uid: string) -> ()): PetGrid
 		local current = PetsView.grid(box.width, box.height, count, scale, Components.ScrollArea.BAR, View)
 		grid = current
 		root.CanvasSize = UDim2.fromOffset(0, if loading then 0 else current.canvas)
+		if revealChosen and not loading then
+			for index, cell in cells do
+				if cell.uid == selected then
+					revealChosen = false
+					root.CanvasPosition = Vector2.new(0, PetsView.scrollTo(current, index, box.height))
+					break
+				end
+			end
+		end
 		first, last = PetsView.visible(current, root.CanvasPosition.Y, box.height, count, View.Grid.BufferRows)
 		showRange(current)
 		placeMarks(current)
@@ -186,8 +218,9 @@ function PetGrid.new(zIndex: number, onChosen: (uid: string) -> ()): PetGrid
 			root.Visible = false
 			render()
 		end,
-		toTop = function()
+		open = function()
 			root.CanvasPosition = Vector2.zero
+			revealChosen = true
 		end,
 		layout = function(rect: PetsView.Rect, nextScale: number)
 			box, scale = rect, nextScale

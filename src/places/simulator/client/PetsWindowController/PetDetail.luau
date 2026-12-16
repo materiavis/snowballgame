@@ -20,6 +20,7 @@ local View = PetUi.PetsWindow
 export type Message = { text: string, autoLocalize: boolean? }
 export type PetDetail = {
 	root: Frame,
+	equip: GuiObject,
 	-- Components.Request on the button and this bar's message.
 	request: any,
 	show: (cell: PetsView.Cell, message: Message?) -> (),
@@ -124,6 +125,7 @@ function PetDetail.new(zIndex: number, onPress: () -> (), onMessage: (message: M
 
 	return table.freeze({
 		root = root,
+		equip = equip.root,
 		request = request,
 		show = function(cell: PetsView.Cell, text: Message?)
 			root.Visible = true

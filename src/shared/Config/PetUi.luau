@@ -13,22 +13,23 @@ local PetUi = {
 		MultiplierDecimals = 2,
 		Grid = table.freeze({
 			WideFrom = 400, -- content width from which the cells also carry the pet's name
-			CellMinWidth = 60, -- five stars at the caption floor of 12 px just fit
+			CellMinWidth = 60, -- real pixels: five stars at the caption floor of 12 px just fit
 			Columns = 4, -- at most; fewer when a cell would get narrower than CellMinWidth
 			CellHeight = 72,
 			WideCellMinWidth = 84,
 			WideColumns = 5,
 			WideCellHeight = 100,
-			Gap = 8,
-			-- Round the cells, so the list does not cut off the frame of a chosen, equipped pet.
-			Inset = 6,
-			BarGap = 6, -- between cells and scrollbar
+			-- These three are real pixels, not scaled, because the frames outside a cell are not either.
+			-- A chosen, equipped pet has 6 px of frame (two strong strokes), its neighbour up to 3 px.
+			Gap = 10,
+			Inset = 6, -- round the cells, so the list does not cut off that frame
+			BarGap = 3, -- between that frame and the scrollbar
 			-- Rows kept ready above and below the visible ones, for gamepad selection and scrolling.
 			BufferRows = 1,
 		}),
 		Cell = table.freeze({
 			-- Share of the rarity's fill colour in the cell, the rest is Colours.Outline.
-			TintTop = 0.5,
+			TintTop = 0.46, -- white text keeps 4.5:1 on Legendary, also under the hover veil
 			TintBottom = 0.22,
 			StripTint = 0.04, -- behind the stars
 			StripHeight = 19,
@@ -37,9 +38,17 @@ local PetUi = {
 			NameHeight = 20, -- wide cells only
 			Picture = 32,
 			WidePicture = 40,
-			Badge = 21, -- the check mark of an equipped pet
-			BadgeInset = 2,
-			BadgeIcon = 0.78, -- share of the badge
+			Badge = 21, -- the check mark of an equipped pet, with its outline
+			BadgeInset = 0, -- from the outline to the cell's edge
+			BadgeGap = 2, -- real pixels between the bonus and the outline
+			BadgeIcon = 0.9, -- share of the white disc inside the outline
+			-- The stars get smaller rather than closer than this to the frame, down to 12 px. One star
+			-- is about 0.8 of the text size wide.
+			StarMargin = 3,
+			StarEms = 0.8,
+			MostStars = 5,
+			StarMinSize = 12,
+			FocusLine = 2, -- white, inside the cell: only the controller's cell has it, not the chosen one
 			Crown = 17, -- stands where the stars are, for the Secret rarity
 			WaitingTransparency = 0.65, -- the picture under the spinner
 		}),
