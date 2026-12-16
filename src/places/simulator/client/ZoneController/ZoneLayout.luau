@@ -11,14 +11,14 @@ export type Unlock = {
 	question: Rect,
 	name: Rect,
 	price: Rect, -- the pill at its widest; the window centres it round its text
-	message: Rect, -- where "No answer" goes
-	messageAlone: boolean, -- it needs the place of badge and question too
+	message: Rect, -- where "No answer" goes: the name's place, or the price's
+	messageOnPrice: boolean,
 	notice: Rect, -- everything above the buttons, for "still loading"
 	no: Rect,
 	yes: Rect,
 	height: number, -- of everything
 }
-export type Teleport = { rows: { Rect }, canvas: number }
+export type Teleport = { rows: { Rect }, canvas: number, width: number }
 export type Row = {
 	badge: Rect,
 	name: Rect,
@@ -50,6 +50,18 @@ function ZoneLayout.fit(window: Window, contentHeight: number, centred: boolean)
 	local fitted = table.clone(window)
 	fitted.rect = rect(r.x, if centred then r.y + math.floor((r.height - height) / 2) else r.y, r.width, height)
 	return fitted
+end
+
+-- What "No answer. Try again." needs with its sign.
+function ZoneLayout.messageWidth(scale: number, zoneUi: any, textSize: any): number
+	return math.ceil(px(textSize.Hint, scale) * zoneUi.MessageEms) + px(zoneUi.MessageSign, scale)
+end
+
+-- BillboardGui.DistanceUpperLimit of the barrier sign: the distance from which it keeps its size on
+-- a screen of `viewHeight` pixels with this vertical field of view, in degrees.
+function ZoneLayout.signLimit(viewHeight: number, fieldOfView: number, config: any): number
+	local distance = viewHeight / (2 * config.StudPixels * math.tan(math.rad(fieldOfView / 2)))
+	return math.max(config.DistanceLowerLimit, distance)
 end
 
 -- From top to bottom: badge with question and name, price, "No" and "Yes". `available` is the most
@@ -87,15 +99,15 @@ function ZoneLayout.unlock(
 			local below = math.min(most, rest - gap) -- more here, for the buttons' outline
 			local pillBottom = questionHeight + gap + priceHeight + 2 * pad
 			no.y, yes.y = pillBottom + below, pillBottom + below
-			local question = rect(0, 0, width, questionHeight)
+			local pill = rect(0, questionHeight + gap, width, priceHeight + 2 * pad)
 			return {
 				mode = "Short",
 				badge = none,
-				question = question,
+				question = rect(0, 0, width, questionHeight),
 				name = none,
-				price = rect(0, questionHeight + gap, width, priceHeight + 2 * pad),
-				message = question,
-				messageAlone = true,
+				price = pill,
+				message = pill,
+				messageOnPrice = true,
 				notice = rect(0, 0, width, pillBottom),
 				no = no,
 				yes = yes,
@@ -110,8 +122,8 @@ function ZoneLayout.unlock(
 			question = rect(0, 0, split, line),
 			name = none,
 			price = rect(split, 0, width - split, line),
-			message = rect(0, 0, split, line),
-			messageAlone = true,
+			message = rect(split, 0, width - split, line),
+			messageOnPrice = true,
 			notice = rect(0, 0, width, line),
 			no = no,
 			yes = yes,
@@ -128,15 +140,16 @@ function ZoneLayout.unlock(
 	local pillHeight = priceHeight + 2 * padding
 	local buttonY = pillY + pillHeight + gap
 	local name = rect(textX, textY + textHeight - nameHeight, width - textX, nameHeight)
-	local alone = name.width < px(zoneUi.MessageWidth, scale)
+	local onPrice = name.width < ZoneLayout.messageWidth(scale, zoneUi, textSize)
+	local price = rect(0, pillY, width, pillHeight)
 	return {
 		mode = "Full",
 		badge = rect(0, math.floor((hero - badge) / 2), badge, badge),
 		question = rect(textX, textY, width - textX, questionHeight),
 		name = name,
-		price = rect(0, pillY, width, pillHeight),
-		message = if alone then rect(0, 0, width, hero) else name,
-		messageAlone = alone,
+		price = price,
+		message = if onPrice then price else name,
+		messageOnPrice = onPrice,
 		notice = rect(0, 0, width, pillY + pillHeight),
 		no = rect(0, buttonY, half, button),
 		yes = rect(width - half, buttonY, half, button),
@@ -167,7 +180,8 @@ local function spacing(height: number, button: number, scale: number, config: an
 	return config.MinGap, row
 end
 
--- The rows of the teleport list, in one or two columns, `Edge` px inside the list. `contentWidth` is ScrollArea.contentWidth.
+-- The rows of the teleport list, in one or two columns, `Edge` px inside the
+-- list. `contentWidth` is ScrollArea.contentWidth. The result's `width` is the list's own.
 function ZoneLayout.teleport(
 	count: number,
 	width: number,
@@ -189,8 +203,9 @@ function ZoneLayout.teleport(
 	end
 	local canvas = canvasOf()
 	-- With a scrollbar, the gap before it already leaves room for the ring.
-	local right = if canvas > height then 0 else edge
-	local free = contentWidth(width, height, canvas) - edge - right
+	local scrolls = canvas > height
+	local listWidth = if scrolls then width - edge + config.BarEdge else width
+	local free = contentWidth(listWidth, height, canvas) - edge - (if scrolls then 0 else edge)
 	local columnGap = math.max(px(config.Gap, scale), 2 * edge)
 	local rowWidth = math.floor((free - (columns - 1) * columnGap) / columns)
 	local rows = {}
@@ -201,7 +216,7 @@ function ZoneLayout.teleport(
 			rect(edge + column * (rowWidth + columnGap), edge + line * (rowHeight + gap), rowWidth, rowHeight)
 		)
 	end
-	return { rows = rows, canvas = canvas }
+	return { rows = rows, canvas = canvas, width = listWidth }
 end
 
 -- Where the list has to scroll to so that row `index` stands near the middle. Only whole rows, so
@@ -240,7 +255,7 @@ function ZoneLayout.row(width: number, height: number, lip: number, scale: numbe
 	local badgeSpot = rect(padding, math.floor((usable - badge) / 2), badge, badge)
 	local pinOnBadge = textWidth - pin - gap < config.NameWidth
 	local nameWidth = if pinOnBadge then textWidth else textWidth - pin - gap
-	local alone = textWidth < px(zoneUi.MessageWidth, scale)
+	local alone = textWidth < ZoneLayout.messageWidth(scale, zoneUi, textSize)
 	local messageX = if alone then padding else x
 	local messageWidth = width - messageX - padding
 	return {
@@ -248,7 +263,8 @@ function ZoneLayout.row(width: number, height: number, lip: number, scale: numbe
 		name = rect(x, top, nameWidth, nameHeight),
 		nameAlone = rect(x, math.floor((usable - nameHeight) / 2), nameWidth, nameHeight),
 		below = rect(x, belowY, nameWidth, belowHeight),
-		message = rect(messageX, belowY, messageWidth, messageHeight),
+		-- A little into the padding, so the text never touches the end of its plate.
+		message = rect(messageX, belowY, messageWidth + math.floor(padding / 2), messageHeight),
 		nameAbove = rect(messageX, top, messageWidth, nameHeight),
 		messageAlone = alone,
 		pin = if pinOnBadge

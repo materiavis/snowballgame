@@ -22,6 +22,8 @@ export type BarrierSign = {
 	gui: BillboardGui,
 	-- nil hides the sign.
 	set: (state: ZoneView.SignState?, zone: number, priceText: string) -> (),
+	-- From this distance on it keeps its size on the screen (ZoneLayout.signLimit).
+	setLimit: (distance: number) -> (),
 }
 
 local config = ZoneUi.Label
@@ -38,7 +40,6 @@ function BarrierSign.new(offset: Vector3): BarrierSign
 	gui.StudsOffset = offset
 	gui.MaxDistance = config.MaxDistance
 	gui.DistanceLowerLimit = config.DistanceLowerLimit
-	gui.DistanceUpperLimit = config.DistanceUpperLimit
 	gui.LightInfluence = 0
 	gui.Active = false
 	gui.ResetOnSpawn = false
@@ -136,6 +137,9 @@ function BarrierSign.new(offset: Vector3): BarrierSign
 
 	return table.freeze({
 		gui = gui,
+		setLimit = function(distance: number)
+			gui.DistanceUpperLimit = distance
+		end,
 		set = function(state: ZoneView.SignState?, zone: number, priceText: string)
 			gui.Enabled = state ~= nil
 			gui:SetAttribute("State", state)

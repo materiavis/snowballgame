@@ -97,7 +97,9 @@ function ZoneController.Start()
 		selection = unlock.window.close,
 		setOpen = function(open: boolean)
 			unlock.window.root.Visible = open
-			if not open then
+			if open then
+				unlock.open()
+			else
 				unlock.closed()
 			end
 		end,

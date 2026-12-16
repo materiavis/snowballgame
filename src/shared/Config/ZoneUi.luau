@@ -20,9 +20,10 @@ local ZoneUi = {
 		OffsetStuds = 3,
 		MaxDistance = 200,
 		-- Between these distances the sign scales with the world. Nearer it stops growing, farther
-		-- away it stops shrinking, so its text keeps 14 px and its price 18 px on a 360 px high screen.
+		-- away it shrinks only until a stud is StudPixels on the screen: its zone then has 14 px and its
+		-- price 18 px. So a large screen does not show a large sign from far away.
 		DistanceLowerLimit = 25,
-		DistanceUpperLimit = 33,
+		StudPixels = 7.8,
 
 		Outline = 0.14, -- dark edge, then the border, then the face
 		Border = 0.28,
@@ -46,9 +47,11 @@ local ZoneUi = {
 	DisplayLine = 1.21,
 	TextLine = 1.26,
 
-	-- Room that "No answer. Try again." needs with its sign. With less, the message also takes the
-	-- place of the number badge beside it.
-	MessageWidth = 196,
+	-- Width of "No answer. Try again." in text sizes, and of its sign with the gap (UiTheme.Message).
+	-- With less room the message takes the place of the number badge too (teleport), or of the
+	-- price (unlock).
+	MessageEms = 10.2,
+	MessageSign = 26,
 
 	UnlockWindow = table.freeze({
 		Badge = 46,
@@ -74,6 +77,9 @@ local ZoneUi = {
 		-- and the edge of the next one need it), then the rows get higher.
 		Peek = 12,
 		MinGap = 8,
+		-- How far a list with a scrollbar reaches into the window's padding on the right (not
+		-- scaled). Less than Edge, so that the bar's end stays off the window's round corner.
+		BarEdge = 2,
 		TwoColumnsFrom = 420, -- width of the list in pixels
 		StateHeight = 130, -- loading, empty and error on screens where the window follows its content
 

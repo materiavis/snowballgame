@@ -101,7 +101,10 @@ return T.suite("Zone window sizes (#198)", function(test)
 					T.isTrue(x >= cx and textX + label.TextBounds.X <= cx + cw, `{where}: the message ends inside`)
 					if content.Badge.Visible then
 						local bx, _, bw = s.h.rect(content.Badge)
-						T.isTrue(x >= bx + bw, `{where}: the message is clear of the badge`)
+						T.isTrue(
+							x >= bx + bw or not content.Price.Visible,
+							`{where}: the message is clear of the badge`
+						)
 					end
 				end
 				for _, item in { content.No, content.Yes } do
@@ -117,6 +120,30 @@ return T.suite("Zone window sizes (#198)", function(test)
 			end)
 		end)
 	end
+
+	test('unlock: it stays clear which zone it is about while "No answer" shows', function()
+		for _, size in { { 667, 317 }, { 740, 302 }, { 667, 600 }, { 844, 390 } } do
+			local s = ZoneSetup.start({ width = size[1], height = size[2], touch = true })
+			s.openUnlock(4, 3600)
+			s.press(s.unlock.Content.Yes)
+			s.wait(UiTheme.Request.TimeoutSeconds)
+			T.equal(s.unlock.Content.MessageLine.Visible, true)
+			T.equal(s.unlock.Content.Question.Visible, true, `{size[1]}x{size[2]}`)
+		end
+	end)
+
+	test('teleport: on a PC the number badge stays beside "No answer"', function()
+		local s = ZoneSetup.start(DESKTOP, { ZonesUnlocked = ALL_ZONES })
+		s.openTeleport()
+		local row = s.teleport.Content.Rows.Zone6
+		local before = row.ZoneName.Position.X.Offset
+		s.press(row)
+		s.wait(UiTheme.Request.TimeoutSeconds)
+		T.equal(row.MessageLine.Visible, true)
+		T.equal(row.Badge.Visible, true)
+		T.equal(row.ZoneName.Position.X.Offset, before, "the name does not jump")
+		T.equal(ZoneUi.MessageSign, UiTheme.Message.Icon + UiTheme.Message.Gap)
+	end)
 
 	test("unlock: on a smaller phone the buttons still end inside the window", function()
 		local s = ZoneSetup.start({ width = 568, height = 262, touch = true })
@@ -211,7 +238,7 @@ return T.suite("Zone window sizes (#198)", function(test)
 	-- field of view; the camera never changes it.
 	local config = ZoneUi.Label
 	local function studPixels(height: number, distance: number): number
-		local held = math.clamp(distance, config.DistanceLowerLimit, config.DistanceUpperLimit)
+		local held = math.clamp(distance, config.DistanceLowerLimit, ZoneLayout.signLimit(height, 70, config))
 		return height / (2 * held * math.tan(math.rad(35)))
 	end
 	local function signOn(): (any, any, any, (stud: number) -> ())
@@ -280,6 +307,14 @@ return T.suite("Zone window sizes (#198)", function(test)
 				end
 			end
 		end
+	end)
+
+	test("barrier sign: far away it is no larger than its text needs, on any screen", function()
+		for _, height in { 360, 390, 1080, 1440 } do
+			T.near(studPixels(height, 200), config.StudPixels, 0.01, `{height} px`)
+		end
+		T.near(ZoneLayout.signLimit(1080, 70, config), 98.9, 0.1)
+		T.equal(ZoneLayout.signLimit(100, 70, config), config.DistanceLowerLimit, "never below the lower limit")
 	end)
 
 	test("barrier sign: its place and offset are the ones of before", function()

@@ -20,6 +20,7 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
@@ -30,6 +31,7 @@ local NumberFormat = require(Shared:WaitForChild("NumberFormat")) :: any
 local Prompts = require(Shared:WaitForChild("Prompts"))
 local ZoneAttributes = require(Shared:WaitForChild("ZoneAttributes"))
 local BarrierSign = require(script.Parent:WaitForChild("BarrierSign"))
+local ZoneLayout = require(script.Parent:WaitForChild("ZoneLayout"))
 local ZoneView = require(script.Parent:WaitForChild("ZoneView"))
 
 export type Callbacks = {
@@ -127,6 +129,13 @@ function Barriers.start(callbacks: Callbacks)
 		return primary, Vector3.new(0, primary.Size.Y / 2 + labelConfig.OffsetStuds, 0)
 	end
 
+	local function signLimit(): number
+		local camera = Workspace.CurrentCamera
+		return if camera
+			then ZoneLayout.signLimit(camera.ViewportSize.Y, camera.FieldOfView, labelConfig)
+			else labelConfig.DistanceLowerLimit
+	end
+
 	-- The sign alone: the coins change with every sale, the parts and the prompt do not.
 	local function updateSign(entry: Bound)
 		local facts = factsOf(entry.model)
@@ -140,6 +149,7 @@ function Barriers.start(callbacks: Callbacks)
 				return
 			end
 			sign = BarrierSign.new(offset)
+			sign.setLimit(signLimit())
 			sign.gui.Parent = parent
 			entry.sign = sign
 		end
@@ -242,6 +252,27 @@ function Barriers.start(callbacks: Callbacks)
 			updateSign(entry)
 		end
 	end)
+
+	-- A turned phone or a resized window changes from where on the signs keep their size.
+	local viewport: RBXScriptConnection? = nil
+	local function watchCamera()
+		if viewport then
+			viewport:Disconnect()
+		end
+		local function apply()
+			local limit = signLimit()
+			for _, entry in bound do
+				if entry.sign then
+					entry.sign.setLimit(limit)
+				end
+			end
+		end
+		local camera = Workspace.CurrentCamera
+		viewport = if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(apply) else nil
+		apply()
+	end
+	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
+	watchCamera()
 
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
 		if not CollectionService:HasTag(prompt, barrierConfig.PromptTag) then

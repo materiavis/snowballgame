@@ -35,6 +35,8 @@ export type UnlockWindow = {
 	window: Components.Window,
 	-- Fills the window for `zone` at `price` before it opens.
 	prepare: (zone: number, price: number) -> (),
+	-- Call when it shows, after a close animation of before has ended.
+	open: () -> (),
 	-- Call once it is gone: nothing moves in a closed window.
 	closed: () -> (),
 	layout: (screen: Layout.Screen) -> (),
@@ -107,19 +109,20 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 	local isOpen = false
 	local unknown = false -- the line says that the values are not loaded
 
-	-- "No answer" takes the place of the zone's name, or of more where that is too narrow. "Still
-	-- loading" takes everything above the buttons. So the price and the buttons never move.
+	-- "No answer" takes the place of the zone's name, or of the price where that is too narrow, so it
+	-- is always clear which zone it is about. "Still loading" takes everything above the buttons.
+	-- The buttons never move.
 	local function arrange()
 		if spots == nil then
 			return
 		end
 		local talking = line.root.Visible
 		local full = spots.mode == "Full"
-		local covered = unknown or (talking and spots.messageAlone)
-		badge.root.Visible = full and not covered
-		name.Visible = full and not talking
-		question.Visible = not covered
-		pill.Visible = not unknown
+		local onPrice = talking and not unknown and spots.messageOnPrice
+		badge.root.Visible = full and not unknown
+		name.Visible = full and not unknown and (onPrice or not talking)
+		question.Visible = not unknown
+		pill.Visible = not unknown and not onPrice
 
 		-- Badge and texts as one group in the middle. The texts' boxes keep their width.
 		local free = 0
@@ -127,13 +130,13 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 			local widest = math.max(question.TextBounds.X, if full then name.TextBounds.X else 0)
 			free = if widest > 0 then math.max(0, math.floor((spots.question.width - widest) / 2)) else 0
 		end
-		if not spots.messageAlone then
+		if not spots.messageOnPrice then
 			-- Never so far that a message under the question has no room: nothing moves when it comes.
-			free = math.min(free, math.max(0, spots.name.width - Layout.px(ZoneUi.MessageWidth, scale)))
+			free = math.min(free, math.max(0, spots.name.width - ZoneLayout.messageWidth(scale, ZoneUi, Ui.TextSize)))
 		end
 		local message = if unknown then spots.notice else spots.message
 		local shift, boxWidth = free, message.width - free
-		if covered then
+		if unknown or onPrice then
 			local sign = Layout.px(Tokens.Message.Icon, scale) + Layout.px(Tokens.Message.Gap, scale)
 			local used = sign + messageLabel.TextBounds.X
 			shift = math.max(0, math.floor((message.width - used) / 2))
@@ -163,6 +166,7 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 
 	local request: Request
 	local poor = false
+	local quiet = false -- the server's pop-up has said it
 	local function renderRest()
 		-- A purchase takes the coins a moment before it opens the zone. That is no shortage.
 		local short = poor and request.phase() ~= "Waiting"
@@ -180,17 +184,32 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 			root = line.root,
 			layout = line.layout,
 			show = function(kind: any, text: string, seconds: number?, autoLocalize: boolean?)
-				line.show(kind, text, seconds, autoLocalize)
+				if not (quiet or unknown) then
+					line.show(kind, text, seconds, autoLocalize)
+				end
 				renderRest()
 				arrange()
 			end,
 			hide = function()
-				line.hide()
+				if not unknown then
+					line.hide()
+				end
 				renderRest()
 				arrange()
 			end,
 		}),
 	})
+
+	-- Ends the request without a message of its own, also after the timeout.
+	local function refuse()
+		quiet = true
+		request.reject()
+		quiet = false
+		if not unknown then
+			line.hide()
+			arrange()
+		end
+	end
 
 	local function stateNow(): (ZoneView.UnlockKind, number?)
 		return ZoneView.unlockState(
@@ -227,7 +246,7 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 		end
 		poor = state == "Poor"
 		if poor and request.phase() == "Message" then
-			request.confirm() -- trying again would not help, so "Try again." goes
+			refuse() -- trying again would not help, so "Try again." goes
 		end
 		local ready = state == "Ready"
 		yes.setState(if ready then "Normal" else "Disabled", if ready then nil else Ui.Text.ZoneUnlockYes)
@@ -263,7 +282,7 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 		window = window,
 		prepare = function(nextZone: number, nextPrice: number)
 			if nextZone ~= zone then
-				request.confirm() -- a request for another zone is not about this window any more
+				refuse() -- a request for another zone is not about this window any more
 			end
 			zone, price = nextZone, nextPrice
 			window.root:SetAttribute("Zone", nextZone)
@@ -271,6 +290,10 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 			question.Text = ZoneView.fill(ZoneUi.Text.Question, { zone = nextZone })
 			name.Text = ZonesConfig.Names[nextZone] or Ui.Text.ZoneNamePlaceholder
 			priceLabel.Text = NumberFormat.price(nextPrice)
+			refresh() -- for another zone while it is open
+			arrange()
+		end,
+		open = function()
 			isOpen = true
 			refresh()
 			arrange()
@@ -298,10 +321,9 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 			arrange()
 		end,
 		answered = function(key: string)
-			-- Refused for too few coins: the server's pop-up is the message, so the wait ends without
-			-- one of its own. confirm() does just that; only ZonesUnlocked opens a zone.
+			-- Refused for too few coins.
 			if key == NEED_MORE_POPUP then
-				request.confirm()
+				refuse()
 			end
 		end,
 	})

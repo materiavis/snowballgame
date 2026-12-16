@@ -97,12 +97,13 @@ function TeleportWindow.build(callbacks: Callbacks): TeleportWindow
 		end
 	end
 
-	-- The request talks through the row it was made from.
+	-- The request talks through the row it was made from. `quiet`: the server's pop-up has said it.
+	local quiet = false
 	local line: any = {
 		root = window.root,
 		show = function(messageKind: any, text: string, _seconds: number?, autoLocalize: boolean?)
 			local view = asked and views[asked]
-			if view then
+			if view and not quiet then
 				view.say(messageKind, text, autoLocalize)
 			end
 			render()
@@ -115,6 +116,14 @@ function TeleportWindow.build(callbacks: Callbacks): TeleportWindow
 		end,
 	}
 	request = Components.Request.new({ line = line })
+
+	-- The server refused, and its pop-up is the message: no second one here, and a timeout text goes.
+	local function refuse()
+		quiet = true
+		request.reject()
+		quiet = false
+		line.hide()
+	end
 
 	local function watch(nextStop: (() -> ())?)
 		if stopWatching then
@@ -171,7 +180,7 @@ function TeleportWindow.build(callbacks: Callbacks): TeleportWindow
 			height = math.max(0, frame.rect.height - frame.titleHeight - 2 * frame.padding)
 		end
 		Components.applyWindow(window, frame, scale)
-		Components.place(list, { x = -edge, y = -edge, width = width + 2 * edge, height = height + 2 * edge })
+		Components.place(list, { x = -edge, y = -edge, width = placed.width, height = height + 2 * edge })
 		list.CanvasSize = UDim2.fromOffset(0, placed.canvas)
 		state.layout(0, 0, width, height, scale)
 		for index, row in rows do
@@ -269,10 +278,7 @@ function TeleportWindow.build(callbacks: Callbacks): TeleportWindow
 				waitEndsAt = os.clock() + value
 				task.delay(value, render)
 			end
-			-- The pop-up is the message, so the request ends without one of its own (and a timeout
-			-- text goes). confirm() does just that; it does not claim that the teleport worked.
-			request.confirm()
-			render()
+			refuse()
 		end,
 	})
 end
