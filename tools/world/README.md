@@ -61,6 +61,10 @@ write the same file. Never edit a fingerprint file by hand.
 - `ScaleMin` and `ScaleMax` (number attributes) allow scaling in a plan. Without them only scale 1
   is allowed.
 
+Kit generators build front +Z; Roblox's mesh importer turns the mesh 180° about Y. The world1
+kit join (`tools/kit/world1/KitSets.luau`) turns each `Mesh` back by 180° about Y, so mesh and
+boxes agree. Boxes and attachments are not turned.
+
 ## Zone check
 
 Checks every `world/<world>/ZoneNN.rbxmx`:
