@@ -69,7 +69,8 @@ return table.freeze({
 				DeepSnow = table.freeze({ Min = 2, Max = 3 }),
 				-- Concept 6.2 (#29, Fix): "8 bis 12 Fundstück-Punkte"; plan 4.3: marker in zones 1-10.
 				FindPoint = table.freeze({ Min = 8, Max = 12 }),
-				-- Plan 4.3: the scale stands in zones 1-10 (concept 6.2: "Am Ende Waage"), exactly one.
+				-- Plan 4.3: the scale stands in zones 1-10, exactly one. Since F18 (#192) it stands on the
+				-- village square in the middle of the zone, not at its end.
 				ScaleAnchor = table.freeze({ Min = 1, Max = 1 }),
 				-- Plan 4.3: the scale's sell volume, one per scale.
 				ScalePlate = table.freeze({ Min = 1, Max = 1 }),

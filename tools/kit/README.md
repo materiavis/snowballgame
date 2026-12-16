@@ -97,6 +97,10 @@ Order of the templates in the kit file (fixed, so the same sets always give the 
 A template with a mesh but without an upload entry stays out of the kit file and is listed as
 `waiting for upload`. A template without a mesh (a marker) needs no upload.
 
+Generators build front +Z, but Roblox's mesh importer turns an imported mesh 180° about Y (its
+front becomes −Z). So the join turns each `Mesh` back by 180° about Y around its `meshCentre`,
+and mesh and boxes agree without a new upload. Boxes and attachments are not turned (#192).
+
 ## Upload list
 
 `tools/kit/<kit>/<set>/upload-list.json`, one per set. Only a human writes it, after uploading

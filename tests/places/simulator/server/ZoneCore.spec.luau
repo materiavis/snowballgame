@@ -273,4 +273,62 @@ return T.suite("ZoneCore (#39)", function(test)
 		T.equal(w.profile.sim.lastZone, 1)
 		T.equal(w.profile.sim.highestZone, 1)
 	end)
+
+	test("#219 Studio grant: zones 1..N unlocked and highestZone = N, no coins, no checks", function()
+		local w = world() -- cap 5, map zones 1-6
+		T.equal(w.core.grantUnlocks(USER, 10, "StudioSwitch"), true)
+		T.equal(table.concat(w.core.unlocked(USER) :: { number }, ","), "1,2,3,4,5,6,7,8,9,10")
+		for zone = 1, 10 do
+			T.equal(w.profile.sim.unlockedZones[tostring(zone)], true, `string key for zone {zone}`)
+		end
+		T.equal(w.profile.sim.unlockedZones["11"], nil, "nothing beyond N")
+		T.equal(w.profile.sim.highestZone, 10)
+		T.equal(w.profile.sim.lastZone, 1, "lastZone is not moved")
+		T.equal(w.currency.get(USER, "Coins"), 0, "no coins needed or spent")
+		local event = w.events[#w.events]
+		T.equal(event.kind, "Grant")
+		T.equal(event.zone, 10)
+		T.equal(event.from, 1)
+		T.equal(event.reason, "StudioSwitch")
+	end)
+
+	test("#219 Studio grant: exactly 1..N, keeps zones already unlocked", function()
+		local w = world()
+		w.profile.sim.unlockedZones["9"] = true
+		w.profile.sim.highestZone = 9
+		T.equal(w.core.grantUnlocks(USER, 3, "StudioSwitch"), true)
+		T.equal(table.concat(w.core.unlocked(USER) :: { number }, ","), "1,2,3,9")
+		T.equal(w.profile.sim.highestZone, 9, "never lowered below a zone still unlocked")
+		T.equal(w.core.grantUnlocks(USER, 1, "StudioSwitch"), true, "N = 1 is valid")
+		T.equal(table.concat(w.core.unlocked(USER) :: { number }, ","), "1,2,3,9")
+	end)
+
+	test("#219 Studio grant: purchase, teleport and barrier rules stay unchanged", function()
+		local w = world()
+		T.equal(w.core.grantUnlocks(USER, 7, "StudioSwitch"), true)
+		T.equal(table.pack(w.core.barrierState(5))[2], R.Capped, "cap still closes barrier 5")
+		T.equal(select(2, w.core.purchase(USER, 7, "Remote")), R.AlreadyUnlocked)
+		T.equal(select(2, w.core.purchase(USER, 8, "Remote")), R.Capped)
+		T.equal(select(2, w.core.teleport(USER, 7, "Remote")), R.NoStart, "zone 7 not in the map")
+		T.equal(w.core.teleport(USER, 6, "Remote"), true, "zone 6 in the map and now unlocked")
+	end)
+
+	test("#219 Studio grant: N out of range or of another world is refused, nothing changes", function()
+		local w = world()
+		local before = table.clone(w.profile.sim.unlockedZones)
+		for _, n in { 0, -1, 1.5, 0 / 0, math.huge, 11, 50, 51, 99, "5", nil, {}, true } :: { any } do
+			local count = #w.events
+			T.equal(select(2, w.core.grantUnlocks(USER, n, "StudioSwitch")), R.BadZone, tostring(n))
+			T.equal(#w.events, count + 1, `one refusal event for {tostring(n)}`)
+			T.equal(w.events[#w.events].kind, "Refused")
+			T.equal(w.events[#w.events].action, "Grant")
+		end
+		T.equal(table.concat(w.core.unlocked(USER) :: { number }, ","), "1")
+		T.equal(w.profile.sim.highestZone, 1)
+		for key, value in w.profile.sim.unlockedZones do
+			T.equal(before[key], value, `unchanged {key}`)
+		end
+		w.loaded.value = false
+		T.equal(select(2, w.core.grantUnlocks(USER, 5, "StudioSwitch")), R.NotLoaded)
+	end)
 end)
