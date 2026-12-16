@@ -1,5 +1,5 @@
 --!strict
--- TrailRules (#236, ADR 0019): track width and dust grow with the visible ball, dust only while
+-- TrailRules (#236, ADR 0024): track width and dust grow with the visible ball, dust only while
 -- rolling on snow and clearly stronger in deep snow, other balls weaker, hard caps hold, and the
 -- reduced-effects switch reduces everything. On the real Config/BallTrail and Config/Ball.
 
@@ -70,7 +70,8 @@ return T.suite("Simulator TrailRules (#236)", function(test)
 	end)
 
 	test("AC4: dust only while rolling on snow, clearly stronger in deep snow", function()
-		for _, surface in { "Ice", "Grass", "None", "Air" } do
+		-- "SquareFloor" is what the controller passes on the plate (#246 AC3): never dust.
+		for _, surface in { "Ice", "Grass", "None", "Air", "SquareFloor" } do
 			local dust, glitter = rules.dustRates(surface, WALK, true, false)
 			T.equal(dust + glitter, 0, surface)
 		end

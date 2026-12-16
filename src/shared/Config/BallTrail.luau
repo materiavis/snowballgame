@@ -1,5 +1,5 @@
 --!strict
--- Visible snowball track and snow dust (concept 7.4, 3.1, 10.3, issue #236, ADR 0019). Display
+-- Visible snowball track and snow dust (concept 7.4, 3.1, 10.3, issue #236, ADR 0024). Display
 -- only, on the client. Startwerte: Development tunes them after the playtests (7.4 Spielraum).
 -- Colours are owner decisions of 2026-12-16 (#236). Lifetime, cell size and the surface tags
 -- of the track are NOT here: they come from Config/Ball (TrackRegrowTime, TrackCellSize,
@@ -7,8 +7,11 @@
 -- Studs and seconds unless a name says otherwise.
 
 local BallTrail = {
-	-- Track (own ball only, owner decision Q1). One piece is a flat box along the contact path.
+	-- Track (own ball only, owner decision Q1). One piece is a thin client-side Part along the
+	-- contact path, in the Workspace folder TrackFolderName. Never on the square floor (#246 AC3).
+	TrackFolderName = "BallTrack",
 	TrackColorRGB = { 201, 210, 255 }, -- #C9D2FF, snow shadow (owner decision)
+	TrackMaterial = "Snow", -- Enum.Material name; the zone ground is Snow too
 	TrackTransparency = 0, -- opaque, so the small overlap between pieces shows no darker seam
 	-- Width = diameter × TrackWidthPerDiameter, clamped. The maximum stays at or below
 	-- Config.Ball.TrackCellSize (asserted on start): the logical track is one 4-stud cell wide
@@ -95,16 +98,21 @@ local BallTrail = {
 	DustRateStep = 0.1,
 
 	-- Read-only diagnostics on the local Player, written by the client only in Studio at
-	-- PlaceId 0 and only on a change (ADR 0019 "Playtest hooks").
+	-- PlaceId 0 and only on a change (ADR 0024 "Playtest hooks").
 	DiagnosticAttributes = {
 		Pieces = "BallTrailPieces", -- visible track pieces now
 		Stored = "BallTrailStored", -- stored pieces, visible or waiting for their cell
+		Parts = "BallTrailParts", -- Parts the pool created so far (never above MaxPieces)
 		Cells = "BallTrailCells", -- cells the client's grid marks (compare the ball's TrackCells)
 		Width = "BallTrailWidth", -- studs, track width for the own ball now
 		OldestAge = "BallTrailOldestAge", -- seconds since the oldest visible piece was laid
 		Longest = "BallTrailLongest", -- studs, the longest visible piece
 		Breaks = "BallTrailBreaks", -- path breaks (server move, new ball part, jump)
+		Laid = "BallTrailLaid", -- pieces started so far; stays put on ice, grass and the square floor
 		Surface = "BallTrailSurface", -- the client's surface under the own ball
+		OnTrack = "BallTrailOnTrack", -- the client's grid: own ball on its own track (server: GrowthBlock Track)
+		OnFloor = "BallTrailOnFloor", -- own ball's contact point on the square floor
+		Floors = "BallTrailFloors", -- square floors the client knows in Workspace.Map
 		MaxPieces = "BallTrailMaxPieces", -- the piece cap in force
 		Reduced = "BallTrailReduced", -- reduced effects in force
 		DustState = "BallDustState", -- Off, Snow or DeepSnow (own ball)

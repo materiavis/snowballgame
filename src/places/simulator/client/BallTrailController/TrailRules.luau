@@ -1,5 +1,5 @@
 --!strict
--- The numbers of the visible track and the snow dust (#236, ADR 0019): widths, caps, surface
+-- The numbers of the visible track and the snow dust (#236, ADR 0024): widths, caps, surface
 -- filter, dust rates and the particle budget. Pure, so `lune run tests` loads it with the real
 -- Config/BallTrail and Config/Ball.
 
@@ -163,6 +163,11 @@ function TrailRules.new(trail: any, ball: any): Rules
 		do
 			if not isPositive(trail[name]) then
 				return false, `{name} must be a positive number`
+			end
+		end
+		for _, name in { "TrackMaterial", "TrackFolderName" } do
+			if type(trail[name]) ~= "string" or trail[name] == "" then
+				return false, `{name} must be a name`
 			end
 		end
 		for _, name in { "TrackColorRGB", "DustColorRGB", "GlitterColorRGB" } do

@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BallConfig = require(Shared:WaitForChild("Config"):WaitForChild("Ball")) :: any
--- Shared since #236: the client shows the own track with the same rule (ADR 0019).
+-- Shared since #236: the client shows the own track with the same rule (ADR 0024).
 local TrackGrid = require(Shared:WaitForChild("TrackGrid"))
 
 local NO_SURFACE = "None"

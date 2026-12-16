@@ -1,8 +1,9 @@
 --!strict
--- Wiring checks of the visible track and snow dust (#236 AC2, AC7, AC8, AC9, AC10, ADR 0019),
+-- Wiring checks of the visible track and snow dust (#236 AC2, AC7, AC8, AC9, AC10, ADR 0024),
 -- read as text because the Roblox-facing modules cannot load under Lune: display only, no
 -- remote, nothing saved, one TrackGrid for server and client, the lifetime from Config.Ball,
--- colours and numbers from Config/BallTrail, diagnostics Studio-only, Studio switches bound.
+-- colours and numbers from Config/BallTrail, diagnostics Studio-only, Studio switches bound,
+-- track pieces outside physics and queries, nothing on the square floor (#246 AC3).
 
 local fs = require("@lune/fs")
 local T = require("../../../TestKit")
@@ -15,6 +16,7 @@ local SWITCHES = "src/places/simulator/server/BallService/StudioSwitches.luau"
 local BALL_SERVICE = "src/places/simulator/server/BallService/init.luau"
 local SURFACE_SERVICE = "src/places/simulator/server/SurfaceService/init.luau"
 local BALL_STEP = "src/places/simulator/server/BallService/BallStep.luau"
+local TRAIL_TEST = "src/places/simulator/server/BallService/TrailTestGeometry.luau"
 
 -- Source without comments, so a comment may name what the code does not do.
 local function code(path: string): string
@@ -49,7 +51,16 @@ end
 return T.suite("Ball track and dust wiring (#236)", function(test)
 	test("the controller and its modules exist and stay below 400 lines", function()
 		local found = files()
-		for _, name in { "init.luau", "TrailRules.luau", "TrackPath.luau", "TrackPieces.luau", "DustEmitters.luau" } do
+		for _, name in
+			{
+				"init.luau",
+				"TrailRules.luau",
+				"TrackPath.luau",
+				"TrackPieces.luau",
+				"DustEmitters.luau",
+				"GroundProbe.luau",
+			}
+		do
 			T.isTrue(table.find(found, `{DIR}/{name}`) ~= nil, name)
 		end
 		for _, path in found do
@@ -128,16 +139,70 @@ return T.suite("Ball track and dust wiring (#236)", function(test)
 		T.isTrue(string.find(dust, "trail.GlitterColorRGB", 1, true) ~= nil, "glitter colour from config")
 	end)
 
-	test("AC9: Instances only in the pools and the one ScreenGui", function()
-		T.equal(count(code(`{DIR}/TrackPieces.luau`), "Instance.new("), 1, "one adornment kind")
+	test("AC9: Instances only in the pools and the one Folder", function()
+		T.equal(count(code(`{DIR}/TrackPieces.luau`), "Instance.new("), 1, "one Part kind")
 		T.equal(count(code(`{DIR}/DustEmitters.luau`), "Instance.new("), 2, "attachment and emitter")
-		T.equal(count(code(`{DIR}/init.luau`), "Instance.new("), 1, "the ScreenGui")
+		T.equal(count(code(`{DIR}/init.luau`), "Instance.new("), 1, "the track Folder")
+		T.equal(count(code(`{DIR}/GroundProbe.luau`), "Instance.new("), 0, "the probe only reads")
 		local acquire =
 			SourceSection.between(`{DIR}/TrackPieces.luau`, "local function acquire", "local function release")
 		T.isTrue(string.find(acquire, "created >= cap", 1, true) ~= nil, "track pool capped")
 		local pool =
 			SourceSection.between(`{DIR}/DustEmitters.luau`, "local function acquire", "local function release")
 		T.isTrue(string.find(pool, "created >= limit", 1, true) ~= nil, "emitter pool capped")
+	end)
+
+	test("track pieces stay out of physics, touch and queries (no CanCollide write, ADR 0002)", function()
+		local acquire =
+			SourceSection.between(`{DIR}/TrackPieces.luau`, "local function acquire", "local function release")
+		for _, line in
+			{
+				'Instance.new("Part")',
+				"piece.Anchored = true",
+				"piece.CollisionGroup = collisionGroup",
+				"piece.CanQuery = false",
+				"piece.CanTouch = false",
+				"piece.CastShadow = false",
+			}
+		do
+			T.isTrue(string.find(acquire, line, 1, true) ~= nil, line)
+		end
+		T.isTrue(
+			string.find(
+				code(`{DIR}/init.luau`),
+				"TrackPieces.new(folder, TrailConfig, BallConfig.CollisionGroups.Balls)",
+				1,
+				true
+			) ~= nil,
+			"pieces in the Balls group"
+		)
+		-- The Balls group collides with nothing that moves on this client: only with Default, where
+		-- the anchored world is (own character, own ball, other characters and balls are in groups).
+		local balls = BallConfig.CollisionGroups.Balls
+		local seen = {}
+		for _, rule in BallConfig.CollisionRules do
+			local a, b, collides = rule[1], rule[2], rule[3]
+			if a == balls or b == balls then
+				local other = if a == balls then b else a
+				seen[other] = collides
+				T.equal(collides, other == "Default", `{balls} <-> {other}`)
+			end
+		end
+		for _, group in { "OwnBall", "OwnCharacter", "OtherCharacters", balls } do
+			T.equal(seen[group], false, `{balls} <-> {group} is a written rule`)
+		end
+	end)
+
+	test("square floor (#246 AC3): no track and no dust there, the grid still gets the server's surface", function()
+		local source = code(`{DIR}/init.luau`)
+		T.isTrue(string.find(source, "onSnow = rules.isSnow(surface),", 1, true) ~= nil, "grid fed like the server")
+		T.isTrue(string.find(source, "draw = not onFloor,", 1, true) ~= nil, "nothing drawn on the floor")
+		T.equal(count(source, "view.surface = if onFloor then FLOOR else surface"), 2, "own and foreign dust")
+		T.equal(count(source, "ground.probe("), 2, "own and foreign balls probe the floor")
+		local probe = code(`{DIR}/GroundProbe.luau`)
+		T.isTrue(string.find(probe, "SquareFloor.index(map, mapConfig.SquareFloor)", 1, true) ~= nil, "one shared rule")
+		T.isTrue(string.find(probe, "workspace:WaitForChild(mapConfig.FolderName)", 1, true) ~= nil, "Workspace.Map")
+		T.isTrue(string.find(probe, "index.covers(hit.Position)", 1, true) ~= nil, "the contact point decides")
 	end)
 
 	test("diagnostics are written only in Studio at PlaceId 0", function()
@@ -181,8 +246,13 @@ return T.suite("Ball track and dust wiring (#236)", function(test)
 		end
 	end)
 
-	test("Studio switches BallReducedEffects and BallRespawn are bound and Studio-only", function()
+	test("Studio switches BallReducedEffects, BallRespawn, BallTrailTestGeometry: bound, Studio-only", function()
 		local switches = code(SWITCHES)
+		T.isTrue(string.find(switches, 'local TRAIL_TEST_SWITCH = "BallTrailTestGeometry"', 1, true) ~= nil)
+		T.isTrue(string.find(switches, "hooks.setTrailTestGeometry(targets()[1], enabled)", 1, true) ~= nil)
+		local trailTest = code(TRAIL_TEST)
+		T.equal(string.find(trailTest, "CanCollide", 1, true), nil, "test geometry keeps collision on")
+		T.isTrue(string.find(trailTest, "CollectionService:AddTag(part, patch.Tag)", 1, true) ~= nil, "tagged")
 		T.isTrue(string.find(switches, 'local REDUCED_EFFECTS_SWITCH = "BallReducedEffects"', 1, true) ~= nil)
 		T.isTrue(string.find(switches, 'local RESPAWN_SWITCH = "BallRespawn"', 1, true) ~= nil)
 		T.isTrue(string.find(switches, "hooks.setReducedEffects(state, enabled)", 1, true) ~= nil)
@@ -195,5 +265,9 @@ return T.suite("Ball track and dust wiring (#236)", function(test)
 		local studio = SourceSection.between(BALL_SERVICE, "local function setUpStudio", "function BallService.Start")
 		T.isTrue(string.find(studio, "BallTrailConfig.ReducedEffectsAttribute, enabled", 1, true) ~= nil)
 		T.isTrue(string.find(studio, "state.player:LoadCharacter()", 1, true) ~= nil)
+		T.isTrue(
+			string.find(studio, "TrailTestGeometry.create(map, root, MapConfig.TrailTest, groundParams)", 1, true)
+				~= nil
+		)
 	end)
 end)

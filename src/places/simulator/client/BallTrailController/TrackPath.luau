@@ -1,5 +1,5 @@
 --!strict
--- The own ball's visible track as data (#236, ADR 0019). Pure, so `lune run tests` loads it.
+-- The own ball's visible track as data (#236, ADR 0024). Pure, so `lune run tests` loads it.
 --
 -- Every sample goes into a TrackGrid exactly as the server feeds its own (BallStep: contact
 -- x/z, horizontal distance since the last sample, on snow or deep snow). The path is cut into
@@ -11,6 +11,9 @@
 -- At a cell change the path is split where it leaves the old cell and enters the new one, so a
 -- piece lies inside its own cell. The only exception is the grid's hysteresis: a ball that dips
 -- up to TrackCellHysteresis past a border and comes back stays in its cell, and so does its piece.
+--
+-- A sample with `draw` false (the ball is on the square floor, ADR 0024) still goes into the grid
+-- as the server sees it, so the grid stays the server's, but nothing is drawn there.
 
 export type Piece = {
 	key: number, -- TrackGrid cell key
@@ -40,12 +43,15 @@ export type Sample = {
 	ny: number,
 	nz: number,
 	now: number,
-	onSnow: boolean,
+	onSnow: boolean, -- the server's surface rule: Snow or DeepSnow under the ball
+	draw: boolean, -- false where the track is never shown (the square floor)
 	width: number,
 }
 
 export type TrackPath = {
-	sample: (s: Sample) -> (),
+	-- Returns what the grid says for this sample: on the own track (the server's growth block
+	-- `Track` for the same position, ADR 0002).
+	sample: (s: Sample) -> boolean,
 	breakPath: () -> (),
 	clear: () -> (),
 	isVisible: (piece: Piece, now: number) -> boolean,
@@ -53,6 +59,7 @@ export type TrackPath = {
 	prune: (now: number, cap: number, onRemove: (piece: Piece) -> ()) -> (),
 	pieces: () -> { Piece },
 	breaks: () -> number,
+	laid: () -> number, -- pieces started so far (only goes up)
 	cellCount: () -> number, -- cells the grid marks as track
 }
 
@@ -111,11 +118,14 @@ function TrackPathModule.new(
 	local list: { Piece } = {}
 	local open: Piece? = nil
 	local breakCount = 0
+	local laidCount = 0
 
 	-- Last sample, for the grid's rolled distance (the server's lastPosition).
 	local lastX: number?, lastZ: number, lastAt: number = nil, 0, 0
-	-- Last point the path recorded; nil = the next piece starts fresh at the next sample.
+	-- Last point the path recorded and the grid cell it was in; nil = the next piece starts
+	-- fresh at the next sample.
 	local pathX: number?, pathY: number, pathZ: number = nil, 0, 0
+	local pathKey: number? = nil
 	-- The grid's current cell and its coordinates: the grid enters the cell of the sample that
 	-- moved it (TrackGrid.advance), so the coordinates are taken from that sample.
 	local cellKey: number? = nil
@@ -150,6 +160,7 @@ function TrackPathModule.new(
 		}
 		table.insert(list, piece)
 		open = piece
+		laidCount += 1
 	end
 
 	local function setEnd(piece: Piece, x: number, y: number, z: number)
@@ -206,7 +217,7 @@ function TrackPathModule.new(
 		return fromX, fromY, fromZ
 	end
 
-	local function sample(s: Sample)
+	local function sample(s: Sample): boolean
 		local rolled = 0
 		local previousX = lastX
 		if previousX ~= nil then
@@ -219,38 +230,41 @@ function TrackPathModule.new(
 		end
 		lastX, lastZ, lastAt = s.x, s.z, s.now
 
-		grid.advance(s.x, s.z, s.now, rolled, s.onSnow)
+		local onTrack = grid.advance(s.x, s.z, s.now, rolled, s.onSnow)
 		local key = grid.currentCell()
 		if key ~= cellKey then
 			cellKey = key
 			cellX, cellZ = math.floor(s.x / size), math.floor(s.z / size)
 		end
-		if not s.onSnow or key == nil then
+		if not s.onSnow or not s.draw or key == nil then
 			open = nil
 			pathX = nil
-			return
+			return onTrack
 		end
 		if pathX == nil then
-			-- First point on snow after a break, off-snow ground or the start: nothing drawn yet.
-			pathX, pathY, pathZ = s.x, s.y, s.z
+			-- First drawn point after a break, other ground or the start: nothing drawn yet.
+			pathX, pathY, pathZ, pathKey = s.x, s.y, s.z, key
 			open = nil
-			return
+			return onTrack
 		end
 		if math.sqrt((s.x - pathX :: number) ^ 2 + (s.z - pathZ) ^ 2) < minStep then
-			return -- standing or solver jitter
+			return onTrack -- standing or solver jitter
 		end
 		local current = open
 		if current and canExtend(current, s) then
 			setEnd(current, s.x, s.y, s.z)
 			current.nx, current.ny, current.nz = s.nx, s.ny, s.nz
 			current.lastAt = s.now
-		elseif current and current.key ~= key then
+		elseif pathKey ~= key then
+			-- The step left the cell of the last point (with or without an open piece there):
+			-- the new piece starts where the step enters the current cell.
 			local fromX, fromY, fromZ = splitAtBorder(s)
 			startPiece(s, fromX, fromY, fromZ)
 		else
 			startPiece(s, pathX :: number, pathY, pathZ)
 		end
-		pathX, pathY, pathZ = s.x, s.y, s.z
+		pathX, pathY, pathZ, pathKey = s.x, s.y, s.z, key
+		return onTrack
 	end
 
 	local function length(piece: Piece): number
@@ -312,6 +326,9 @@ function TrackPathModule.new(
 		end,
 		breaks = function(): number
 			return breakCount
+		end,
+		laid = function(): number
+			return laidCount
 		end,
 		cellCount = function(): number
 			return grid.cellCount()

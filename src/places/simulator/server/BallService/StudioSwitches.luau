@@ -11,8 +11,11 @@
 --                       ball, because the hold keeps the ball at the character otherwise
 --   BallClearTrack      bool: forget the track of the target
 --   BallReducedEffects  bool, kept until changed: sets the target players' ReducedEffects
---                       attribute, which the client's track and dust read (#236, ADR 0019)
+--                       attribute, which the client's track and dust read (#236, ADR 0024)
 --   BallRespawn         bool: respawns the target's character now (LoadCharacter, #236)
+--   BallTrailTestGeometry bool: true builds ice, grass and deep snow patches and a square
+--                       floor stand-in in front of the first target (TrailTestGeometry,
+--                       #236), false removes them
 --   BallPlaceBehindObstacle bool: puts the ball behind the Obstacle next to the character
 --                       (PlaceBehind, #94 AC8); not a recovery
 --   BallRecoveryTestGeometry bool: true builds the temporary cliff and hole pier
@@ -50,6 +53,8 @@ export type Hooks = {
 	setHitTrace: (enabled: boolean) -> (),
 	-- Builds (true) or removes (false) the recovery test geometry; returns a log line.
 	setTestGeometry: (enabled: boolean) -> string,
+	-- Builds (state given, enabled) or removes the track test row; returns a log line.
+	setTrailTestGeometry: (state: any?, enabled: boolean) -> string,
 	describe: (state: any) -> string, -- "<name> zone=… fraction=… diameter=… metres=…"
 }
 
@@ -64,6 +69,7 @@ local CLEAR_TRACK_SWITCH = "BallClearTrack"
 local REDUCED_EFFECTS_SWITCH = "BallReducedEffects"
 local RESPAWN_SWITCH = "BallRespawn"
 local TEST_GEOMETRY_SWITCH = "BallRecoveryTestGeometry"
+local TRAIL_TEST_SWITCH = "BallTrailTestGeometry"
 local PLACE_BEHIND_SWITCH = "BallPlaceBehindObstacle"
 local RUN_AT_SWITCH = "BallRunAtObstacle"
 local HIT_TRACE_SWITCH = "BallHitTrace"
@@ -225,6 +231,12 @@ function StudioSwitches.bind(host: Instance, hooks: Hooks)
 	host:GetAttributeChangedSignal(TEST_GEOMETRY_SWITCH):Connect(function()
 		local enabled = host:GetAttribute(TEST_GEOMETRY_SWITCH) == true
 		print(`[BallService] {TEST_GEOMETRY_SWITCH}={enabled} {hooks.setTestGeometry(enabled)}`)
+	end)
+
+	ensure(TRAIL_TEST_SWITCH, false)
+	host:GetAttributeChangedSignal(TRAIL_TEST_SWITCH):Connect(function()
+		local enabled = host:GetAttribute(TRAIL_TEST_SWITCH) == true
+		print(`[BallService] {TRAIL_TEST_SWITCH}={enabled} {hooks.setTrailTestGeometry(targets()[1], enabled)}`)
 	end)
 end
 

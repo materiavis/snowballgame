@@ -44,6 +44,7 @@ local RunAtObstacle = require(script:WaitForChild("RunAtObstacle"))
 local SafeSpot = require(script:WaitForChild("SafeSpot"))
 local StudioSwitches = require(script:WaitForChild("StudioSwitches"))
 local TestGeometry = require(script:WaitForChild("TestGeometry"))
+local TrailTestGeometry = require(script:WaitForChild("TrailTestGeometry"))
 local SurfaceService = require(script.Parent:WaitForChild("SurfaceService"))
 local UpgradeService = require(script.Parent:WaitForChild("UpgradeService"))
 
@@ -330,7 +331,7 @@ local function setUpStudio()
 		clearTrack = function(state: BallState)
 			state.track.clear()
 		end,
-		-- #236 (ADR 0019): the client display reads these; nothing here changes the ball.
+		-- #236 (ADR 0024): the client display reads these; nothing here changes the ball.
 		setReducedEffects = function(state: BallState, enabled: boolean)
 			state.player:SetAttribute(BallTrailConfig.ReducedEffectsAttribute, enabled)
 		end,
@@ -343,6 +344,18 @@ local function setUpStudio()
 			end
 			TestGeometry.remove(workspace)
 			return "removed"
+		end,
+		setTrailTestGeometry = function(state: BallState?, enabled: boolean): string
+			local map = workspace:FindFirstChild(MapConfig.FolderName)
+			if not enabled then
+				TrailTestGeometry.remove(map, MapConfig.TrailTest)
+				return "removed"
+			end
+			local root = if state then state.root else nil
+			if map == nil or root == nil or root.Parent == nil then
+				return "not built: needs Workspace.Map and a living target character"
+			end
+			return TrailTestGeometry.create(map, root, MapConfig.TrailTest, groundParams)
 		end,
 		describe = function(state: BallState): string
 			local fraction = string.format("%.3f", state.fraction)

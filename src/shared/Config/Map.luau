@@ -124,6 +124,41 @@ local Map = {
 		PartSize = table.freeze({ 4, 4, 4 }), -- studs
 		Spacing = 8, -- studs between the test stands
 	}),
+
+	-- Village square floor (kit set deco01, #193): look-only, untagged, not queryable. Recognised
+	-- by its kit template name (shared/SquareFloor, ADR 0024): no track and no snow dust on it
+	-- (#236, owner decision on #246). Names, plus one geometric tolerance.
+	SquareFloor = table.freeze({
+		TemplatePrefix = "SquareFloor_", -- the template SquareFloor_1 and its placed copies
+		FootName = "Foot", -- the template's base box; its width is the plate's diameter
+		HeightMargin = 1, -- studs a contact point may lie below or above the plate and count
+	}),
+
+	-- Studio-only test geometry of the track (BallTrailTestGeometry, ADR 0024): a row of flat
+	-- patches in front of the target character, then a stand-in of the square floor. Simulator
+	-- code never switches collision off (ADR 0002), so the patches are sunk into the ground like
+	-- the zone builder's deep snow patches and stick out only PatchRise / FloorRise studs.
+	-- Test fixtures, not design values.
+	TrailTest = table.freeze({
+		FolderName = "BallTrailTest",
+		Start = 10, -- studs from the character to the first patch, along its look direction
+		PatchWidth = 16,
+		PatchLength = 24,
+		PatchGap = 12, -- plain snow between two patches
+		PatchThickness = 0.2,
+		PatchRise = 0.05, -- top above the ground, as the deep snow patches of Zone01.plan.json
+		-- Surface tag and Enum.Material name of each patch, in walking order.
+		Patches = table.freeze({
+			table.freeze({ Tag = "Ice", Material = "Ice" }),
+			table.freeze({ Tag = "Grass", Material = "Grass" }),
+			table.freeze({ Tag = "DeepSnow", Material = "Snow" }),
+		}),
+		FloorName = "SquareFloor_1_Test", -- matches SquareFloor.TemplatePrefix
+		FloorDiameter = 74, -- zone 1 places the floor at scale 0.74 (#243)
+		FloorThickness = 0.148,
+		FloorRise = 0.01, -- top above the ground: the ball rolls on as on the snow
+		FloorColorRGB = table.freeze({ 150, 150, 155 }),
+	}),
 }
 
 return table.freeze(Map)

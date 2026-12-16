@@ -2,7 +2,7 @@
 -- One player's snow track (concept 6.2, 7.4, ADR 0003 D3): a logical grid that never edits
 -- shared geometry, so a foreign track slows nobody. Pure, so `lune run tests` loads it.
 -- Shared (#236): the server's SurfaceService decides growth with it, and the client's
--- BallTrailController runs the same rule on the own ball to show the track (ADR 0019).
+-- BallTrailController runs the same rule on the own ball to show the track (ADR 0024).
 --
 -- A cell becomes track when the ball's contact point has left it, never while it is on it,
 -- so the cell under the ball still counts and walking straight is fresh snow all the way.

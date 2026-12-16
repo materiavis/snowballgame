@@ -1,5 +1,5 @@
 --!strict
--- TrackPath (#236, ADR 0019): the own ball's visible track is the logical one. Runs the client
+-- TrackPath (#236, ADR 0024): the own ball's visible track is the logical one. Runs the client
 -- path next to an independent TrackGrid fed like the server's (BallStep), on the real Config.
 
 local T = require("../../../TestKit")
@@ -26,6 +26,7 @@ type Run = {
 	-- Server answers of the last `go`: was the sample on the own track, was the ball on a visible piece.
 	onTrack: { boolean },
 	onVisible: { boolean },
+	drawing: boolean, -- false while the ball is on the square floor (ADR 0024)
 }
 
 local function newRun(x: number, z: number): Run
@@ -39,6 +40,7 @@ local function newRun(x: number, z: number): Run
 		serverZ = 0,
 		onTrack = {},
 		onVisible = {},
+		drawing = true,
 	}
 end
 
@@ -74,7 +76,7 @@ local function step(run: Run, x: number, z: number, onSnow: boolean, width: numb
 	table.insert(run.onTrack, onTrack)
 	table.insert(run.onVisible, visibleHere)
 	run.serverX, run.serverZ = x, z
-	run.path.sample({
+	local clientOnTrack = run.path.sample({
 		x = x,
 		y = 0,
 		z = z,
@@ -83,8 +85,12 @@ local function step(run: Run, x: number, z: number, onSnow: boolean, width: numb
 		nz = 0,
 		now = run.now,
 		onSnow = onSnow,
+		draw = run.drawing,
 		width = width or 1,
 	})
+	-- The client grid is fed like the server's, so it answers the same on every sample
+	-- (the Studio diagnostic BallTrailOnTrack against the ball's GrowthBlock Track).
+	T.equal(clientOnTrack, onTrack, `client and server grid disagree at ({x}, {z})`)
 	run.path.prune(run.now, TrailConfig.TrackMaxPieces, function() end)
 	run.x, run.z = x, z
 	run.now += DT
@@ -125,6 +131,7 @@ return T.suite("Simulator TrackPath (#236)", function(test)
 		local run = newRun(1, 1)
 		go(run, STEP, 0, 60, false)
 		T.equal(#run.path.pieces(), 0, "no piece on ice or grass")
+		T.equal(run.path.laid(), 0, "none laid (BallTrailLaid)")
 		T.equal(run.path.cellCount(), 0, "and no track cell")
 		go(run, STEP, 0, 30, true)
 		T.isTrue(visibleCount(run) > 0, "snow after ice draws again")
@@ -144,8 +151,10 @@ return T.suite("Simulator TrackPath (#236)", function(test)
 		end
 		T.isTrue(#laid > 0)
 		local walkedAt = run.now
-		-- Stand still on fresh snow far away: the pieces only age.
+		-- Stand still on fresh snow far away: the pieces only age. The server resets its last
+		-- position at a placement (BallStep), so its grid rolls nothing across the move.
 		run.path.breakPath()
+		run.serverX = nil
 		run.x, run.z = 500, 500
 		local seenVisibleTooOld = false
 		while run.now < walkedAt + REGROW + 1 do
@@ -216,7 +225,9 @@ return T.suite("Simulator TrackPath (#236)", function(test)
 		local run = newRun(1, 1)
 		go(run, 0, -STEP, 30)
 		local breaks = run.path.breaks()
-		-- Respawn far away without breaking explicitly: the jump alone must break it.
+		-- Respawn far away without breaking explicitly: the jump alone must break it. The
+		-- server reset its last position at the placement.
+		run.serverX = nil
 		step(run, 400, 300, true)
 		T.equal(run.path.breaks(), breaks + 1, "the jump broke the path")
 		go(run, 0, -STEP, 30)
@@ -237,6 +248,60 @@ return T.suite("Simulator TrackPath (#236)", function(test)
 		run.path.breakPath()
 		step(run, run.x + 0.5, run.z - 0.5, true)
 		T.equal(#run.path.pieces(), before, "no piece from the old point to the new one")
+	end)
+
+	test("square floor (#246 AC3): nothing drawn on the plate, the grid stays the server's", function()
+		local run = newRun(1, 1)
+		go(run, 0, -STEP, 20)
+		local before = #run.path.pieces()
+		T.isTrue(before > 0, "track on the snow before the plate")
+		local plateFrom = run.z
+		run.drawing = false
+		local laid = run.path.laid()
+		go(run, 0, -STEP, 40) -- 64 studs across the plate, the grid still marks cells
+		T.equal(run.path.laid(), laid, "no piece laid on the plate (BallTrailLaid)")
+		local plateTo = run.z
+		T.isTrue(run.path.cellCount() > 0, "the grid keeps the server's cells on the plate")
+		run.drawing = true
+		go(run, 0, -STEP, 20)
+		go(run, 0, -STEP, 5) -- leave the cell after the plate, so its piece shows
+		for _, piece in run.path.pieces() do
+			for _, z in { piece.z0, piece.z1 } do
+				T.isTrue(z >= plateFrom - 1e-6 or z <= plateTo + 1e-6, `piece end z={z} on the plate`)
+				T.isTrue(not (z < plateFrom - 1e-6 and z > plateTo + 1e-6), `piece end z={z} on the plate`)
+			end
+		end
+		local after = 0
+		for _, piece in run.path.pieces() do
+			if run.path.isVisible(piece, run.now) and math.max(piece.z0, piece.z1) <= plateTo then
+				after += 1
+			end
+		end
+		T.isTrue(after > 0, "the track shows again on the snow after the plate")
+	end)
+
+	test("every piece lies in its own cell, also when a fresh start is next to a border", function()
+		local size = BallConfig.TrackCellSize
+		local slack = BallConfig.TrackCellHysteresis + 1e-6
+		local run = newRun(1, 1)
+		for i = 1, 40 do
+			-- Break, then start just short of a border and cross it on the next sample.
+			run.path.breakPath()
+			run.serverX = nil
+			local x = math.floor(run.x / size) * size + size - 0.1
+			step(run, x, run.z - 0.3 * i, true)
+			go(run, STEP * 0.9, -0.2, 3)
+		end
+		for _, piece in run.path.pieces() do
+			local minX, minZ = piece.cellX * size - slack, piece.cellZ * size - slack
+			local maxX, maxZ = (piece.cellX + 1) * size + slack, (piece.cellZ + 1) * size + slack
+			for _, point in { { piece.x0, piece.z0 }, { piece.x1, piece.z1 } } do
+				T.isTrue(
+					point[1] >= minX and point[1] <= maxX and point[2] >= minZ and point[2] <= maxZ,
+					`piece end ({point[1]}, {point[2]}) outside its cell ({piece.cellX}, {piece.cellZ})`
+				)
+			end
+		end
 	end)
 
 	test("AC9: the store never holds more than the cap, oldest first", function()

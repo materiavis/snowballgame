@@ -1,5 +1,5 @@
 --!strict
--- Snow dust emitters (#236, ADR 0019): one Attachment on the Terrain per ball with a dust and a
+-- Snow dust emitters (#236, ADR 0024): one Attachment on the Terrain per ball with a dust and a
 -- glitter ParticleEmitter. Pooled: at most `limit` exist, a released one stops emitting (rate 0)
 -- and waits for the next ball. Particles stay in the world where they were emitted
 -- (LockedToPart off), so the puffs trail behind the ball. Nothing replicates.

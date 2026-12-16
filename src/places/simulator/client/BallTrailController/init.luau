@@ -1,5 +1,5 @@
 --!strict
--- BallTrailController (Simulator only, concept 7.4, issue #236, ADR 0019): the visible track
+-- BallTrailController (Simulator only, concept 7.4, issue #236, ADR 0024): the visible track
 -- behind the own ball and the snow dust at every ball. Display only: it reads positions, sizes
 -- and CollectionService tags this client already has, decides nothing and sends nothing.
 --
@@ -8,8 +8,8 @@
 -- cells that grid marks as track are drawn (TrackPieces), for at most TrackRegrowTime.
 -- Dust: every ball rolling on snow, weaker on other players' balls (owner decision Q2), within a
 -- particle budget (DustEmitters). The local Player attribute ReducedEffects (bool) reduces both.
+-- Neither appears on the square floor (owner decision, #246 AC3; GroundProbe, shared/SquareFloor).
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,10 +17,12 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local BallConfig = require(ConfigFolder:WaitForChild("Ball")) :: any
+local MapConfig = require(ConfigFolder:WaitForChild("Map")) :: any
 local TrailConfig = require(ConfigFolder:WaitForChild("BallTrail")) :: any
 local TrackGrid = require(Shared:WaitForChild("TrackGrid"))
 
 local DustEmitters = require(script:WaitForChild("DustEmitters"))
+local GroundProbe = require(script:WaitForChild("GroundProbe"))
 local TrackPath = require(script:WaitForChild("TrackPath"))
 local TrackPieces = require(script:WaitForChild("TrackPieces"))
 local TrailRules = require(script:WaitForChild("TrailRules"))
@@ -34,13 +36,14 @@ type BallView = {
 	speed: number,
 	dirX: number, -- last rolling direction on the ground plane, for the dust spot behind the ball
 	dirZ: number,
-	surface: string,
+	surface: string, -- what the dust sees: the surface tag, or FLOOR on the square floor
 	emitter: DustEmitters.Emitter?,
 	dust: number,
 	glitter: number,
 }
 
 local AIR = "Air"
+local FLOOR = "SquareFloor" -- not a surface tag: no growth surface, so no dust (TrailRules)
 local DUST_OFF = "Off"
 local NAMES = TrailConfig.DiagnosticAttributes
 
@@ -49,13 +52,11 @@ local studioTools = RunService:IsStudio() and game.PlaceId == 0
 local rules = TrailRules.new(TrailConfig, BallConfig)
 local path = TrackPath.new(TrackGrid.new(BallConfig), TrailConfig, BallConfig, rules.isJump)
 local emitters = DustEmitters.new(TrailConfig, rules, 1 + TrailConfig.DustMaxForeignBalls)
-local groundParams = RaycastParams.new()
-groundParams.FilterType = Enum.RaycastFilterType.Exclude
 
 local BallTrailController = {}
 
 local started = false
-local ballsFolder: Instance
+local ground: GroundProbe.GroundProbe
 local pieces: TrackPieces.TrackPieces
 local views: { [BasePart]: BallView } = {}
 local ownView: BallView? = nil
@@ -76,29 +77,6 @@ local function round(value: number, places: number): number
 	return math.floor(value * scale + 0.5) / scale
 end
 
--- Same view as the server's ground ray (ADR 0003): every ball and every character is ignored.
-local function refreshGroundFilter()
-	local excluded: { Instance } = { ballsFolder }
-	for _, player in Players:GetPlayers() do
-		if player.Character then
-			table.insert(excluded, player.Character)
-		end
-	end
-	groundParams.FilterDescendantsInstances = excluded
-end
-
-local function groundUnder(part: BasePart): (string, RaycastResult?)
-	local length = rules.groundRayLength(part.Size.X)
-	local hit = workspace:Raycast(part.Position, Vector3.new(0, -length, 0), groundParams)
-	if hit == nil then
-		return AIR, nil
-	end
-	local instance = hit.Instance
-	return rules.classify(function(tag: string): boolean
-		return CollectionService:HasTag(instance, tag)
-	end), hit
-end
-
 -- Horizontal speed over the last sample. A server move counts as standing, not as rolling.
 local function measure(view: BallView, now: number)
 	local position = view.part.Position
@@ -117,25 +95,29 @@ end
 
 local function sampleOwn(view: BallView, now: number)
 	local part = view.part
-	local surface, hit = groundUnder(part)
-	view.surface = surface
+	local surface, hit, onFloor = ground.probe(part)
+	view.surface = if onFloor then FLOOR else surface
 	local position = part.Position
 	local diameter = part.Size.X
-	local ground = if hit then hit.Position.Y else position.Y - diameter / 2
 	local normal = if hit then hit.Normal else Vector3.yAxis
-	path.sample({
+	local width = rules.trackWidth(diameter)
+	local onTrack = path.sample({
 		x = position.X,
-		y = ground,
+		y = if hit then hit.Position.Y else position.Y - diameter / 2,
 		z = position.Z,
 		nx = normal.X,
 		ny = normal.Y,
 		nz = normal.Z,
 		now = now,
+		-- The grid gets the server's surface, also on the floor (the server grows there until #246).
 		onSnow = rules.isSnow(surface),
-		width = rules.trackWidth(diameter),
+		draw = not onFloor,
+		width = width,
 	})
 	diagnose(NAMES.Surface, surface)
-	diagnose(NAMES.Width, round(rules.trackWidth(diameter), 2))
+	diagnose(NAMES.OnFloor, onFloor)
+	diagnose(NAMES.OnTrack, onTrack)
+	diagnose(NAMES.Width, round(width, 2))
 end
 
 local function syncTrack(now: number)
@@ -144,11 +126,14 @@ local function syncTrack(now: number)
 	local stats = pieces.sync(path, now, cap)
 	diagnose(NAMES.Pieces, stats.visible)
 	diagnose(NAMES.Stored, #path.pieces())
+	diagnose(NAMES.Parts, pieces.created())
 	diagnose(NAMES.OldestAge, round(stats.oldestAge, 1))
 	diagnose(NAMES.Longest, round(stats.longest, 2))
 	diagnose(NAMES.Breaks, path.breaks())
+	diagnose(NAMES.Laid, path.laid())
 	diagnose(NAMES.MaxPieces, cap)
 	diagnose(NAMES.Reduced, reduced)
+	diagnose(NAMES.Floors, ground.floorCount())
 end
 
 local function applyDust(view: BallView, dust: number, glitter: number)
@@ -213,7 +198,8 @@ local function sampleDust(now: number)
 	local near = nearForeign()
 	for _, view in near do
 		measure(view, now)
-		view.surface = groundUnder(view.part)
+		local surface, _, onFloor = ground.probe(view.part)
+		view.surface = if onFloor then FLOOR else surface
 		view.dust, view.glitter = rules.dustRates(view.surface, view.speed, false, reduced)
 		wanted += rules.particles(view.dust, view.glitter)
 	end
@@ -320,13 +306,6 @@ local function onBallRemoved(child: Instance)
 	end
 end
 
-local function watchCharacters(player: Player)
-	player.CharacterAdded:Connect(refreshGroundFilter)
-	player.CharacterRemoving:Connect(function()
-		task.defer(refreshGroundFilter)
-	end)
-end
-
 local function onReducedChanged()
 	reduced = localPlayer:GetAttribute(TrailConfig.ReducedEffectsAttribute) == true
 end
@@ -342,21 +321,14 @@ function BallTrailController.Start()
 		return
 	end
 
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "BallTrail"
-	gui.ResetOnSpawn = false
-	gui.Parent = localPlayer:WaitForChild("PlayerGui")
-	pieces = TrackPieces.new(gui, TrailConfig)
+	-- Client-made, so it never replicates; the pieces in it are only this player's (Q1).
+	local folder = Instance.new("Folder")
+	folder.Name = TrailConfig.TrackFolderName
+	folder.Parent = workspace
+	pieces = TrackPieces.new(folder, TrailConfig, BallConfig.CollisionGroups.Balls)
 
-	ballsFolder = workspace:WaitForChild(BallConfig.FolderName)
-	for _, player in Players:GetPlayers() do
-		watchCharacters(player)
-	end
-	Players.PlayerAdded:Connect(watchCharacters)
-	Players.PlayerRemoving:Connect(function()
-		task.defer(refreshGroundFilter)
-	end)
-	refreshGroundFilter()
+	local ballsFolder = workspace:WaitForChild(BallConfig.FolderName)
+	ground = GroundProbe.new(ballsFolder, rules, MapConfig)
 
 	localPlayer:GetAttributeChangedSignal(TrailConfig.ReducedEffectsAttribute):Connect(onReducedChanged)
 	onReducedChanged()
