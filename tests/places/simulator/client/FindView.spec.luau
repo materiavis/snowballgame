@@ -69,6 +69,21 @@ return T.suite("FindController view (7.7, 8.5)", function(test)
 		T.near(height * (1 - Visual.SymbolHeightShare), 2, 1e-12, "the disc keeps its size above the stars")
 	end)
 
+	test("8.5: the plate behind a model's stars or crown fits the symbol with padding", function()
+		T.equal(FindView.plateAspect(Visual, 1), 1, "one crown or star: a round disc")
+		local padding = 1 - Visual.PlateSymbolShare
+		for glyphs = 1, 5 do
+			local aspect = FindView.plateAspect(Visual, glyphs)
+			T.isTrue(aspect >= 1, `{glyphs}: never narrower than a circle`)
+			if glyphs > 1 then
+				T.isTrue(aspect > FindView.plateAspect(Visual, glyphs - 1), `{glyphs}: wider with more stars`)
+			end
+			local share = FindView.symbolWidthShare(Visual, glyphs)
+			T.isTrue(share > 0 and share < 1, `{glyphs}: the symbol sits inside the plate`)
+			T.near(aspect * (1 - share), padding, 1e-12, `{glyphs}: same padding at the ends as above and below`)
+		end
+	end)
+
 	test("8.5: every find's rarity has a colour and stars or a crown", function()
 		local stars = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5 }
 		for id, item in Finds.Items do
@@ -93,7 +108,8 @@ return T.suite("FindController view (7.7, 8.5)", function(test)
 		T.isTrue(string.find(marker, 'Instance.new("BillboardGui")', 1, true) ~= nil)
 		T.isTrue(string.find(source, "attachment.Parent = Workspace.Terrain", 1, true) ~= nil)
 		T.isTrue(string.find(marker, "symbol.Text = info.symbol", 1, true) ~= nil, "stars or crown")
-		T.isTrue(string.find(marker, "symbol.TextColor3 = colour", 1, true) ~= nil, "in the colour, also over a model")
+		T.isTrue(string.find(marker, "symbol.TextColor3 = colour", 1, true) ~= nil, "in the colour under a disc")
+		T.isTrue(string.find(marker, "plate.BackgroundColor3 = colour", 1, true) ~= nil, "on a plate over a model")
 		T.isTrue(string.find(marker, "disc.BackgroundColor3 = colour", 1, true) ~= nil, "and the placeholder disc")
 		T.isTrue(string.find(marker, "gui.MaxDistance = Visual.MaxDistance", 1, true) ~= nil)
 		T.isTrue(string.find(source, "<= Visual.MaxDistance", 1, true) ~= nil, "models beyond MaxDistance hidden")

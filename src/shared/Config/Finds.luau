@@ -119,6 +119,13 @@ local Finds = {
 		-- Seconds between the checks that hide models at points beyond MaxDistance.
 		CullInterval = 0.5,
 		MarkerGap = 0.2, -- studs between a model's top and its stars or crown
+		-- Over a model the stars or crown sit on a small plate in the rarity colour (8.5: colour
+		-- and symbol): the crown emoji ignores TextColor3, so the plate carries the colour.
+		-- Symbol height as a share of the plate height; the rest is the padding round it.
+		PlateSymbolShare = 0.7,
+		-- Width of one star or crown per unit of its height, to fit the plate to the symbol
+		-- (1 crown -> a round disc, 5 stars -> a pill).
+		GlyphAspect = 1,
 		SizeStuds = 2.5,
 		StrokeThickness = 2, -- px, white ring round the disc
 		CornerShare = 0.5, -- UICorner radius as a share of the side: 0.5 draws a circle

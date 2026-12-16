@@ -53,6 +53,18 @@ function FindView.markerHeight(visual: any, size: number): number
 	return FindView.billboardHeight(visual, size) - size
 end
 
+-- Width / height of the plate behind `glyphs` stars or a crown over a model: the symbol plus
+-- the same padding at the ends as above and below it, never narrower than a circle.
+function FindView.plateAspect(visual: any, glyphs: number): number
+	local share = visual.PlateSymbolShare
+	return math.max(1, math.max(glyphs, 1) * visual.GlyphAspect * share + (1 - share))
+end
+
+-- Width of the symbol as a share of its plate's width.
+function FindView.symbolWidthShare(visual: any, glyphs: number): number
+	return math.max(glyphs, 1) * visual.GlyphAspect * visual.PlateSymbolShare / FindView.plateAspect(visual, glyphs)
+end
+
 -- Name of the kit template a find is drawn with, or nil: then it is drawn as the placeholder.
 function FindView.templateName(visual: any, findId: any): string?
 	local name = if type(findId) == "string" then visual.Templates[findId] else nil
