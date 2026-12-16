@@ -66,12 +66,21 @@ function EggLabel.new(parent: Instance, adornee: Instance, egg: number, offset: 
 	local gui = billboard("EggStationLabel", egg, adornee, offset, Config.PillDistance)
 	local chances = billboard("EggStationChances", egg, adornee, offset, Config.ChancesDistance)
 
-	local pill = Style.frame("Pill", Theme.Colours.Primary, 2)
+	-- The dark edge outside the white one, as on the card: the pill stands off from snow.
+	local strong, normal = Theme.Tokens.Stroke.Strong, Theme.Tokens.Stroke.Normal
+	local pointerEdge = Style.frame("PointerEdge", Theme.Colours.Outline, 1)
+	pointerEdge.AnchorPoint = Vector2.new(0.5, 0.5)
+	pointerEdge.Rotation = 45
+	pointerEdge.Parent = gui
+	local edge = Style.frame("Edge", Theme.Colours.Outline, 1)
+	Style.corner(edge, Style.Round)
+	edge.Parent = gui
+	local pill = Style.frame("Pill", Theme.Colours.Primary, 3)
 	Style.corner(pill, Style.Round)
-	Style.stroke(pill, Theme.Colours.Snow, Theme.Tokens.Stroke.Strong)
+	Style.stroke(pill, Theme.Colours.Snow, strong)
 	Style.gradient(pill, Style.Sequence.Panel)
 	pill.Parent = gui
-	local pointer = Style.frame("Pointer", Theme.Colours.Snow, 1)
+	local pointer = Style.frame("Pointer", Theme.Colours.Snow, 2)
 	pointer.AnchorPoint = Vector2.new(0.5, 0.5)
 	pointer.Rotation = 45
 	pointer.Parent = gui
@@ -125,6 +134,16 @@ function EggLabel.new(parent: Instance, adornee: Instance, egg: number, offset: 
 		end
 		local width = x + pad
 		Style.place(pill, { x = (total - width) // 2, y = pointerSize // 2, width = width, height = height })
+		local left = (total - width) // 2
+		local out = strong + normal
+		Style.place(edge, {
+			x = left - out,
+			y = pointerSize // 2 - out,
+			width = width + 2 * out,
+			height = height + 2 * out,
+		})
+		pointerEdge.Position = UDim2.fromOffset(total // 2, pointerSize // 2 + height)
+		pointerEdge.Size = UDim2.fromOffset(pointerSize + 2 * normal, pointerSize + 2 * normal)
 		pointer.Position = UDim2.fromOffset(total // 2, pointerSize // 2 + height)
 		pointer.Size = UDim2.fromOffset(pointerSize, pointerSize)
 		gui.Size = UDim2.fromOffset(total, height + 2 * pointerSize)
@@ -134,7 +153,6 @@ function EggLabel.new(parent: Instance, adornee: Instance, egg: number, offset: 
 		Style.scaleText(gui, scale)
 		price.layout(0, 0, scale)
 		place()
-		local strong = Theme.Tokens.Stroke.Strong
 		local wideWidth = if isWide then Config.Card.WideWorldWidth else Config.Card.WorldWidth
 		local width = Layout.px(wideWidth, scale)
 		local height = card.layout(strong, strong, width, scale, isWide, false)

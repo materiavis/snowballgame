@@ -1,6 +1,6 @@
 # ADR 0026: Rarity markers of finds, and none in the ball
 
-**Status:** Proposed (final status with the merge of its PR).
+**Status:** Accepted with merge of PR #213.
 
 Replaces the paragraph "Rarity marker (8.5)" of ADR 0016, its description of the placeholder disc, and what it says about the marker in the ball. Models, templates, culling, following the ball, config values and playtest handles of ADR 0016 (#232) stay.
 

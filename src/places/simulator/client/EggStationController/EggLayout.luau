@@ -112,8 +112,17 @@ function EggLayout.dock(Layout: any, screen: any, ui: any, fullHeight: number, c
 	local zones = Layout.zones(screen, ui)
 	local width =
 		math.min(Layout.px(if screen.touch then config.TouchWidth else config.Width, scale), screen.width - 2 * margin)
+	if screen.touch then
+		local room = math.floor(screen.width - margin - gap - zones.ball.x - zones.ball.width)
+		width = math.min(width, math.max(room, Layout.px(config.TouchMinWidth, scale)))
+	end
 	local right = screen.width - margin - width
 	local top = margin + Layout.button(screen, ui) + gap
+	-- The top centre of the HUD can reach down beside the card: then the card starts under it.
+	local centre = EggLayout.hudParts(Layout, screen, ui)[1]
+	if right < centre.x + centre.width + gap then
+		top = math.max(top, centre.y + centre.height + gap)
+	end
 	local jump = zones.jump
 	local compact = jump ~= nil and top + fullHeight + gap > jump.y and right + width + gap > jump.x
 	local height = if compact then compactHeight else fullHeight
@@ -137,29 +146,75 @@ function EggLayout.dock(Layout: any, screen: any, ui: any, fullHeight: number, c
 	return { rect = place, coversEvents = true, compact = compact }
 end
 
--- The pet's circle and card around the middle of the reveal.
+-- The HUD parts something at the station must not stand under: coins, menu buttons, and the top
+-- centre from the ball size to the zone name. The hint does not count, it only shows without a balance.
+function EggLayout.hudParts(Layout: any, screen: any, ui: any): { Rect }
+	local hud = Layout.hud(screen, ui, #ui.LeftButtons)
+	local size, zone = hud.ballSize, hud.zoneName
+	local x = math.min(size.x, zone.x)
+	local right = math.max(size.x + size.width, zone.x + zone.width)
+	local parts = { rect(x, size.y, right - x, zone.y + zone.height - size.y), hud.coins }
+	for _, button in hud.menuButtons do
+		table.insert(parts, button)
+	end
+	return parts
+end
+
+-- The pet's circle and card with their edges, around the middle of the reveal.
 function EggLayout.revealBox(Layout: any, scale: number, centre: { x: number, y: number }, config: any): Rect
 	local lines = config.Lines
 	local cardHeight = lines.New + lines.Name + lines.Rarity + lines.Bonus + 2 * config.CardPaddingY
 	local top = config.CircleY - config.Circle / 2
-	local width = Layout.px(config.CardWidth, scale)
-	return rect(centre.x - width / 2, centre.y + top * scale, width, (config.CardTop + cardHeight - top) * scale)
+	local width, edge = Layout.px(config.CardWidth, scale), config.Edge
+	return rect(
+		centre.x - width / 2 - edge,
+		centre.y + top * scale - edge,
+		width + 2 * edge,
+		(config.CardTop + cardHeight - top) * scale + 2 * edge
+	)
 end
 
--- The reveal belongs to the station. Where the player could not see all of it there, it stands in
--- the middle of the screen instead.
-function EggLayout.onScreen(box: Rect, screen: any, margin: number): boolean
+-- The reveal belongs to the station. Where the player could not see all of it there, because of the
+-- screen's edge or the HUD (which is drawn above it), it stands on the screen instead.
+function EggLayout.inSight(Layout: any, screen: any, ui: any, box: Rect): boolean
+	local margin = Layout.px(ui.Margin, Layout.scale(screen, ui))
+	for _, part in EggLayout.hudParts(Layout, screen, ui) do
+		if Layout.overlaps(box, part) then
+			return false
+		end
+	end
 	return box.x >= margin
 		and box.y >= margin
 		and box.x + box.width <= screen.width - margin
 		and box.y + box.height <= screen.height - margin
 end
 
--- The middle of a reveal that stands on the screen: its circle and card in the middle of the height.
-function EggLayout.revealY(screen: any, scale: number, config: any): number
-	local lines = config.Lines
-	local cardHeight = lines.New + lines.Name + lines.Rarity + lines.Bonus + 2 * config.CardPaddingY
-	return screen.height / 2 - (config.CircleY - config.Circle / 2 + config.CardTop + cardHeight) * scale / 2
+-- Whether a running reveal can still be seen. The player may walk and look round a little, so only
+-- its middle counts: on the screen and not behind a part of the HUD.
+function EggLayout.stillSeen(Layout: any, screen: any, ui: any, box: Rect): boolean
+	local middle = rect(box.x + box.width / 2, box.y + box.height / 2, 1, 1)
+	for _, part in EggLayout.hudParts(Layout, screen, ui) do
+		if Layout.overlaps(middle, part) then
+			return false
+		end
+	end
+	return Layout.overlaps(middle, rect(0, 0, screen.width, screen.height))
+end
+
+-- The middle point of a reveal that stands on the screen: circle and card in the middle of the
+-- screen, or just under the top centre of the HUD where that reaches further down.
+function EggLayout.revealCentre(Layout: any, screen: any, ui: any, config: any): { x: number, y: number }
+	local scale = Layout.scale(screen, ui)
+	local box = EggLayout.revealBox(Layout, scale, { x = 0, y = 0 }, config)
+	local top = EggLayout.hudParts(Layout, screen, ui)[1]
+	local y = math.max((screen.height - box.height) / 2, top.y + top.height + Layout.px(ui.Gap, scale))
+	-- On the smallest phones a little to the right, off the joystick.
+	local joystick = Layout.zones(screen, ui).joystick
+	local x = screen.width / 2
+	if joystick and y + box.height > joystick.y then
+		x = math.max(x, joystick.x + joystick.width + box.width / 2)
+	end
+	return { x = math.ceil(x), y = math.ceil(y - box.y) }
 end
 
 -- Whether the Legendary or Secret banner would touch the pet. It then waits for the end.
@@ -167,7 +222,7 @@ function EggLayout.bannerMeets(Layout: any, screen: any, ui: any, box: Rect, con
 	local scale = Layout.scale(screen, ui)
 	local gap = Layout.px(ui.Gap, scale)
 	local hud = Layout.hud(screen, ui, 0)
-	local area = Layout.popup(screen, ui, { hud.coins, hud.ballSize, hud.progress, hud.zoneName }).rect
+	local area = Layout.popup(screen, ui, { hud.coins, hud.ballSize, hud.zoneName }).rect
 	local width = Layout.px(config.BannerWidth, scale)
 	local banner = rect(
 		(screen.width - width) / 2 - gap,

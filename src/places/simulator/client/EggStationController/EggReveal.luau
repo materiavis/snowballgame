@@ -3,7 +3,7 @@
 -- light of its rarity, the pet pops out with the effect of its rarity, and the card holds. Legendary
 -- and Secret add a banner and a soft colour at the screen edges. Tweens and timers only.
 --
--- It stands at the station, or in the middle of the screen when the station is out of view. A new
+-- It stands at the station, or on the screen, under the HUD, when the player could not see all of it there. A new
 -- hatch replaces a running reveal at once. From HoldAt on a press ends it: the prompt's keys, a
 -- click, or a tap on the world. One reveal is one set of instances; the end destroys all of it.
 --
@@ -43,6 +43,8 @@ export type EggReveal = {
 	isRunning: () -> boolean,
 	-- The station is gone. A reveal that stood there starts again on the screen.
 	leaveStation: (adornee: Instance) -> (),
+	-- Something covers the reveal: it ends, and the pop-up tells about the pet instead.
+	interrupt: () -> (),
 	stop: () -> (),
 }
 
@@ -73,16 +75,39 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 	local stopCurrent: (() -> ())? = nil
 	local current: { station: Station?, play: () -> () }? = nil
 
+	local function interrupt()
+		if stopCurrent then
+			token += 1
+			stopCurrent()
+			-- The server's pop-up came while it was muted. The mute ends by itself within this time.
+			task.delay(Look.MuteSeconds, function()
+				PopupController.show(HATCHED_POPUP)
+			end)
+			onEnd()
+		end
+	end
+
+	-- A reveal at the station moves with the world: the player can turn away from it.
+	local function isSeen(station: Station, screen: Layout.Screen, scale: number): boolean
+		local camera = workspace.CurrentCamera
+		local world = positionOf(station)
+		if camera == nil or world == nil then
+			return false
+		end
+		local point, isVisible = camera:WorldToScreenPoint(world)
+		local box = EggLayout.revealBox(Layout, scale, { x = point.X, y = point.Y }, Look)
+		return isVisible and EggLayout.stillSeen(Layout, screen, Ui, box)
+	end
+
 	-- The host gui, and where the reveal's middle is on the screen.
 	local function host(station: Station?, screen: Layout.Screen, scale: number): (LayerCollector, EggLayout.Rect)
-		local margin = Layout.px(Ui.Margin, scale)
 		local size = Look.Size * scale
 		local camera = workspace.CurrentCamera
 		local world = station and positionOf(station)
 		if station and world and camera then
 			local point, isVisible = camera:WorldToScreenPoint(world)
 			local box = EggLayout.revealBox(Layout, scale, { x = point.X, y = point.Y }, Look)
-			if isVisible and EggLayout.onScreen(box, screen, margin) then
+			if isVisible and EggLayout.inSight(Layout, screen, Ui, box) then
 				local gui = Instance.new("BillboardGui")
 				gui.Adornee = station.adornee
 				gui.StudsOffsetWorldSpace = station.offset
@@ -101,13 +126,7 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 		gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 		gui.DisplayOrder = Ui.DisplayOrder.Hud - 1 -- behind the HUD, like at the station
 		gui:SetAttribute("Host", "Screen")
-		local box = EggLayout.revealBox(
-			Layout,
-			scale,
-			{ x = screen.width / 2, y = EggLayout.revealY(screen, scale, Look) },
-			Look
-		)
-		return gui, box
+		return gui, EggLayout.revealBox(Layout, scale, EggLayout.revealCentre(Layout, screen, Ui, Look), Look)
 	end
 
 	local play: (EggStationView.Reveal, Station?, Layout.Screen, boolean, boolean?) -> ()
@@ -141,10 +160,9 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 		local measures = Parts.measures(scale)
 		local stage = Parts.stage(measures)
 		if gui:IsA("ScreenGui") then
-			stage.Position = UDim2.fromOffset(
-				math.floor((screen.width - measures.Size) / 2),
-				math.floor(EggLayout.revealY(screen, scale, Look) - measures.CentreY)
-			)
+			local centre = EggLayout.revealCentre(Layout, screen, Ui, Look)
+			stage.Position =
+				UDim2.fromOffset(math.floor(centre.x - measures.Size / 2), math.floor(centre.y - measures.CentreY))
 		end
 		stage.Parent = gui
 		local egg, crack, glow = Parts.egg(view, stage, measures)
@@ -189,8 +207,19 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 		end
 
 		-- The reveal shows the pet, the server's pop-up would only repeat it (ADR 0020). It can come
-		-- before or after the hatch attribute.
+		-- before or after the hatch attribute. Muted only while the reveal is seen: looked at a few
+		-- times a second, not every frame. Once the pet has been shown in full there is no second start.
+		local atStation = gui:GetAttribute("Host") == "Station"
+		local holds = false
 		local function keepMuted()
+			if atStation and station and not isSeen(station, screen, scale) then
+				if holds then
+					interrupt()
+				elseif current then
+					current.play()
+				end
+				return
+			end
 			PopupController.mute(HATCHED_POPUP, Look.MuteSeconds)
 			at(Look.MuteSeconds * 0.9, keepMuted)
 		end
@@ -264,6 +293,7 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 
 		at(Times.HoldAt, function()
 			gui:SetAttribute("Phase", "Hold")
+			holds = true
 			table.insert(
 				connections,
 				UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
@@ -286,6 +316,7 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 	end
 
 	return table.freeze({
+		interrupt = interrupt,
 		leaveStation = function(adornee: Instance)
 			local running = current
 			if stopCurrent and running and running.station and running.station.adornee == adornee then
