@@ -33,7 +33,7 @@ The affordability is a display hint from the `Coins` attribute; the server decid
 - *Compact:* the unit under the effect. The lines stand closer than the label boxes are high (`LinePitch`), so the cards are lower.
 - *Narrow:* the picture before the name, the level before the unit, or above it where one line has no room (`stacked`). The button gives way to the texts down to `NarrowBuyLeast`.
 
-From 667 px screen width every English text keeps its floor: names, effects and messages 14 px, level and unit 12 px, price 18 px. The button is at least 44 px. The coin stands beside the price where `Placement.priced` has room for it, else beside "Buy".
+From 640 px screen width every English text keeps its floor: names, effects and messages 14 px, level and unit 12 px, price 18 px. The button is at least 44 px. The coin stands beside the price where `Placement.priced` has room for it, else beside "Buy".
 
 **A list that scrolls always ends inside a card** (`Peek`, `UpgradesView.stretch`), so it never looks finished. The cards are built once, so the list keeps its place in every state. A card without a button can itself be selected with a gamepad.
 
@@ -52,7 +52,7 @@ A fixed width limit let texts fall under 14 px on common phones between 700 and 
 
 ## Consequences
 
-- A longer name, unit or effect needs new values in `Config.UpgradeUi`. `UpgradesView.spec` measures every text on touch screens from 667 x 302 to 1366 x 800 and fails if one gets too small.
-- Below 667 px screen width small texts still fall under their floor. Follow-up of #195.
+- A longer name, unit or effect needs new values in `Config.UpgradeUi`. `UpgradesView.spec` measures every text on touch screens from 640 x 302 to 1366 x 800 and fails if one gets too small.
+- Below 640 px screen width small texts can still fall under their floor. Follow-up of #195.
 - The server sends no reason for a refusal, so a refused purchase ends in the timeout message or the missing amount.
 - `UpgradeRow` moves the icon and the sentence inside `MessageLine`. That needs an option in the component.

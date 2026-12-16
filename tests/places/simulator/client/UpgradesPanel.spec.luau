@@ -351,7 +351,16 @@ return T.suite("Upgrades window (7.8, #198)", function(test)
 		end
 		local screens: { Screen } = { DESKTOP }
 		for _, real in
-			{ { 667, 317 }, { 736, 356 }, { 740, 302 }, { 760, 302 }, { 812, 317 }, { 844, 332 }, { 844, 390 } }
+			{
+				{ 640, 302 },
+				{ 667, 317 },
+				{ 736, 356 },
+				{ 740, 302 },
+				{ 760, 302 },
+				{ 812, 317 },
+				{ 844, 332 },
+				{ 844, 390 },
+			}
 		do
 			table.insert(screens, { width = real[1], height = real[2], touch = true })
 		end

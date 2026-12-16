@@ -283,7 +283,7 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 		shown = content.rect.height - content.titleHeight - 2 * content.padding
 		T.isTrue(shown - short.y - 2 * short.step >= CONFIG.Peek, "third card at 844x332")
 
-		for width = 667, 1366, 7 do
+		for width = 640, 1366, 7 do
 			for height = 302, 800, 6 do
 				local screen = { width = width, height = height, touch = true }
 				local r = list(screen)
@@ -299,7 +299,7 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 		end
 	end)
 
-	test("every text keeps its size floor on every touch screen from 667 px width", function()
+	test("every text keeps its size floor on every touch screen from 640 px width", function()
 		-- TextMetrics counts →, × and … as 1 em. These letters are as wide or wider than the real
 		-- signs (0.73, 0.52 and 0.79 em).
 		local function known(text: string): string
@@ -334,7 +334,7 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 
 		local problems: { string } = {}
 		local seen: { [string]: boolean } = {}
-		for width = 667, 1366, 7 do
+		for width = 640, 1366, 7 do
 			for height = 302, 800, 6 do
 				local screen = { width = width, height = height, touch = true }
 				local r, _, scale = list(screen)
