@@ -3,7 +3,7 @@
 -- light of its rarity, the pet pops out with the effect of its rarity, and the card holds. Legendary
 -- and Secret add a banner and a soft colour at the screen edges. Tweens and timers only.
 --
--- It stands at the station, or in the middle of the screen when the station is out of view. A new
+-- It stands at the station, or on the screen, under the HUD, when the player could not see all of it there. A new
 -- hatch replaces a running reveal at once. From HoldAt on a press ends it: the prompt's keys, a
 -- click, or a tap on the world. One reveal is one set of instances; the end destroys all of it.
 --
@@ -75,14 +75,13 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 
 	-- The host gui, and where the reveal's middle is on the screen.
 	local function host(station: Station?, screen: Layout.Screen, scale: number): (LayerCollector, EggLayout.Rect)
-		local margin = Layout.px(Ui.Margin, scale)
 		local size = Look.Size * scale
 		local camera = workspace.CurrentCamera
 		local world = station and positionOf(station)
 		if station and world and camera then
 			local point, isVisible = camera:WorldToScreenPoint(world)
 			local box = EggLayout.revealBox(Layout, scale, { x = point.X, y = point.Y }, Look)
-			if isVisible and EggLayout.onScreen(box, screen, margin) then
+			if isVisible and EggLayout.inSight(Layout, screen, Ui, box) then
 				local gui = Instance.new("BillboardGui")
 				gui.Adornee = station.adornee
 				gui.StudsOffsetWorldSpace = station.offset
@@ -101,13 +100,7 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 		gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 		gui.DisplayOrder = Ui.DisplayOrder.Hud - 1 -- behind the HUD, like at the station
 		gui:SetAttribute("Host", "Screen")
-		local box = EggLayout.revealBox(
-			Layout,
-			scale,
-			{ x = screen.width / 2, y = EggLayout.revealY(screen, scale, Look) },
-			Look
-		)
-		return gui, box
+		return gui, EggLayout.revealBox(Layout, scale, EggLayout.revealCentre(Layout, screen, Ui, Look), Look)
 	end
 
 	local play: (EggStationView.Reveal, Station?, Layout.Screen, boolean, boolean?) -> ()
@@ -141,10 +134,9 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 		local measures = Parts.measures(scale)
 		local stage = Parts.stage(measures)
 		if gui:IsA("ScreenGui") then
-			stage.Position = UDim2.fromOffset(
-				math.floor((screen.width - measures.Size) / 2),
-				math.floor(EggLayout.revealY(screen, scale, Look) - measures.CentreY)
-			)
+			local centre = EggLayout.revealCentre(Layout, screen, Ui, Look)
+			stage.Position =
+				UDim2.fromOffset(math.floor(centre.x - measures.Size / 2), math.floor(centre.y - measures.CentreY))
 		end
 		stage.Parent = gui
 		local egg, crack, glow = Parts.egg(view, stage, measures)

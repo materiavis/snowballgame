@@ -445,10 +445,8 @@ return T.suite("Egg station (ADR 0023)", function(test)
 			local r = dock.rect
 			T.isTrue(r.x >= 0 and r.y >= 0 and r.x + r.width <= size.width and r.y + r.height <= size.height, what)
 			local hud = Layout.hud(size, Ui, #Ui.LeftButtons)
-			local parts = { hud.coins, hud.ballSize, hud.progress, hud.zoneName, hud.hint }
-			for _, button in hud.menuButtons do
-				table.insert(parts, button)
-			end
+			local parts = EggLayout.hudParts(Layout, size, Ui)
+			table.insert(parts, hud.hint)
 			for _, zone in Layout.zoneList(Layout.zones(size, Ui)) do
 				table.insert(parts, zone)
 			end
@@ -682,6 +680,47 @@ return T.suite("Egg station (ADR 0023)", function(test)
 		e.s.h.finishTweens()
 		local _, y, _, h = e.s.h.rect(gui.Reveal.Pet.Card)
 		T.isTrue(y > 0 and y + h <= PHONE.height, `{y} {h}`)
+	end)
+
+	test("the HUD never covers the pet: at the station, straight ahead, and on the screen", function()
+		-- The label anchor in shares of the screen. The first is what a player sees who stands 8 studs
+		-- in front of the egg, the second is beside the HUD, the third out of view.
+		local points = { { 0.5, 0.336 }, { 0.72, 0.5 }, { 3, 0.5 } }
+		local hosts: { [string]: number } = { Station = 0, Screen = 0 }
+		for _, size in SIZES do
+			for index, share in points do
+				local point = roblox.Vector3.new(size.width * share[1], size.height * share[2], 20)
+				local what = `{size.width}x{size.height} point {index}`
+				local e = start(size, RICH, { point = point })
+				e.near(true)
+				e.press()
+				e.hatch("u", "Marmot")
+				local gui = e.find("EggReveal")
+				local host = gui:GetAttribute("Host")
+				hosts[host] += 1
+				if index == 3 or (index == 1 and Layout.isPhone(size, Ui)) then
+					T.equal(host, "Screen", what)
+				end
+				e.advance(Reveal.BurstAt)
+				e.s.h.finishTweens()
+				e.s.h.layout(gui)
+				-- A billboard's children count from its corner; its middle point is the anchor.
+				local ox, oy = 0, 0
+				if host == "Station" then
+					local full = gui.Size.Y.Offset
+					ox, oy = point.X - full / 2, point.Y - full * PetUi.EggReveal.CentreY / PetUi.EggReveal.Size
+				end
+				for _, name in { "CircleEdge", "CardEdge" } do
+					local x, y, w, h = e.s.h.rect(gui.Reveal.Pet[name])
+					local r = { x = x + ox, y = y + oy, width = w, height = h }
+					for number, part in EggLayout.hudParts(Layout, size, Ui) do
+						T.equal(Layout.overlaps(r, part), false, `{what} {host} {name}, HUD part {number}`)
+					end
+					T.isTrue(r.x >= 0 and r.y >= 0 and r.y + h <= size.height, `{what} {host} {name} on the screen`)
+				end
+			end
+		end
+		T.isTrue(hosts.Station > 0 and hosts.Screen > 0, "both hosts were tested")
 	end)
 
 	test("fewer effects: no wobble, burst or tint; light, card and banner stay", function()

@@ -62,8 +62,9 @@ function Parts.measures(scale: number): any
 		result.Lines[key] = math.floor(height * scale + 0.5)
 	end
 	result.Glow = {}
-	for index, diameter in Config.Glow do
-		result.Glow[index] = diameter * scale
+	for index = 1, Config.GlowSteps do
+		local share = (index - 1) / (Config.GlowSteps - 1)
+		result.Glow[index] = (Config.GlowFrom + (Config.GlowTo - Config.GlowFrom) * share) * scale
 	end
 	return result
 end
@@ -192,8 +193,9 @@ function Parts.burst(view: EggStationView.Reveal, stage: Frame, m: any, scale: n
 		else
 			local star =
 				Style.label(`Fleck{index}`, view.sparkle, size, Z.Back + 2, { bold = true, autoLocalize = false })
-			star.TextColor3 = if index % 3 == 0 then Theme.Colours.Snow else effectColour(view, index)
-			Style.worldText(star)
+			star.TextColor3 = if index % 3 == 0 then colourOf(view.rgb) else effectColour(view, index)
+			Style.worldText(star);
+			(star:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = Config.FleckOutline
 			fleck = star
 			width *= 1.4 -- room for the line of the font
 		end

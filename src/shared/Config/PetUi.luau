@@ -171,6 +171,7 @@ local PetUi = {
 		Circle = 92, -- plus a white ring
 		CircleY = -42,
 		Paw = 0.62,
+		Edge = 5, -- white and dark edge round circle and card, in real pixels
 		CardWidth = 184,
 		CardTop = 5,
 		CardPaddingX = 8,
@@ -185,9 +186,12 @@ local PetUi = {
 		MuteSeconds = 0.3,
 		PopScale = 0.6,
 		PulseScale = 1.08, -- with fewer effects, instead of the wobble
-		-- Soft light behind the cracked egg, as circles of one transparency.
-		Glow = table.freeze({ 110, 140, 170, 200 }),
-		GlowTransparency = 0.78,
+		-- Soft light behind the cracked egg: many faint circles from the smallest to the largest, so
+		-- no single edge shows.
+		GlowFrom = 96,
+		GlowTo = 214,
+		GlowSteps = 14,
+		GlowTransparency = 0.93, -- of one circle
 		-- The crack: points from left to right, shares of the egg picture.
 		Crack = table.freeze({
 			table.freeze({ 0.17, 0.47 }),
@@ -208,6 +212,7 @@ local PetUi = {
 			Legendary = table.freeze({ Flecks = 24, Rings = 2, Bars = 8, Big = true }),
 			Secret = table.freeze({ Flecks = 26, Rings = 2, Bars = 10, Big = true }),
 		}) :: { [string]: { Flecks: number, Rings: number, Bars: number, Big: boolean? } },
+		FleckOutline = 1, -- finer than other world text, or small stars look black
 		FleckSizes = table.freeze({ 12, 16, 20 }),
 		FleckInner = 0.46, -- distance from the centre, shares of half the Size
 		FleckStep = 0.11,
@@ -241,7 +246,7 @@ local PetUi = {
 		}),
 		-- Soft colour along the four screen edges, never in the middle.
 		TintWidth = 95,
-		TintTransparency = 0.35,
+		TintTransparency = 0.6,
 		TintSeconds = 0.25,
 		-- Room the banner takes, to see whether it would meet the pet (the pop-up follows its text).
 		BannerWidth = 250,
