@@ -1,0 +1,42 @@
+{
+  "IceShards_Z08_1": {
+    "meshId": 94043035722307,
+    "textureId": 100698422265621
+  },
+  "IceShards_Z08_2": {
+    "meshId": 138605611591650,
+    "textureId": 100698422265621
+  },
+  "MoraineStone_Z08_1": {
+    "meshId": 109510225104908,
+    "textureId": 100698422265621
+  },
+  "MoraineStone_Z08_2": {
+    "meshId": 98599261790083,
+    "textureId": 100698422265621
+  },
+  "SurveyPole_Z08_1": {
+    "meshId": 119460699301571,
+    "textureId": 100698422265621
+  },
+  "SurveyPole_Z08_2": {
+    "meshId": 89215104841670,
+    "textureId": 100698422265621
+  },
+  "IceBlock_1": {
+    "meshId": 99437073706944,
+    "textureId": 100698422265621
+  },
+  "IceBlock_2": {
+    "meshId": 90755161851265,
+    "textureId": 100698422265621
+  },
+  "ErraticBoulder_1": {
+    "meshId": 82236994596434,
+    "textureId": 100698422265621
+  },
+  "ErraticBoulder_2": {
+    "meshId": 95831813419258,
+    "textureId": 100698422265621
+  }
+}
