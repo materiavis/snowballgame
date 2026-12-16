@@ -21,12 +21,15 @@ local DESKTOP: Size = { width = 1920, height = 1080, touch = false }
 
 -- Real phones and everything between them, and windows a PC player can make.
 local SWEEP: { Size } = { SMALLEST, { width = 568, height = 320, touch = true } }
+for _, s in { { 640, 302 }, { 640, 360 }, { 720, 302 }, { 667, 375 } } do
+	table.insert(SWEEP, { width = s[1], height = s[2], touch = true })
+end
 for width = 667, 1366, 33 do
 	for height = 302, math.min(800, math.floor(width * 0.75)), 31 do
 		table.insert(SWEEP, { width = width, height = height, touch = true })
 	end
 end
-for _, s in { { 800, 600 }, { 1280, 570 }, { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 } } do
+for _, s in { { 800, 600 }, { 1280, 540 }, { 1280, 570 }, { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 } } do
 	table.insert(SWEEP, { width = s[1], height = s[2], touch = false })
 end
 -- A few of them for the tests that start the whole HUD.
@@ -227,8 +230,8 @@ return T.suite("Ui Simulator HUD (#196)", function(test)
 				for _, r in hud.menuButtons do
 					table.insert(avoid, r)
 				end
-				-- Beside a window, from 667 px up. On 568 x 262 the longest text has 12 px there.
-				for _, open in if s.width >= 667 then { false, true } else { false } do
+				-- Beside a window, from 640 px up. On 568 x 262 the longest text has 12 px there.
+				for _, open in if s.width >= 640 then { false, true } else { false } do
 					local space = Layout.popup(s, Ui, avoid, open).rect
 					local px = function(base: number): number
 						return Layout.px(base, hud.scale)
@@ -249,8 +252,13 @@ return T.suite("Ui Simulator HUD (#196)", function(test)
 	end)
 
 	test("finds, banners and chest amounts stay readable beside the HUD and a window", function()
-		local short: { Size } = { SMALLEST, SMALL, PHONE, { width = 800, height = 600, touch = false } }
-		table.insert(short, { width = 1280, height = 570, touch = false })
+		local short: { Size } = { SMALLEST, SMALL, PHONE }
+		for _, s in { { 640, 302 }, { 720, 302 }, { 640, 360 }, { 667, 375 } } do
+			table.insert(short, { width = s[1], height = s[2], touch = true })
+		end
+		for _, s in { { 800, 600 }, { 1280, 570 }, { 1280, 540 } } do
+			table.insert(short, { width = s[1], height = s[2], touch = false })
+		end
 		for _, s in short do
 			for _, open in { false, true } do
 				local screens, gui = start(s)

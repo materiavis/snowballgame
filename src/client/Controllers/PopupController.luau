@@ -84,7 +84,7 @@ local function position(width: number)
 	end
 end
 
--- The pop-up's space, for `entry`: a rarity with a text under it needs two lines.
+-- The pop-up's space, for `entry`: a rarity with a text under it and two currencies need two lines.
 local function layout(entry: Entry?)
 	local current, size = popup, screen
 	if current == nil or size == nil then
@@ -94,7 +94,8 @@ local function layout(entry: Entry?)
 	for _, part in extraParts do
 		table.insert(avoid, part)
 	end
-	local needed = if entry and entry.rarity and entry.text then PopupUi.Shape.RarityHeight else nil
+	local twoLines = entry and entry.text and (entry.rarity or entry.secondColour)
+	local needed = if twoLines then PopupUi.Shape.RarityHeight else nil
 	local space = Layout.popup(size, Ui, avoid, windowOpen, needed)
 	area = space
 	current.limit(space.rect.width, space.rect.height, Layout.scale(size, Ui))
