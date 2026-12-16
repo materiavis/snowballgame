@@ -124,6 +124,9 @@ def main():
         gap=1.4,
         note=note,
     )
+    hut = items["AlpineHut_1"][1]
+    roof, walls = hut["meshSize"], hut["boxes"][0]["size"]
+    hut_note = f" Roof {roof[0]:.1f} x {roof[2]:.1f} studs, walls {walls[0]:.1f} x {walls[2]:.1f}."
     gallery.gallery_sheet(
         out / "gallery" / "05_alpine_hut.png",
         "world1 zone 3: AlpineHut (decoration, 4 C to the ridge, no scale range), from the front and turned",
@@ -134,7 +137,7 @@ def main():
         width=3600,
         height=1300,
         gap=2.0,
-        note=note + " Roof about 28 x 22 studs, walls 22.5 x 17.5.",
+        note=note + hut_note,
     )
     look = "Orthographic, camera pitch 25 deg (closer to the game camera). For the look; sizes are on sheets 01-05."
     gallery.gallery_sheet(
