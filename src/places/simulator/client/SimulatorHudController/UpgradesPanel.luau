@@ -128,6 +128,7 @@ function UpgradesPanel.build(content: Frame): Panel
 			if type(entry.asked) == "number" and type(entry.level) == "number" and entry.level > entry.asked then
 				entry.asked = nil
 				entry.view.request.confirm()
+				entry.view.say(nil)
 			end
 			entry.view.set(row)
 			-- A shown message follows the balance, and goes once the row can be bought.

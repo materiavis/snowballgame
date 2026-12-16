@@ -197,10 +197,28 @@ function UpgradeRow.new(id: string, zIndex: number): UpgradeRow
 			flow()
 		end
 	end
+	local function say(message: string?, autoLocalize: boolean?)
+		if message == nil then
+			hide("Row")
+			return
+		end
+		show("Row", message, autoLocalize)
+		local mine = token
+		task.delay(UpgradeUi.UpgradesWindow.MissingMessageSeconds, function()
+			if token == mine then
+				hide("Row")
+			end
+		end)
+	end
 	local requestLine = {
 		root = line.root,
 		show = function(_kind: string, message: string, _seconds: number?, autoLocalize: boolean?)
-			show("Request", message, autoLocalize)
+			-- The coins went elsewhere meanwhile: that is the reason, and trying again would not help.
+			if row and row.missingText then
+				say(row.missingText, false)
+			else
+				show("Request", message, autoLocalize)
+			end
 		end,
 		hide = function()
 			hide("Request")
@@ -253,19 +271,7 @@ function UpgradeRow.new(id: string, zIndex: number): UpgradeRow
 			line.layout(r.message.x, r.message.y, r.message.width, r.message.height, scale)
 			flow()
 		end,
-		say = function(message: string?, autoLocalize: boolean?)
-			if message == nil then
-				hide("Row")
-				return
-			end
-			show("Row", message, autoLocalize)
-			local mine = token
-			task.delay(UpgradeUi.UpgradesWindow.MissingMessageSeconds, function()
-				if token == mine then
-					hide("Row")
-				end
-			end)
-		end,
+		say = say,
 		update = function(message: string, autoLocalize: boolean?)
 			if owner == "Row" then
 				line.show("Warning", message, nil, autoLocalize)
