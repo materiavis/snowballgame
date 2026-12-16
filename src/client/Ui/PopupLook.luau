@@ -9,6 +9,8 @@ export type Entry = {
 	autoLocalize: boolean?, -- false for a text with a value
 	icon: string?, -- instead of the kind's icon
 	rarity: string?,
+	key: string?, -- the text key it came from
+	secondColour: string?, -- of the second line of `text`, a key of Config.Ui.Colours
 	textSize: number?, -- instead of Config.Ui.TextSize.Popup; not with a rarity
 }
 
@@ -32,6 +34,21 @@ function PopupLook.withoutRarity(text: string, info: { symbol: string, name: str
 	return text
 end
 
+-- A text with two values in one line ("+1K Coins  +25 Snow Coins") as two lines.
+function PopupLook.twoLines(text: string): string
+	return (string.gsub(text, "  ", "\n", 1))
+end
+
+-- `text` with its second line in another colour, as RichText. Only for texts of Config.Ui with
+-- numbers in them, so there is nothing to escape.
+function PopupLook.rich(text: string, rgb: { number }): string
+	local first, second = string.match(text, "^(.-)\n(.+)$")
+	if first == nil then
+		return text
+	end
+	return string.format('%s\n<font color="#%02X%02X%02X">%s</font>', first, rgb[1], rgb[2], rgb[3], second)
+end
+
 -- `text` is the finished text of PopupText.format.
 function PopupLook.entry(
 	key: string,
@@ -43,7 +60,13 @@ function PopupLook.entry(
 ): Entry
 	local rarity = PopupLook.findRarity(key, finds)
 	local look = popupUi.Keys[key]
+	local secondColour = if look then look.SecondColour else nil
+	if secondColour then
+		text = PopupLook.twoLines(text)
+	end
 	return {
+		key = key,
+		secondColour = secondColour,
 		kind = if look then look.Kind else "Info",
 		icon = if look then look.Icon else nil,
 		text = if rarity then PopupLook.withoutRarity(text, getRarity(rarity)) else text,

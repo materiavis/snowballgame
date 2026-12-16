@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 
 local UiFolder = script.Parent.Parent
 local DisplayMath = require(UiFolder:WaitForChild("DisplayMath"))
+local HeldBalance = require(UiFolder:WaitForChild("HeldBalance"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
 local Icon = require(script.Parent:WaitForChild("Icon"))
 local Style = require(script.Parent:WaitForChild("Style"))
@@ -24,10 +25,10 @@ export type CurrencyDisplay = {
 	root: Frame,
 	value: TextLabel,
 	set: (balance: number?) -> (),
-	-- While held, a gain waits: the balance before it stays until release, then it counts up. For
-	-- an amount that is still flying here. Less, or no balance, always shows at once. The flying
-	-- amount was the "+X", so a gain that waited shows none of its own.
-	hold: (held: boolean) -> (),
+	-- For an amount that is still flying here: holds it back from the balance until the returned
+	-- function runs, then it counts up. Everything else shows at once (HeldBalance). The flying
+	-- amount was the "+X", so a landing shows none of its own.
+	hold: (amount: number) -> () -> (),
 	-- Where "+X" stands, from the right edge, and how wide it may be. nil: no room, no "+X".
 	placeGain: (offset: number, width: number?) -> (),
 }
@@ -83,8 +84,7 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 	local counting: Tween? = nil
 	local gainToken = 0
 	local hasGainRoom = true
-	local held = false
-	local waiting: number? = nil -- the balance that came while held
+	local held = HeldBalance.new()
 
 	counter.Changed:Connect(function(current: number)
 		if counting and balance then
@@ -125,17 +125,13 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 			if counting == tween then
 				counting = nil
 				value.Text = spec.format(target)
+				held.settle()
 			end
 		end)
 		tween:Play()
 	end
 
-	local function set(nextBalance: number?, quiet: boolean?)
-		if held and nextBalance and balance and nextBalance > balance then
-			waiting = nextBalance
-			return
-		end
-		waiting = nil
+	local function show(nextBalance: number?, quiet: boolean?)
 		local previous = balance
 		if nextBalance == previous then
 			return
@@ -156,22 +152,27 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 		end
 	end
 
-	local function hold(nextHeld: boolean)
-		if nextHeld == held then
-			return
+	-- A gain that only just began to count may go back to its start; later it stays, because the
+	-- display must not jump back to an older balance.
+	local function mayTakeBack(target: number): boolean
+		if counting == nil or balance == nil then
+			return false
 		end
-		held = nextHeld
-		if held then
-			-- The balance may have arrived just before the sale was announced: back to its start.
-			if counting and balance and balance > from then
-				waiting = balance
-				balance = from
-				stop()
-				gain.Visible = false
-				value.Text = spec.format(from)
-			end
-		elseif waiting then
-			set(waiting, true)
+		return counter.Value - target <= (balance - target) * Tokens.Currency.TakeBackShare
+	end
+
+	local function hold(amount: number): () -> ()
+		local release = held.hold(amount, mayTakeBack)
+		local target = held.shown()
+		if target ~= balance then
+			stop()
+			balance = target
+			gain.Visible = false
+			value.Text = if target then spec.format(target) else Ui.Text.Missing
+		end
+		return function()
+			release()
+			show(held.shown(), true)
 		end
 	end
 
@@ -189,7 +190,7 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 		root = root,
 		value = value,
 		set = function(nextBalance: number?)
-			set(nextBalance)
+			show(held.set(nextBalance))
 		end,
 		hold = hold,
 		placeGain = placeGain,

@@ -91,11 +91,25 @@ return T.suite("Ui pop-up rules (ADR 0020)", function(test)
 		end
 	end)
 
+	test("the second colour and every rarity on the dark panel have 4.5:1", function()
+		local see = Ui.PanelTransparency
+		local behind = {}
+		for index, value in Ui.Colours.Surface do
+			behind[index] = value * (1 - see) + 255 * see
+		end
+		for label, text in { second = Ui.Colours.SnowCoins, Epic = RarityConfig.Tiers.Epic.Color } do
+			T.isTrue(contrast(text, behind) >= 4.5, label)
+		end
+	end)
+
 	test("sizes at the smallest scale, and motion times", function()
 		local shape = PopupUi.Shape
 		T.isTrue(Layout.px(Ui.TextSize.Popup, Ui.MinScale) >= 18, "amounts")
 		T.isTrue(Layout.px(shape.DetailSize, Ui.MinScale) >= 14, "detail")
 		T.equal(shape.MinHeight, Ui.Popup.LineHeight, "the layout knows the height of one line")
+		local two = math.ceil(shape.HeadSize * PopupUi.LineHeight) + math.ceil(shape.DetailSize * PopupUi.LineHeight)
+		T.isTrue(shape.RarityHeight >= two + 2 * shape.PaddingY, "a rarity and its text fit")
+		T.isTrue(Ui.Popup.Height >= shape.RarityHeight)
 		T.isTrue(shape.MinHeight >= Ui.TextSize.Popup * PopupUi.LineHeight + 2 * shape.PaddingY, "one line fits")
 		for _, key in { "In", "Out" } do
 			T.isTrue(PopupUi.Motion[key] >= 0.15 and PopupUi.Motion[key] <= 0.25, key)
@@ -114,6 +128,7 @@ return T.suite("Ui pop-up rules (ADR 0020)", function(test)
 		local head = PopupShape.rarity(
 			limit,
 			{ width = 90, height = 0 },
+			60,
 			{ width = 300, height = 0 },
 			none,
 			1.21,
@@ -130,6 +145,41 @@ return T.suite("Ui pop-up rules (ADR 0020)", function(test)
 		T.equal(queue.current(3.9), "long")
 		T.equal(queue.current(4), "next")
 		T.equal(queue.current(5), nil)
+	end)
+
+	test("a timed message at the front is never the one dropped", function()
+		local queue = PopupQueue.new(1, 3)
+		for _, name in { "shown", "a", "b", "c" } do
+			queue.push(name, 0, { keep = true })
+		end
+		queue.push("failed", 0, { keep = true, first = true })
+		T.equal(queue.waiting(), 3)
+		T.equal(queue.current(1), "failed")
+	end)
+
+	test("the chest's two currencies have a line and a colour each", function()
+		local entry = PopupLook.entry("GroupChestOpened", "+1K Coins  +25 Snow Coins", true, PopupUi, Finds, rarity.get)
+		T.equal(entry.text, "+1K Coins\n+25 Snow Coins")
+		T.equal(
+			PopupLook.rich(entry.text :: string, Ui.Colours[entry.secondColour :: string]),
+			'+1K Coins\n<font color="#9BE1FF">+25 Snow Coins</font>'
+		)
+		T.isTrue(string.find(Ui.Text.GroupChestOpened, "  ", 1, true), "the separator is in the text")
+		T.equal(PopupLook.rich("one line", { 0, 0, 0 }), "one line")
+	end)
+
+	test("failures have one colour in pop-ups and windows", function()
+		T.equal(PopupUi.Kinds.Failed.Text, "Warning")
+		T.equal(PopupUi.Kinds.Failed.Stroke, "Warning")
+	end)
+
+	test("the Legendary banner is shaded from the brand red down", function()
+		local banner = PopupUi.Banners.Legendary
+		T.equal(banner.Rotation, 90)
+		for index = 1, 3 do
+			T.equal(banner.Fill[1][index], Ui.Colours.Brand[index])
+		end
+		T.isTrue(luminance(banner.Fill[2]) < luminance(banner.Fill[1]))
 	end)
 
 	test("a full queue drops the oldest, but a kept one last", function()

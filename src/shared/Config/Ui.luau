@@ -33,20 +33,15 @@ local Ui = {
 		CoinsWidth = 168, -- "999.9Qa" beside the icon at 18 px or more
 		GainWidth = 90, -- "+3.4K" right of Coins, less where there is less room
 		GainMinWidth = 40, -- with less room than this there is no "+X"
-		-- Ball size panel: caption and value, the bar under them. Between these widths it makes room
-		-- for what stands left of it, else it goes into the second row (narrow portrait screens).
+		-- Between these widths the panel makes room on its left, else it takes the second row.
 		BallSizeWidth = 172,
 		BallSizeMinWidth = 150,
 		BallPanel = table.freeze({ PaddingX = 8, Top = 3, Value = 30, Bar = 19, Bottom = 8, CaptionShare = 0.4 }),
 		ZoneNameHeight = 22, -- hangs from the ball size panel
 		ZoneNameInset = 10,
-		-- Where only one row of menu buttons fits above the joystick (568 x 262), this many stand in
-		-- it and the next one beside Coins. That leaves the pop-up the middle.
-		MenuRowMax = 3,
-		-- The load hint: top row, right of the ball size in the Simulator, centred in the Lobby.
-		HintWidth = 300,
-		-- Room kept for features that do not exist yet (Layout.hud, `reserved`): event and boost rows
-		-- top right, in the place #46 uses, and the Rebirth button at the bottom centre.
+		MenuRowMax = 3, -- where only one row fits (568 x 262); the next button stands beside Coins
+		HintWidth = 300, -- load hint, top row
+		-- Free room for later features: event rows top right (as #46), Rebirth bottom centre.
 		Reserved = table.freeze({ EventWidth = 170, EventRowGap = 6, EventRows = 3, RebirthWidth = 220 }),
 		-- Caption ("Coins") share of a HUD panel's height; the value takes the rest.
 		CaptionFraction = 0.35,
@@ -63,7 +58,8 @@ local Ui = {
 	-- The most a pop-up may take; it is as large as its text (ADR 0020). Less (down to the minimums)
 	-- beside the joystick, the HUD or a window. Height: two lines, or three at the 14 px floor.
 	Popup = {
-		Width = 420,
+		Width = 520,
+		WindowGap = 12, -- beside a window; the stroke takes part of it
 		Height = 72,
 		LineHeight = 40, -- a pop-up with one line (PopupUi.Shape.MinHeight)
 		MinWidth = 90,
@@ -209,7 +205,6 @@ local Ui = {
 		SnowCoins = table.freeze({ 155, 225, 255 }),
 		Success = table.freeze({ 123, 228, 149 }),
 		Warning = table.freeze({ 255, 184, 77 }), -- missing amount, full
-		Error = table.freeze({ 255, 168, 163 }), -- rejected, failed
 		Select = table.freeze({ 155, 225, 255 }), -- selected, gamepad selection
 		-- The ball-size caption while the ball is at MAX (same yellow as the MAX arrow, 7.4).
 		Max = table.freeze({ 255, 210, 60 }),
