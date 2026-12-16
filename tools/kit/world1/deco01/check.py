@@ -8,8 +8,10 @@
    entry in this set's upload list equals the source's entry in zone01/upload-list.json.
 2. SquareFloor_1: against its .glb, like every mesh of the kit (triangle budget, origin at the
    bottom centre, size, UVs, texture, normals; ../shared/meshcheck.py), and what only the floor
-   needs: 80 x 0.2 x 80, round, the stones no higher than the disc, front +Z, the same mesh as
-   floor.py builds from the seed, a Foot without collision, tag or attribute, no scale range.
+   needs: 100 x 0.2 x 100, round, one solid closed plate, rock colours only (no snow), a flat top
+   whose pattern is colour only (no height difference), an edge without a step that is never
+   higher than the top, front +Z, the same mesh as floor.py builds from the seed, a Foot
+   without collision, tag or attribute, no scale range.
 3. Exactly the templates of the issue that are ready, and nothing else in the upload list.
 
 Exits with 1 and lists every problem if one fails. The two large decoration firs are not ready
@@ -54,7 +56,7 @@ NOT_READY = {"DecoLargeFir_1", "DecoLargeFir_2"}
 OWN_FIELDS = {"template", "part", "role", "kind", "source", "boxes"}
 
 FLOOR = "SquareFloor_1"
-FLOOR_SIZE = (80.0, 0.2, 80.0)
+FLOOR_SIZE = (100.0, 0.2, 100.0)
 FLOOR_BUDGET = 1200
 
 
@@ -108,6 +110,28 @@ def check_copies(parts, uploads, source_parts, source_uploads, problem, rows):
         rows.append((name, entry.get("seed"), entry.get("triangles"), budget, entry.get("meshSize"), f"{scale[0]}-{scale[1]}", len(boxes)))
 
 
+def tone_of(uvs):
+    """The shade a vertex was given (0 = joint, dark .. 1 = light) and its baked light, back
+    from its place in the rock band of the palette."""
+    inner = mk.BAND_ROWS - 2 * mk.BAND_PAD - 1
+    tone = (uvs[:, 1] * mk.TEX_H - 0.5 - mk.BAND_PAD - mk.ROCK * mk.BAND_ROWS) / inner
+    light = (uvs[:, 0] * mk.TEX_W - 0.5) / (mk.TEX_W - 1)
+    return tone, light
+
+
+def open_edges(positions, faces):
+    """How many triangle edges have no neighbour running the other way (0 = one closed shell
+    without T-joints). Vertices at the same place count as one."""
+    place = {}
+    ids = [place.setdefault(tuple(np.round(p, 5)), len(place)) for p in positions]
+    edges = {}
+    for tri in faces:
+        for k in range(3):
+            edge = (ids[tri[k]], ids[tri[(k + 1) % 3]])
+            edges[edge] = edges.get(edge, 0) + 1
+    return sum(1 for (x, y), n in edges.items() if n != 1 or edges.get((y, x)) != 1)
+
+
 def check_floor(parts, out, problem, rows):
     entry = next((e for e in parts.get("templates", []) if e.get("template") == FLOOR), None)
     if entry is None:
@@ -122,41 +146,91 @@ def check_floor(parts, out, problem, rows):
     if mesh is None:
         return
 
-    size, positions, uvs = mesh["size"], mesh["positions"], mesh["uvs"]
+    size, positions, uvs, faces = mesh["size"], mesh["positions"], mesh["uvs"], mesh["faces"]
+    top_y = FLOOR_SIZE[1]
     if np.abs(size - np.array(FLOOR_SIZE)).max() > TOL:
         problem(FLOOR, f"size must be {FLOOR_SIZE}, is {size.round(4)}")
-    if np.abs(np.array(entry.get("meshCentre") or [9, 9, 9]) - np.array([0.0, FLOOR_SIZE[1] / 2, 0.0])).max() > TOL:
-        problem(FLOOR, f"meshCentre must be [0, 0.1, 0], is {entry.get('meshCentre')}")
-    # Round: nothing outside the circle of 40.
-    radius = np.hypot(positions[:, 0], positions[:, 2]).max()
-    if radius > FLOOR_SIZE[0] / 2 + TOL:
-        problem(FLOOR, f"reaches {radius:.4f} from the centre, must stay inside {FLOOR_SIZE[0] / 2}")
-    # Two kinds of surface: packed snow and the paving stones; the stones make no step.
-    bands = set(mk.band_of_uv(uvs).tolist())
-    if bands != {mk.SNOW, mk.ROCK}:
-        problem(FLOOR, f"must be snow and rock (paving stones), uses bands {sorted(bands)}")
-    rock = mk.band_of_uv(uvs) == mk.ROCK
-    snow_top = positions[~rock][:, 1].max() if (~rock).any() else 0.0
-    rim_top = positions[rock][:, 1].max() if rock.any() else math.inf
-    if rim_top > snow_top + 1e-6:
-        problem(FLOOR, f"stones reach {rim_top:.4f}, higher than the disc top {snow_top:.4f}")
-    if abs(rim_top - entry.get("rimTop", -1)) > TOL:
-        problem(FLOOR, f"rimTop in parts.json {entry.get('rimTop')} differs from the glb {rim_top:.4f}")
+    if np.abs(np.array(entry.get("meshCentre") or [9, 9, 9]) - np.array([0.0, top_y / 2, 0.0])).max() > TOL:
+        problem(FLOOR, f"meshCentre must be [0, {top_y / 2}, 0], is {entry.get('meshCentre')}")
+    if entry.get("diameter") != FLOOR_SIZE[0] or entry.get("height") != top_y:
+        problem(FLOOR, f"diameter and height must be {FLOOR_SIZE[0]} and {top_y}, are {entry.get('diameter')} and {entry.get('height')}")
+    # Round: nothing outside the circle.
+    radius = np.hypot(positions[:, 0], positions[:, 2])
+    if radius.max() > FLOOR_SIZE[0] / 2 + TOL:
+        problem(FLOOR, f"reaches {radius.max():.4f} from the centre, must stay inside {FLOOR_SIZE[0] / 2}")
+    # One solid plate: a single closed shell, no gaps, no T-joints.
+    if len(shells_of(faces, len(positions))) != 2:
+        # Two index shells: the plate, and the underside (its own vertices, for the normals).
+        problem(FLOOR, "must be one plate (top with edge, and the underside), found other loose pieces")
+    gaps = open_edges(positions, faces)
+    if gaps:
+        problem(FLOOR, f"the plate is not closed: {gaps} edges without a neighbour (gap or T-joint)")
 
-    # Front +Z and same seed, same mesh: the glb is what floor.py builds from the seed, vertex
-    # for vertex, so it was not turned or mirrored; and one stone sits exactly on +Z.
-    built, _, _, stones = floor.build(floor.SEED)
-    if built.vertices.shape != positions.shape or np.abs(built.vertices - positions).max() > 1e-4:
+    # No snow, hard plate: rock colours only, none darker than the dark end of the rock palette.
+    bands = set(mk.band_of_uv(uvs).tolist())
+    if bands != {mk.ROCK}:
+        problem(FLOOR, f"must use the rock band only (no snow), uses bands {sorted(bands)}")
+    tone, light = tone_of(uvs)
+    if tone.min() < -1e-4 or tone.max() > 1 + 1e-4 or np.abs(light - 1.0).max() > 1e-4:
+        problem(FLOOR, "colours must lie between the two ends of the rock palette (shade 0..1, baked light 1)")
+
+    # The pattern has no height: every vertex inside the rim of the top lies on the top (or is
+    # the middle of the underside), and the whole top is covered once by flat faces.
+    inside = radius < floor.TOP_R - TOL
+    on_top = np.abs(positions[:, 1] - top_y) < 1e-6
+    if positions[:, 1].max() > top_y + 1e-6:
+        problem(FLOOR, f"reaches {positions[:, 1].max():.4f}, higher than the top {top_y}")
+    stray = inside & ~on_top & ~((radius < TOL) & (np.abs(positions[:, 1]) < 1e-6))
+    if stray.any():
+        problem(FLOOR, f"{int(stray.sum())} vertices inside the rim are not at the height of the top: the pattern must be colour only")
+    flat = on_top[faces].all(axis=1)
+    want_area = floor.EDGE_SEGMENTS / 2 * math.sin(2 * math.pi / floor.EDGE_SEGMENTS) * floor.TOP_R**2
+    if abs(mesh["area"][flat].sum() / 2 - want_area) > 1e-2:
+        problem(FLOOR, f"the flat top covers {mesh['area'][flat].sum() / 2:.2f} square studs, must cover {want_area:.2f} exactly once")
+    # A pattern is there: dark joints and light slabs, both on the flat top.
+    if not ((tone[on_top] < floor.JOINT_T + 1e-3).any() and (tone[on_top] > floor.SLAB_T[0] - 1e-3).any()):
+        problem(FLOOR, "the top needs dark joints and light slabs")
+
+    # The edge: no step and nothing above the top. Going outwards from the rim of the top, the
+    # height only falls, down to the ground at the full radius.
+    edge = ~inside & (radius > TOL)
+    order = np.argsort(radius[edge], kind="stable")
+    heights = positions[edge][order][:, 1]
+    if (np.diff(heights) > 1e-6).any():
+        problem(FLOOR, "the edge has a step: its height must only fall towards the outside")
+    profile = sorted({(round(float(r), 3), round(float(y), 3)) for r, y in zip(radius[edge], positions[edge][:, 1])})
+    if profile != sorted((round(r, 3), round(y, 3)) for r, y in floor.EDGE_PROFILE):
+        problem(FLOOR, f"the edge profile must be {floor.EDGE_PROFILE}, is {profile}")
+
+    # Same seed, same mesh: the glb is what floor.py builds from the seed, vertex for vertex and
+    # shade for shade, so it was not turned or mirrored.
+    built, built_tone, slabs = floor.build(floor.SEED)
+    _, _, built_uvs, built_faces = floor.bake(built, built_tone)
+    same = (
+        built.vertices.shape == positions.shape
+        and np.abs(built.vertices - positions).max() <= 1e-4
+        and np.abs(built_uvs - uvs).max() <= 1e-6
+        and np.array_equal(built_faces, faces)
+    )
+    if not same:
         problem(FLOOR, "the glb is not the mesh floor.py builds from the seed (generate again)")
-    if entry.get("stones") != stones:
-        problem(FLOOR, f"stones in parts.json {entry.get('stones')} differ from floor.py {stones}")
-    stone_centres = [positions[s].mean(axis=0) for s in shells_of(mesh["faces"], len(positions)) if rock[s].all()]
-    front = [c for c in stone_centres if abs(c[0]) < 1e-3 and c[2] > 0]
-    back = [c for c in stone_centres if abs(c[0]) < 1e-3 and c[2] < 0]
-    if len(stone_centres) != stones:
-        problem(FLOOR, f"has {len(stone_centres)} stones, parts.json says {stones}")
-    if len(front) != 1 or back:
-        problem(FLOOR, "front +Z: exactly one stone must sit on the +Z axis and none on -Z")
+    # Front +Z: the shape is the same after a half turn, the shades of the slabs are not. So the
+    # mesh has a front, and the comparison above proves that the glb has it on +Z.
+    by_place = {tuple(np.round(p, 3)): t for p, t in zip(positions, tone)}
+    turned = [by_place.get(tuple(np.round(p * np.array([-1.0, 1.0, -1.0]), 3))) for p in positions]
+    if any(t is None for t in turned):
+        problem(FLOOR, "the shape must be the same after a half turn (rings and rays)")
+    elif np.abs(np.array(turned) - tone).max() < 1e-3:
+        problem(FLOOR, "front +Z: the slab shades are the same after a half turn, the mesh has no front")
+
+    if entry.get("slabs") != len(slabs):
+        problem(FLOOR, f"slabs in parts.json {entry.get('slabs')} differ from floor.py {len(slabs)}")
+    rings = [floor.CENTRE_R] + [r for r, _, _, _ in floor.RINGS[:-1]]
+    if entry.get("jointRings") != rings or entry.get("jointWidth") != round(2 * floor.JOINT, 4):
+        problem(FLOOR, f"jointRings and jointWidth must be {rings} and {round(2 * floor.JOINT, 4)}")
+    for old in ("stones", "rimTop"):
+        if old in entry:
+            problem(FLOOR, f"{old} belongs to the floor of round 0 (paving stones) and must be gone")
 
     if entry.get("scaleMin") is not None or entry.get("scaleMax") is not None:
         problem(FLOOR, "the floor gets no scale range")
@@ -165,7 +239,7 @@ def check_floor(parts, out, problem, rows):
         "name": "Foot",
         "primaryPart": True,
         "size": list(FLOOR_SIZE),
-        "position": [0.0, FLOOR_SIZE[1] / 2, 0.0],
+        "position": [0.0, top_y / 2, 0.0],
         "tags": [],
         "attributes": {},
         "canCollide": False,

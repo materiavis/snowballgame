@@ -99,11 +99,10 @@ def copy_entry(name: str, source: dict) -> dict:
 
 
 def floor_entry(out: Path, png: bytes) -> dict:
-    mesh, light, t, stones = floor.build(floor.SEED)
-    positions, normals, uvs, indices = floor.bake(mesh, light, t)
+    mesh, tone, slabs = floor.build(floor.SEED)
+    positions, normals, uvs, indices = floor.bake(mesh, tone)
     data = mk.write_glb(out / "glb" / f"{FLOOR_NAME}.glb", FLOOR_NAME, positions, normals, uvs, indices, png)
     mesh_size, mesh_centre = kit.mesh_bounds(positions)
-    rock = mk.band_of_uv(uvs) == mk.ROCK
     return {
         "template": FLOOR_NAME,
         "part": "SquareFloor",
@@ -122,8 +121,10 @@ def floor_entry(out: Path, png: bytes) -> dict:
         "meshCentre": mesh_centre,
         "scaleMin": None,
         "scaleMax": None,
-        "stones": stones,
-        "rimTop": kit.r4(positions[rock][:, 1].max()),
+        # The slab pattern is colour only (no height difference): joints in rings and rays.
+        "slabs": len(slabs),
+        "jointRings": [floor.CENTRE_R] + [radius for radius, _, _, _ in floor.RINGS[:-1]],
+        "jointWidth": kit.r4(2 * floor.JOINT),
         # Look only: the ball and the character roll and walk on the snow ground below (owner
         # decision, Marco, 2026-12-15). CanQuery and CanTouch are off too, so the ball's ground
         # ray (RespectCanCollide off) passes through the foot to the snow ground and the ball

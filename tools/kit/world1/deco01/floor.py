@@ -1,13 +1,23 @@
 """The round floor of the village square, SquareFloor_1 (issue #193): one mesh of set deco01.
 
-A flat disc of packed snow, 80 studs across and 0.2 high, with a soft rim of low rounded paving
-stones in the rock colours. The stones are never higher than the top of the disc (no step). No
-lights (look reference, Weihnachts-Look: lights only on large firs and stations).
+One solid hard plate like concrete, 100 studs across and 0.2 high, with no snow on it (Look
+review of 2026-12-16 on PR #211). Its top is flat. The slab pattern (joints in rings and rays)
+is colour only: every vertex of the pattern lies at the same height, and the joints are darker
+places in the rock band of the kit palette. The edge is a smooth, slightly rounded edge with no
+step, never higher than the top. No lights (look reference: lights only on large firs and
+stations).
 
-Built directly in studs: 1 unit = 1 stud, Y up, front +Z, origin at the bottom centre. The first
-stone sits exactly on the +Z axis and every other stone is turned away from it, so the mesh has
-a front the check can find. Everything is drawn from one seed in a fixed order: the same seed
-gives the same mesh. generate.py writes it, check.py rebuilds it to compare with the .glb.
+How the pattern is made without a texture of its own: the kit has one palette texture, so a
+joint cannot be painted. Each slab is its own flat polygon. Its outline lies on the middle
+lines of the joints and has the joint colour (dark); a second outline JOINT studs inside it has
+the slab's colour (light). The strip between the two is a soft gradient, the joint. Slabs next
+to each other share the dark outline, so the plate has no gaps and no T-joints.
+
+Built directly in studs: 1 unit = 1 stud, Y up, front +Z, origin at the bottom centre. The
+shape is the same after a turn of 60 degrees, so it has no front of its own; the shade of each
+slab is drawn from the seed, and that makes the mesh one that the check can tell from a turned
+one. Everything is drawn from one seed in a fixed order: the same seed gives the same mesh.
+generate.py writes it, check.py rebuilds it to compare with the .glb.
 """
 
 from __future__ import annotations
@@ -17,119 +27,173 @@ import math
 import numpy as np
 
 import meshkit as mk
-from meshkit import ROCK, SNOW
+from meshkit import ROCK
 
 SEED = 19301
-DIAMETER = 80.0
+DIAMETER = 100.0
 HEIGHT = 0.2
 BUDGET = 1200
 
-# Snow disc: a lathe with SNOW_SEGMENTS around (a multiple of 4, so ring vertices lie on the
-# x and z axes and the bounding box is exactly 80 x 80). Profile from the outer edge inwards:
-# the edge at ground level, the low bed the stones lie in, the soft lip up to the top, the top.
-SNOW_SEGMENTS = 32
-EDGE_R = DIAMETER / 2
-BED = (36.9, 0.07)  # (radius, height) where the bed meets the inner side of the stones
-LIP = (36.3, HEIGHT)  # top of the soft lip; from here inwards the disc is flat at 0.2
-INNER_R = 20.0  # one more ring on the top, so the packed snow can vary in shade
-LIP_WOBBLE = 0.12  # studs: the lip is not a perfect circle
+# The edge, from the ground up: (radius, height). The last point is the rim of the flat top.
+EDGE_SEGMENTS = 48  # a multiple of 4: vertices lie on the x and z axes, the box is exactly 100
+EDGE_PROFILE = [(DIAMETER / 2, 0.0), (49.93, 0.12), (49.6, HEIGHT)]
+TOP_R = EDGE_PROFILE[-1][0]
 
-# Paving stones: rounded slabs on the rim, one ring of them.
-STONES = 39  # odd, so no stone sits opposite the front stone
-STONE_SEGMENTS = 8  # with the superellipse: a rounded rectangle with flat ends
-STONE_EXPONENT = 0.5
-STONE_RING_R = 38.3  # centre line of the stones
-STONE_GAP = 0.8  # studs between two stones along the ring
-STONE_HALF_DEPTH = 1.2  # radial half size
-# The underside of a stone lies inside the snow bed and is never seen, so a stone has none:
-# 8 triangles less per stone, room for more and rounder stones.
-STONE_BASE_Y = 0.004  # just above the disc's underside, below the snow bed everywhere
-STONE_TOP = (0.155, 0.19)  # top of a stone, drawn per stone; never above HEIGHT
+# The pattern: a round slab in the middle and three rings of slabs around it. Each entry is
+# (outer radius of the ring's joint, vertices on that joint, slabs in the ring, angle of its
+# first ray). The rays of a ring never meet the rays of the next one (a bond, like bricks), and
+# the slabs are about as long as they are wide (about 14 studs) in every ring.
+CENTRE_R, CENTRE_SEGMENTS = 8.0, 24
+RINGS = [
+    (21.5, 24, 6, 30.0),
+    (35.5, 48, 12, 15.0),
+    (TOP_R, EDGE_SEGMENTS, 24, 7.5),
+]
+JOINT = 0.6  # studs from the middle of a joint to the full slab colour (a joint is 1.2 wide)
 
-# Baked shade (palette column, 0 dark .. 1 lit) and height gradient (palette row) per ring.
-SNOW_T = 0.5
-SNOW_LIGHT = {"edge": 0.55, "bed": 0.30, "lip": 0.62, "inner": 0.74, "centre": 0.78}
-SNOW_LIGHT_NOISE = 0.06
-STONE_LIGHT = {"base": 0.42, "shoulder": 0.80, "top": 0.97}
-STONE_T = {"base": 0.15, "top": (0.55, 0.95)}
+# Colours: palette band rock, look reference #7C7FA8 (dark, t = 0) to #B9BCD9 (light, t = 1).
+# The baked light stays at 1, so no colour of the plate is darker than #7C7FA8.
+LIGHT = 1.0
+JOINT_T = 0.0
+SLAB_T = (0.8, 1.0)  # each slab draws its own shade from the seed
 
 
-def snow_disc(rng):
-    """The packed-snow disc as one closed lathe shell, and the shade of each of its vertices."""
-    wobble = mk.Noise(rng, 4, 0.18, LIP_WOBBLE)
-    phase = rng.random() * 2 * math.pi
+class _Builder:
+    def __init__(self):
+        self.vertices: list[tuple[float, float, float]] = []
+        self.tone: list[float] = []
+        self.faces: list[tuple[int, int, int]] = []
 
-    def radial(theta, ys):
-        # Only the rings above the ground wobble: the outer edge stays a true circle of 40.
-        points = np.stack([np.cos(theta + phase), np.zeros_like(theta), np.sin(theta + phase)], axis=1) * 30.0
-        wob = 1.0 + wobble(points) / BED[0]
-        return np.where(ys > 1e-9, wob, 1.0)
+    def vertex(self, radius: float, degrees: float, y: float, tone: float) -> int:
+        a = math.radians(degrees)
+        # Exact zeros and radii on the axes, so the bounding box is exactly the diameter.
+        c, s = round(math.cos(a), 15), round(math.sin(a), 15)
+        self.vertices.append((radius * c, y, radius * s))
+        self.tone.append(tone)
+        return len(self.vertices) - 1
 
-    profile = [(0.0, 0.0), (EDGE_R, 0.0), BED, LIP, (INNER_R, HEIGHT), (0.0, HEIGHT)]
-    mesh = mk.lathe(profile, [SNOW] * (len(profile) - 1), SNOW_SEGMENTS, radial=radial)
-    # Vertex order of the lathe: bottom pole, then SNOW_SEGMENTS per ring, then the top pole.
-    rings = ["centre", "edge", "bed", "lip", "inner", "centre"]
-    light = [SNOW_LIGHT[rings[0]]]
-    for ring in rings[1:-1]:
-        light += [SNOW_LIGHT[ring]] * SNOW_SEGMENTS
-    light.append(SNOW_LIGHT[rings[-1]])
-    light = np.array(light) + SNOW_LIGHT_NOISE * (rng.random(len(mesh.vertices)) - 0.5) * 2
-    return mesh, np.clip(light, 0, 1), np.full(len(mesh.vertices), SNOW_T)
+    def ring(self, radius: float, count: int, y: float, tone: float) -> list[int]:
+        return [self.vertex(radius, 360.0 * k / count, y, tone) for k in range(count)]
+
+    def quad(self, a: int, b: int, c: int, d: int):
+        self.faces.append((a, b, c))
+        self.faces.append((a, c, d))
+
+    def bridge(self, lower: list[tuple[float, int]], upper: list[tuple[float, int]]):
+        """Triangles between two open chains of (angle, vertex), both with rising angles."""
+        i = j = 0
+        while i < len(lower) - 1 or j < len(upper) - 1:
+            step_lower = j == len(upper) - 1 or (i < len(lower) - 1 and lower[i + 1][0] <= upper[j + 1][0])
+            if step_lower:
+                self.faces.append((lower[i][1], lower[i + 1][1], upper[j][1]))
+                i += 1
+            else:
+                self.faces.append((lower[i][1], upper[j + 1][1], upper[j][1]))
+                j += 1
 
 
-def stone(rng, angle_deg):
-    """One paving stone centred on the ring at `angle_deg` (90 = front, +Z), long side along it."""
-    pitch = 2 * math.pi * STONE_RING_R / STONES
-    half_len = (pitch - STONE_GAP) / 2 * (0.9 + 0.1 * rng.random())
-    half_depth = STONE_HALF_DEPTH * (0.93 + 0.07 * rng.random())
-    top = STONE_TOP[0] + (STONE_TOP[1] - STONE_TOP[0]) * rng.random()
-    shoulder = STONE_BASE_Y + 0.8 * (top - STONE_BASE_Y)
-    yaw = (rng.random() - 0.5) * 6.0
-    ring_r = STONE_RING_R + (rng.random() - 0.5) * 0.16
-    t_top = STONE_T["top"][0] + (STONE_T["top"][1] - STONE_T["top"][0]) * rng.random()
-    profile = [(1.0, STONE_BASE_Y), (0.8, shoulder), (0.0, top)]
-    slab = mk.lathe(
-        profile,
-        [ROCK] * 2,
-        STONE_SEGMENTS,
-        phase=math.pi / STONE_SEGMENTS,
-        sx=half_len,
-        sz=half_depth,
-        exponent=STONE_EXPONENT,
-    )
-    # Local X runs along the ring, local Z points outwards: turn local Z onto the radius.
-    phi = math.radians(angle_deg)
-    slab = slab.transformed(mk.rot_y(90.0 - angle_deg + yaw), offset=(ring_r * math.cos(phi), 0.0, ring_r * math.sin(phi)))
-    n = STONE_SEGMENTS
-    light = np.array([STONE_LIGHT["base"]] * n + [STONE_LIGHT["shoulder"]] * n + [STONE_LIGHT["top"]])
-    t = np.array([STONE_T["base"]] * n + [t_top] * (n + 1))
-    return slab, light, t
+def _arc(ring: list[int], start_deg: float, end_deg: float) -> list[tuple[float, int]]:
+    """The vertices of a joint ring from start to end, as (angle, vertex). Both ends must lie
+    on a vertex of the ring: that is what keeps the plate free of T-joints."""
+    step = 360.0 / len(ring)
+    first, last = start_deg / step, end_deg / step
+    if abs(first - round(first)) > 1e-9 or abs(last - round(last)) > 1e-9:
+        raise ValueError(f"a ray at {start_deg} or {end_deg} degrees does not meet a vertex of its ring")
+    return [(k * step, ring[k % len(ring)]) for k in range(round(first), round(last) + 1)]
+
+
+def _inset_arc(b: _Builder, arc: list[tuple[float, int]], radius: float, tone: float) -> list[tuple[float, int]]:
+    """The slab's own outline next to a joint arc: the same angles, but the two ends stand
+    JOINT away from the rays (measured across the ray, so a ray's joint is as wide as a ring's)."""
+    shift = math.degrees(math.asin(JOINT / radius))
+    angles = [angle for angle, _ in arc]
+    angles[0] += shift
+    angles[-1] -= shift
+    return [(angle, b.vertex(radius, angle, HEIGHT, tone)) for angle in angles]
 
 
 def build(seed: int = SEED):
-    """The floor: (mesh, light per vertex, gradient per vertex, number of stones)."""
+    """The floor: (mesh, shade per vertex, slabs). `slabs` lists every slab as
+    {"ring": 0 (middle) .. 3, "angle": the middle of the slab in degrees, "tone": its shade}."""
     rng = np.random.default_rng(seed)
-    mesh, light, t = snow_disc(rng)
-    step = 360.0 / STONES
-    for k in range(STONES):
-        # The front stone keeps its angle exactly; the others move a little along the ring.
-        jitter = 0.0 if k == 0 else (rng.random() - 0.5) * 0.12 * step
-        slab, s_light, s_t = stone(rng, 90.0 + k * step + jitter)
-        mesh = mesh.add(slab)
-        light = np.concatenate([light, s_light])
-        t = np.concatenate([t, s_t])
-    return mesh, light, t, STONES
+    b = _Builder()
+    slabs = []
+
+    def slab_tone():
+        return SLAB_T[0] + (SLAB_T[1] - SLAB_T[0]) * float(rng.random())
+
+    # The slab in the middle: its joint ring, its own outline inside, a fan to the centre.
+    inner_ring = b.ring(CENTRE_R, CENTRE_SEGMENTS, HEIGHT, JOINT_T)
+    tone = slab_tone()
+    slabs.append({"ring": 0, "angle": 0.0, "tone": tone})
+    own = b.ring(CENTRE_R - JOINT, CENTRE_SEGMENTS, HEIGHT, tone)
+    centre = b.vertex(0.0, 0.0, HEIGHT, tone)
+    for k in range(CENTRE_SEGMENTS):
+        n = (k + 1) % CENTRE_SEGMENTS
+        b.quad(own[k], own[n], inner_ring[n], inner_ring[k])
+        b.faces.append((centre, own[n], own[k]))
+
+    # The rings of slabs. The last ring's outer joint is the rim of the top.
+    inner_r = CENTRE_R
+    for index, (outer_r, count, slab_count, first_ray) in enumerate(RINGS, start=1):
+        outer_ring = b.ring(outer_r, count, HEIGHT, JOINT_T)
+        span = 360.0 / slab_count
+        for s in range(slab_count):
+            start, end = first_ray + s * span, first_ray + (s + 1) * span
+            tone = slab_tone()
+            slabs.append({"ring": index, "angle": (start + end) / 2 % 360.0, "tone": tone})
+            low, high = _arc(inner_ring, start, end), _arc(outer_ring, start, end)
+            own_low = _inset_arc(b, low, inner_r + JOINT, tone)
+            own_high = _inset_arc(b, high, outer_r - JOINT, tone)
+            # The four joint strips of the slab (dark outline to its own outline), then its face.
+            for k in range(len(low) - 1):
+                b.quad(low[k][1], low[k + 1][1], own_low[k + 1][1], own_low[k][1])
+            for k in range(len(high) - 1):
+                b.quad(own_high[k][1], own_high[k + 1][1], high[k + 1][1], high[k][1])
+            b.quad(low[0][1], own_low[0][1], own_high[0][1], high[0][1])
+            b.quad(own_low[-1][1], low[-1][1], high[-1][1], own_high[-1][1])
+            b.bridge(own_low, own_high)
+        inner_ring, inner_r = outer_ring, outer_r
+    top_faces = len(b.faces)
+
+    # The edge below the rim of the top, and the underside. All in the joint colour.
+    upper = inner_ring
+    for radius, y in reversed(EDGE_PROFILE[:-1]):
+        lower = b.ring(radius, EDGE_SEGMENTS, y, JOINT_T)
+        for k in range(EDGE_SEGMENTS):
+            n = (k + 1) % EDGE_SEGMENTS
+            b.quad(lower[k], lower[n], upper[n], upper[k])
+        upper = lower
+    # The underside has its own ring of vertices: sharing the edge's lowest ring would turn that
+    # ring's normals down, and the edge would be shaded as if it were undercut.
+    radius, y = EDGE_PROFILE[0]
+    under_ring = b.ring(radius, EDGE_SEGMENTS, y, JOINT_T)
+    under = b.vertex(0.0, 0.0, y, JOINT_T)
+    for k in range(EDGE_SEGMENTS):
+        b.faces.append((under, under_ring[k], under_ring[(k + 1) % EDGE_SEGMENTS]))
+
+    vertices = np.array(b.vertices, dtype=np.float64)
+    faces = np.array(b.faces, dtype=np.int64)
+    # Every face looks away from the inside: the top up, the underside down, the edge outwards.
+    tri = vertices[faces]
+    normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    mid = tri.mean(axis=1)
+    outward = mid - np.array([0.0, HEIGHT / 2, 0.0])
+    outward[:top_faces] = (0.0, 1.0, 0.0)
+    outward[-EDGE_SEGMENTS:] = (0.0, -1.0, 0.0)
+    flip = np.einsum("ij,ij->i", normal, outward) < 0
+    faces[flip] = faces[flip][:, ::-1]
+    mesh = mk.Mesh(vertices, faces, np.full(len(faces), ROCK, dtype=np.int64))
+    return mesh, np.array(b.tone, dtype=np.float64), slabs
 
 
-def bake(mesh: mk.Mesh, light: np.ndarray, t: np.ndarray):
-    """Positions, normals, UVs and indices for the .glb. Every shell has one material, so no
-    vertex is split; the shade is set per vertex here instead of meshkit's light from above (a
-    0.2 stud disc is lit the same everywhere, its shadows are drawn in)."""
+def bake(mesh: mk.Mesh, tone: np.ndarray):
+    """Positions, normals, UVs and indices for the .glb. The whole plate is one material, so no
+    vertex is split. The shade is set per vertex here instead of meshkit's light from above: a
+    plate 0.2 high is lit the same everywhere, and its pattern is drawn with the shade."""
     normals = mk.vertex_normals(mesh.vertices, mesh.faces)
-    material = np.zeros(len(mesh.vertices), dtype=np.int64)
-    for corner in range(3):
-        material[mesh.faces[:, corner]] = mesh.materials
-    uvs = mk.band_uv(material, t, light)
+    material = np.full(len(mesh.vertices), ROCK, dtype=np.int64)
+    uvs = mk.band_uv(material, tone, np.full(len(mesh.vertices), LIGHT))
     return (
         mesh.vertices.astype(np.float32),
         normals.astype(np.float32),

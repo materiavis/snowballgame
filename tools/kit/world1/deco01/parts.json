@@ -444,15 +444,15 @@
       "variant": 1,
       "seed": 19301,
       "mesh": "glb/SquareFloor_1.glb",
-      "glbSha256": "8728d47294189c80c735f7946852400de9fc08c317d982202d3ba7ab8ef9b214",
-      "triangles": 1192,
+      "glbSha256": "32ca84687b0c9de74b53ffa0654ff77d4062986f30b057bcef189707b1434d99",
+      "triangles": 1128,
       "budget": 1200,
       "height": 0.2,
-      "diameter": 80.0,
+      "diameter": 100.0,
       "meshSize": [
-        80.0,
+        100.0,
         0.2,
-        80.0
+        100.0
       ],
       "meshCentre": [
         0.0,
@@ -461,16 +461,21 @@
       ],
       "scaleMin": null,
       "scaleMax": null,
-      "stones": 39,
-      "rimTop": 0.1893,
+      "slabs": 43,
+      "jointRings": [
+        8.0,
+        21.5,
+        35.5
+      ],
+      "jointWidth": 1.2,
       "boxes": [
         {
           "name": "Foot",
           "primaryPart": true,
           "size": [
-            80.0,
+            100.0,
             0.2,
-            80.0
+            100.0
           ],
           "position": [
             0.0,
