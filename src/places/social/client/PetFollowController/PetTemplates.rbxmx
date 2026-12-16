@@ -23,7 +23,7 @@
           </Vector3>
           <bool name="Massless">true</bool>
           <Content name="MeshContent">
-            <uri>rbxassetid://116321373498536</uri>
+            <uri>rbxassetid://109616349209657</uri>
           </Content>
           <Vector3 name="size">
             <X>1.4429932</X>
@@ -51,7 +51,7 @@
           </Vector3>
           <bool name="Massless">true</bool>
           <Content name="MeshContent">
-            <uri>rbxassetid://109616349209657</uri>
+            <uri>rbxassetid://116321373498536</uri>
           </Content>
           <Vector3 name="size">
             <X>1.4210052</X>
@@ -84,7 +84,7 @@
           </Vector3>
           <bool name="Massless">true</bool>
           <Content name="MeshContent">
-            <uri>rbxassetid://80332873070759</uri>
+            <uri>rbxassetid://122775866615678</uri>
           </Content>
           <Vector3 name="size">
             <X>2.201004</X>
@@ -112,7 +112,7 @@
           </Vector3>
           <bool name="Massless">true</bool>
           <Content name="MeshContent">
-            <uri>rbxassetid://122775866615678</uri>
+            <uri>rbxassetid://80332873070759</uri>
           </Content>
           <Vector3 name="size">
             <X>1.4889984</X>
@@ -206,7 +206,7 @@
           </Vector3>
           <bool name="Massless">true</bool>
           <Content name="MeshContent">
-            <uri>rbxassetid://78386517738327</uri>
+            <uri>rbxassetid://137152247094089</uri>
           </Content>
           <Vector3 name="size">
             <X>1.447998</X>
@@ -234,7 +234,7 @@
           </Vector3>
           <bool name="Massless">true</bool>
           <Content name="MeshContent">
-            <uri>rbxassetid://137152247094089</uri>
+            <uri>rbxassetid://78386517738327</uri>
           </Content>
           <Vector3 name="size">
             <X>1.4329987</X>
@@ -267,7 +267,7 @@
           </Vector3>
           <bool name="Massless">true</bool>
           <Content name="MeshContent">
-            <uri>rbxassetid://123170943204366</uri>
+            <uri>rbxassetid://131922444164130</uri>
           </Content>
           <Vector3 name="size">
             <X>2.1959991</X>
@@ -295,7 +295,7 @@
           </Vector3>
           <bool name="Massless">true</bool>
           <Content name="MeshContent">
-            <uri>rbxassetid://131922444164130</uri>
+            <uri>rbxassetid://123170943204366</uri>
           </Content>
           <Vector3 name="size">
             <X>1.3159943</X>

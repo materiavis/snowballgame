@@ -130,17 +130,16 @@ local Pets = {
 	--   lune run tools/pets/buildtemplates
 	-- and commit the file; the tests fail when it is stale.
 	Models = table.freeze({
-		-- Turn of the mesh around the up axis so that its front looks where the pet walks. petkit
-		-- builds the front along +Z, Roblox looks along -Z; 180 assumes the Studio importer keeps the
-		-- glTF axes (to be confirmed by the playtest; 0 if the pets look backwards).
-		YawDegrees = 180,
+		-- Turn of the mesh around the up axis so that its front looks where the pet walks. 0: the
+		-- playtest of f77ec24 (#188) showed that with 180 every pet faces backwards, so the uploaded
+		-- meshes already look along Roblox's -Z.
+		YawDegrees = 0,
 		LabelGap = 0.5, -- name label this far above the top of the mesh box
 		-- Per catalogue key:
-		--   MeshIds    Which of the two uploaded meshes is full and which is light is NOT verified:
-		--              the upload comment lists two IDs per pet without the assignment. Provisional:
-		--              first = Full, second = Light. To swap a pet, swap the two numbers on its line;
-		--              then run the generator. It is settled by eye (playtest screenshots, then the
-		--              owner's Studio check): the full mesh has 2'950 triangles and sparkles.
+		--   MeshIds    Full: the 2'950-triangle mesh (smooth, sparkles where petkit has them); Light:
+		--              the 600-triangle mesh. The upload comment did not say which is which; the
+		--              playtest of f77ec24 (#188) settled it by eye, so four pets were swapped in
+		--              correction round 2 (RedFox was already right).
 		--   TextureId  Optional. Without it the pet gets no template and shows its placeholder.
 		--   Full/Light Box of that version as petkit built it, in studs and petkit axes (x right,
 		--              y up, z front), from the POSITION bounds of the .glb files (rebuilt with
@@ -152,7 +151,7 @@ local Pets = {
 		--              of a rebuilt pet needs new ones.
 		Kinds = table.freeze({
 			SnowHare = table.freeze({ -- petkit: schneehase
-				MeshIds = table.freeze({ Full = 78386517738327, Light = 137152247094089 }), -- UNVERIFIED order
+				MeshIds = table.freeze({ Full = 137152247094089, Light = 78386517738327 }),
 				TextureId = 123615379696630,
 				Full = table.freeze({
 					Centre = table.freeze({ 0, 1.125, 0 }),
@@ -164,7 +163,7 @@ local Pets = {
 				}),
 			}),
 			AlpineChough = table.freeze({ -- petkit: bergdohle
-				MeshIds = table.freeze({ Full = 116321373498536, Light = 109616349209657 }), -- UNVERIFIED order
+				MeshIds = table.freeze({ Full = 109616349209657, Light = 116321373498536 }),
 				TextureId = 133721767808905,
 				Full = table.freeze({
 					Centre = table.freeze({ 0, 1.125, 0 }),
@@ -176,7 +175,7 @@ local Pets = {
 				}),
 			}),
 			Marmot = table.freeze({ -- petkit: murmeltier
-				MeshIds = table.freeze({ Full = 80332873070759, Light = 122775866615678 }), -- UNVERIFIED order
+				MeshIds = table.freeze({ Full = 122775866615678, Light = 80332873070759 }),
 				TextureId = 134036400049977,
 				Full = table.freeze({
 					Centre = table.freeze({ 0.001, 1.125, 0 }),
@@ -188,7 +187,7 @@ local Pets = {
 				}),
 			}),
 			RedFox = table.freeze({ -- petkit: rotfuchs
-				MeshIds = table.freeze({ Full = 94219900878669, Light = 108176797592646 }), -- UNVERIFIED order
+				MeshIds = table.freeze({ Full = 94219900878669, Light = 108176797592646 }),
 				TextureId = 90253966642445,
 				Full = table.freeze({
 					Centre = table.freeze({ -0.095, 1.238, 0 }),
@@ -200,7 +199,7 @@ local Pets = {
 				}),
 			}),
 			SnowyOwl = table.freeze({ -- petkit: schneeeule
-				MeshIds = table.freeze({ Full = 123170943204366, Light = 131922444164130 }), -- UNVERIFIED order
+				MeshIds = table.freeze({ Full = 131922444164130, Light = 123170943204366 }),
 				TextureId = 118337064874259,
 				Full = table.freeze({
 					Centre = table.freeze({ 0, 1.174, 0 }),
