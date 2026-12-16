@@ -186,6 +186,19 @@ local function rect(x: number, y: number, width: number, height: number): Rect
 	return { x = x, y = y, width = math.max(0, width), height = math.max(0, height) }
 end
 
+-- How much higher every card gets so the list is cut inside a card, see Config Peek.
+function UpgradesView.stretch(shown: number, height: number, gap: number, peek: number): number
+	local full = math.floor(shown / (height + gap))
+	local rest = shown - full * (height + gap)
+	if full > 0 and rest < peek then
+		-- Too little of the next card: cut the one before it instead.
+		full -= 1
+		rest += height + gap
+	end
+	-- Every card above moves the cut one down, and the cut one grows as well.
+	return math.max(0, math.ceil((rest - height + peek) / (full + 1)))
+end
+
 -- The list and the parts of one row. The buy button is as high as Layout.button, so it keeps the
 -- 44 px floor; a window too narrow for its width gives it half the row.
 function UpgradesView.layout(input: ListInput): ListLayout
@@ -203,44 +216,73 @@ function UpgradesView.layout(input: ListInput): ListLayout
 	local edge = config.Edge
 
 	local listWidth = input.width - 2 * edge
-	local wide = listWidth >= px(config.CompactBelow)
-	-- The message under the name has two lines where the window is narrow.
-	local below = if wide then effectH else math.max(effectH + captionH, 2 * effectH)
-	local height = math.max(button, nameH + below) + 2 * padding
-	local step = height + px(config.RowGap)
-	local canvas = input.rows * step - px(config.RowGap) + 2 * edge
-	-- The bar takes room only where the rows really scroll.
-	local scrolls = canvas > input.height
-	local width = if scrolls then input.width - edge - config.ScrollGap - input.bar else listWidth
-	local mode: Mode = if wide then "Wide" elseif width >= px(config.NarrowBelow) then "Compact" else "Narrow"
-	local narrow = mode == "Narrow"
+	local scrollWidth = input.width - edge - config.ScrollGap - input.bar
+	local mode: Mode = if listWidth >= px(config.CompactBelow)
+		then "Wide"
+		elseif scrollWidth >= px(config.NarrowBelow) then "Compact"
+		else "Narrow"
+	local wide, narrow = mode == "Wide", mode == "Narrow"
 
-	local function right(base: number): Rect
-		local size = math.max(button, math.min(px(base), math.floor(width / 2)))
-		return rect(width - padding - size, math.floor((height - button) / 2), size, button)
+	-- How far down the next line starts. Only compact cards set their lines closer than the boxes are
+	-- high; the boxes then overlap by `lap`, which is empty in both.
+	local function pitch(base: number, box: number): number
+		return if mode == "Compact" then math.floor(px(base) * config.LinePitch + 0.5) else box
+	end
+	local nameStep, effectStep = pitch(input.textSize.Body, nameH), pitch(input.textSize.Hint, effectH)
+	local captionStep = pitch(input.textSize.Caption, captionH)
+	local lap = math.floor((effectH - effectStep) / 2)
+	-- The message under the name has two lines where the window is narrow.
+	local message = if wide
+		then effectH
+		elseif narrow then 2 * effectH
+		else math.ceil(2 * config.MessageFloor * config.LineHeight)
+	local block = nameStep + effectStep + (if wide then 0 else captionStep)
+	local messageEnd = nameStep - lap + message
+	local height = if mode == "Compact"
+		then math.max(math.max(button, block) + 2 * padding, messageEnd + lap)
+		else math.max(button, block, messageEnd) + 2 * padding
+	local rowGap = px(if mode == "Compact" then config.CompactRowGap else config.RowGap)
+	-- The bar takes room only where the rows really scroll.
+	local scrolls = input.rows * (height + rowGap) - rowGap + 2 * edge > input.height
+	if scrolls then
+		height += UpgradesView.stretch(input.height - edge, height, rowGap, config.Peek)
+	end
+	local width = if scrolls then scrollWidth else listWidth
+	local step = height + rowGap
+	local canvas = input.rows * step - rowGap + 2 * edge
+
+	local inset = px(config.ButtonInset)
+	local function right(size: number): Rect
+		local clamped = math.max(button, math.min(size, math.floor(width / 2)))
+		return rect(width - inset - clamped, math.floor((height - button) / 2), clamped, button)
 	end
 	local columnWidth = px(config.PictureColumn)
 	local info = padding + column + (if narrow then 0 else columnWidth + (if wide then 2 * column else 0))
-	local buy = right(config.BuyWidth)
+	local buy = right(math.floor(config.BuyEms * px(input.textSize.KeyValue) + 0.5))
 	local effectWidth = config.EffectEms * px(input.textSize.Hint) + px(config.TextGap)
 	if narrow or buy.x - column - info < effectWidth then
-		buy = right(config.NarrowBuyWidth)
+		buy = right(px(config.NarrowBuyWidth))
 	end
 	if not narrow then
-		local spare = math.floor(buy.x - column - info - effectWidth)
+		local spare = math.floor(buy.x - 2 * column - info - effectWidth)
 		local grow = math.clamp(spare, 0, px(config.PictureSpare))
 		columnWidth += grow
 		info += grow
 	end
-	local max = if narrow then right(config.NarrowMaxWidth) else buy
+	local max = if narrow then right(px(config.NarrowMaxWidth)) else buy
 
-	local top = math.floor((height - nameH - below) / 2)
+	-- The first line's top, high enough for the message to end inside the card.
+	local top =
+		math.min(math.floor((height - math.max(block, if narrow then messageEnd else 0)) / 2), height - messageEnd)
+	local nameY = math.max(0, top - math.floor((nameH - nameStep) / 2))
+	local effectY = top + nameStep - lap
+	local captionY = top + nameStep + effectStep - math.floor((captionH - captionStep) / 2)
 	local picture: Rect
 	local level: Rect
 	if narrow then
 		local size = px(config.NarrowPicture)
-		picture = rect(info, top + math.floor((nameH - size) / 2), size, size)
-		level = rect(info, top + nameH + effectH, buy.x - column - info, captionH)
+		picture = rect(info, nameY + math.floor((nameH - size) / 2), size, size)
+		level = rect(info, captionY, buy.x - column - info, captionH)
 	else
 		local size = px(config.Picture)
 		local pictureTop = math.floor((height - size - captionH) / 2)
@@ -250,7 +292,7 @@ function UpgradesView.layout(input: ListInput): ListLayout
 	end
 	local nameX = if narrow then picture.x + picture.width + column else info
 	local infoWidth = buy.x - column - info
-	local effect = rect(info, top + nameH, infoWidth, effectH)
+	local effect = rect(info, effectY, infoWidth, effectH)
 	return {
 		mode = mode,
 		x = edge,
@@ -262,11 +304,11 @@ function UpgradesView.layout(input: ListInput): ListLayout
 		gap = px(config.TextGap),
 		dot = px(config.Dot),
 		picture = picture,
-		name = rect(nameX, top, buy.x - column - nameX, nameH),
+		name = rect(nameX, nameY, buy.x - column - nameX, nameH),
 		level = level,
 		effect = effect,
-		unit = if wide then effect else rect(info, effect.y + effectH, infoWidth, captionH),
-		message = rect(info, effect.y, infoWidth, below),
+		unit = if wide then effect else rect(info, captionY, infoWidth, captionH),
+		message = rect(info, effectY, infoWidth, if wide then effectH else height - effectY),
 		buy = buy,
 		max = max,
 	}

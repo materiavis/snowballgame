@@ -13,11 +13,16 @@ local UpgradeUi = {
 		NarrowBelow = 270,
 
 		RowGap = 8,
+		CompactRowGap = 6, -- closer on phones, so the third card shows that the list goes on
 		RowPadding = 3,
+		ButtonInset = 4, -- between the button and the side of its card
 		ColumnGap = 4,
 		-- Not scaled: room for the gamepad ring of a row, and between the rows and the scrollbar.
 		Edge = 3,
-		ScrollGap = 3,
+		ScrollGap = 5,
+		-- A list that scrolls always ends inside a card: at least this much of it shows, and at least
+		-- this much of it is missing. Otherwise the list would look finished.
+		Peek = 10,
 
 		-- Picture over the level. It grows by up to PictureSpare where the effect leaves room, so
 		-- "100/100" stands clear of the texts beside it.
@@ -25,9 +30,9 @@ local UpgradeUi = {
 		PictureSpare = 6,
 		Picture = 34,
 		NarrowPicture = 18, -- as high as the name beside it
-		-- From 102 px at the smallest scale the coin stands beside the price (Placement.priced). A row
-		-- that has no room for EffectEms beside this button takes the narrow one.
-		BuyWidth = 120,
+		-- Width of the button in price sizes: just enough for the coin beside the price
+		-- (Placement.priced). A row that has no room for EffectEms beside it takes the narrow one.
+		BuyEms = 5.38,
 		EffectEms = 6.2, -- width of "×4.40 → ×4.45" in text sizes
 		-- In narrow lists "99/100 · Coins per ball" needs the rest of the row at 12 px. The widest price
 		-- is 78 px wide there, the button 81.
@@ -37,7 +42,11 @@ local UpgradeUi = {
 
 		-- Line of the text fonts in text sizes, so no line is too low for its letters.
 		LineHeight = 1.26,
-		TextGap = 4, -- between the effect now, after and its unit
+		-- From line to line in compact lists. The boxes keep LineHeight and overlap by their empty
+		-- edges, so the card is lower and no letter is cut.
+		LinePitch = 1.06,
+		MessageFloor = 14, -- px, not scaled: two lines of a message fit at least at this size
+		TextGap = 3, -- between the effect now, after and its unit
 		Dot = 2, -- between level and unit in narrow lists
 
 		-- How long the "Need … more" message stays after a tap on a greyed buy button.

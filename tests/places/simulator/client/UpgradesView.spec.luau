@@ -271,6 +271,54 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 		end
 	end)
 
+	test("a list that scrolls never looks finished: it ends inside a card", function()
+		-- The third card's name on the phone, and a piece of the card under the top bar (#206 review).
+		local phone = list(SCREENS.phone)
+		local content = Layout.window(SCREENS.phone, Ui)
+		local shown = content.rect.height - content.titleHeight - 2 * content.padding
+		T.isTrue(phone.y + 2 * phone.step + phone.name.y + phone.name.height <= shown, "third name at 844x390")
+		local short = list(SCREENS.short)
+		content = Layout.window(SCREENS.short, Ui)
+		shown = content.rect.height - content.titleHeight - 2 * content.padding
+		T.isTrue(shown - short.y - 2 * short.step >= CONFIG.Peek, "third card at 844x332")
+
+		for width = 667, 1366, 7 do
+			for height = 302, 800, 6 do
+				local screen = { width = width, height = height, touch = true }
+				local r = list(screen)
+				local window = Layout.window(screen, Ui)
+				local visible = window.rect.height - window.titleHeight - 2 * window.padding
+				if r.canvas <= visible then
+					continue
+				end
+				local rest = (visible - r.y) % r.step
+				local label = `{width}x{height}: {rest} px of a {r.height} px card`
+				T.isTrue(rest >= CONFIG.Peek and rest <= r.height - CONFIG.Peek, label)
+			end
+		end
+	end)
+
+	test("lines that stand closer overlap only by the empty edges of their boxes", function()
+		for name, screen in SCREENS do
+			local r, _, scale = list(screen)
+			if r.mode == "Wide" then
+				continue
+			end
+			for _, pair in
+				{
+					{ r.name, r.effect, Ui.TextSize.Body },
+					{ r.effect, r.unit, Ui.TextSize.Hint },
+				} :: { any }
+			do
+				local upper, lower = pair[1], pair[2]
+				local size = math.floor(pair[3] * scale + 0.5)
+				local centres = (lower.y + lower.height / 2) - (upper.y + upper.height / 2)
+				-- Capitals and descenders together take less than one text size.
+				T.isTrue(centres >= 0.94 * size, `{name}: {centres} px from line to line at {size} px`)
+			end
+		end
+	end)
+
 	test("no line is lower than its letters need", function()
 		for name, screen in SCREENS do
 			local r, _, scale = list(screen)
@@ -280,8 +328,10 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 			T.isTrue(r.name.height >= line(Ui.TextSize.Body), `{name}: name`)
 			T.isTrue(r.effect.height >= line(Ui.TextSize.Hint), `{name}: effect`)
 			T.isTrue(r.level.height >= line(Ui.TextSize.Caption), `{name}: level`)
-			local lines = if r.mode == "Wide" then 1 else 2
-			T.isTrue(r.message.height >= lines * line(Ui.TextSize.Hint), `{name}: message, {lines} lines`)
+			local sentence = if r.mode == "Wide"
+				then line(Ui.TextSize.Hint)
+				else 2 * CONFIG.MessageFloor * CONFIG.LineHeight
+			T.isTrue(r.message.height >= sentence, `{name}: message`)
 		end
 	end)
 end)

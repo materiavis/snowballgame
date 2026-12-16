@@ -125,18 +125,27 @@ function UpgradeRow.new(id: string, zIndex: number): UpgradeRow
 		-- MAX needs less room than the button, so the longest level fits beside its unit.
 		local extra = if row and row.state == "Max" then r.max.x - r.buy.x else 0
 
-		-- Narrow windows: the message's sign stands behind the name, the sentence gets the width.
+		-- Below the wide mode the sentence gets the whole width. Its sign stands on the corner of the
+		-- picture, or behind the name where the picture is as small as the sign.
 		local nameBox = r.name
 		local sign = line.root:FindFirstChild("IconSlot") :: Frame
 		local sentence = line.root:FindFirstChild("Message") :: TextLabel
 		sentence.TextYAlignment = if wide then Enum.TextYAlignment.Center else Enum.TextYAlignment.Top
 		if wide then
 			sign.Position = UDim2.fromScale(0, 0.5)
+		elseif message and not narrow then
+			local size = sign.Size.X.Offset
+			sign.Position = UDim2.fromOffset(
+				r.picture.x + r.picture.width - size - r.message.x,
+				r.picture.y + math.floor(size / 2) - r.message.y
+			)
 		elseif message then
 			local size = sign.Size.X.Offset
 			nameBox = { x = nameBox.x, y = nameBox.y, width = nameBox.width - size - r.gap, height = nameBox.height }
 			local after = nameBox.x - r.message.x + math.min(name.TextBounds.X, nameBox.width) + r.gap
 			sign.Position = UDim2.fromOffset(after, math.floor(-nameBox.height / 2))
+		end
+		if not wide then
 			sentence.Position = UDim2.new()
 			sentence.Size = UDim2.fromScale(1, 1)
 		end
