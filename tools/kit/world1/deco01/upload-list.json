@@ -22,5 +22,9 @@
   "DecoRockBlock_2": {
     "meshId": 109300208975772,
     "textureId": 100698422265621
+  },
+  "SquareFloor_1": {
+    "meshId": 133448885735073,
+    "textureId": 100698422265621
   }
 }

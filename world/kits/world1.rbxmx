@@ -6097,10 +6097,85 @@
     </Item>
     <Item class="Model" referent="242">
       <Properties>
-        <string name="Name">Scale_1</string>
+        <string name="Name">SquareFloor_1</string>
         <Ref name="PrimaryPart">243</Ref>
       </Properties>
       <Item class="MeshPart" referent="244">
+        <Properties>
+          <string name="Name">Mesh</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>0.1000061</Y>
+            <Z>0</Z>
+            <R00>-1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>-1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>100</X>
+            <Y>0.19999695</Y>
+            <Z>100</Z>
+          </Vector3>
+          <Content name="MeshContent">
+            <uri>rbxassetid://133448885735073</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>100</X>
+            <Y>0.19999695</Y>
+            <Z>100</Z>
+          </Vector3>
+          <Content name="TextureContent">
+            <uri>rbxassetid://100698422265621</uri>
+          </Content>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="243">
+        <Properties>
+          <string name="Name">Foot</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>0.1000061</Y>
+            <Z>0</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Vector3 name="size">
+            <X>100</X>
+            <Y>0.19999695</Y>
+            <Z>100</Z>
+          </Vector3>
+          <float name="Transparency">1</float>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Model" referent="245">
+      <Properties>
+        <string name="Name">Scale_1</string>
+        <Ref name="PrimaryPart">246</Ref>
+      </Properties>
+      <Item class="MeshPart" referent="247">
         <Properties>
           <string name="Name">Mesh</string>
           <bool name="Anchored">true</bool>
@@ -6139,7 +6214,7 @@
           </Content>
         </Properties>
       </Item>
-      <Item class="Part" referent="243">
+      <Item class="Part" referent="246">
         <Properties>
           <string name="Name">Foot</string>
           <bool name="Anchored">true</bool>
@@ -6166,7 +6241,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="245">
+      <Item class="Part" referent="248">
         <Properties>
           <string name="Name">Dial</string>
           <bool name="Anchored">true</bool>
@@ -6193,7 +6268,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="246">
+      <Item class="Part" referent="249">
         <Properties>
           <string name="Name">CaneFrontLeft</string>
           <bool name="Anchored">true</bool>
@@ -6220,7 +6295,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="247">
+      <Item class="Part" referent="250">
         <Properties>
           <string name="Name">CaneFrontRight</string>
           <bool name="Anchored">true</bool>
@@ -6247,7 +6322,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="248">
+      <Item class="Part" referent="251">
         <Properties>
           <string name="Name">CaneBackLeft</string>
           <bool name="Anchored">true</bool>
@@ -6274,7 +6349,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="249">
+      <Item class="Part" referent="252">
         <Properties>
           <string name="Name">CaneBackRight</string>
           <bool name="Anchored">true</bool>
@@ -6301,7 +6376,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="250">
+      <Item class="Part" referent="253">
         <Properties>
           <string name="Name">ScalePlate</string>
           <bool name="Anchored">true</bool>
@@ -6329,7 +6404,7 @@
           <BinaryString name="Tags">U2NhbGVQbGF0ZQ==</BinaryString>
           <float name="Transparency">1</float>
         </Properties>
-        <Item class="Attachment" referent="251">
+        <Item class="Attachment" referent="254">
           <Properties>
             <string name="Name">ScaleAnchor</string>
             <Vector3 name="Position">
@@ -6342,14 +6417,14 @@
         </Item>
       </Item>
     </Item>
-    <Item class="Model" referent="252">
+    <Item class="Model" referent="255">
       <Properties>
         <string name="Name">UpgradeStand_1</string>
         <token name="ModelStreamingMode">1</token>
-        <Ref name="PrimaryPart">253</Ref>
+        <Ref name="PrimaryPart">256</Ref>
         <BinaryString name="Tags">VXBncmFkZVN0YW5k</BinaryString>
       </Properties>
-      <Item class="MeshPart" referent="254">
+      <Item class="MeshPart" referent="257">
         <Properties>
           <string name="Name">Mesh</string>
           <bool name="Anchored">true</bool>
@@ -6388,7 +6463,7 @@
           </Content>
         </Properties>
       </Item>
-      <Item class="Part" referent="253">
+      <Item class="Part" referent="256">
         <Properties>
           <string name="Name">Foot</string>
           <bool name="Anchored">true</bool>
@@ -6414,7 +6489,7 @@
           </Vector3>
           <float name="Transparency">1</float>
         </Properties>
-        <Item class="Attachment" referent="255">
+        <Item class="Attachment" referent="258">
           <Properties>
             <string name="Name">LabelAnchor</string>
             <Vector3 name="Position">
@@ -6425,7 +6500,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="Part" referent="256">
+      <Item class="Part" referent="259">
         <Properties>
           <string name="Name">Back</string>
           <bool name="Anchored">true</bool>
@@ -6452,7 +6527,7 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="257">
+      <Item class="Part" referent="260">
         <Properties>
           <string name="Name">Roof</string>
           <bool name="Anchored">true</bool>
@@ -6480,14 +6555,14 @@
         </Properties>
       </Item>
     </Item>
-    <Item class="Model" referent="258">
+    <Item class="Model" referent="261">
       <Properties>
         <string name="Name">EggStation_1</string>
         <token name="ModelStreamingMode">1</token>
-        <Ref name="PrimaryPart">259</Ref>
+        <Ref name="PrimaryPart">262</Ref>
         <BinaryString name="Tags">RWdnU3RhdGlvbg==</BinaryString>
       </Properties>
-      <Item class="MeshPart" referent="260">
+      <Item class="MeshPart" referent="263">
         <Properties>
           <string name="Name">Mesh</string>
           <bool name="Anchored">true</bool>
@@ -6526,7 +6601,7 @@
           </Content>
         </Properties>
       </Item>
-      <Item class="Part" referent="259">
+      <Item class="Part" referent="262">
         <Properties>
           <string name="Name">Foot</string>
           <bool name="Anchored">true</bool>
@@ -6552,7 +6627,7 @@
           </Vector3>
           <float name="Transparency">1</float>
         </Properties>
-        <Item class="Attachment" referent="261">
+        <Item class="Attachment" referent="264">
           <Properties>
             <string name="Name">EggSeat</string>
             <Vector3 name="Position">
@@ -6562,7 +6637,7 @@
             </Vector3>
           </Properties>
         </Item>
-        <Item class="Attachment" referent="262">
+        <Item class="Attachment" referent="265">
           <Properties>
             <string name="Name">LabelAnchor</string>
             <Vector3 name="Position">
@@ -6573,7 +6648,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="Part" referent="263">
+      <Item class="Part" referent="266">
         <Properties>
           <string name="Name">Nest</string>
           <bool name="Anchored">true</bool>
@@ -6601,14 +6676,14 @@
         </Properties>
       </Item>
     </Item>
-    <Item class="Model" referent="264">
+    <Item class="Model" referent="267">
       <Properties>
         <string name="Name">Barrier_1</string>
         <token name="ModelStreamingMode">1</token>
-        <Ref name="PrimaryPart">265</Ref>
+        <Ref name="PrimaryPart">268</Ref>
         <BinaryString name="Tags">QmFycmllcg==</BinaryString>
       </Properties>
-      <Item class="MeshPart" referent="266">
+      <Item class="MeshPart" referent="269">
         <Properties>
           <string name="Name">Mesh</string>
           <bool name="Anchored">true</bool>
@@ -6648,7 +6723,7 @@
           <float name="Transparency">0.5</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="265">
+      <Item class="Part" referent="268">
         <Properties>
           <string name="Name">Foot</string>
           <bool name="Anchored">true</bool>
@@ -6674,7 +6749,7 @@
           </Vector3>
           <float name="Transparency">1</float>
         </Properties>
-        <Item class="Attachment" referent="267">
+        <Item class="Attachment" referent="270">
           <Properties>
             <string name="Name">LabelAnchor</string>
             <Vector3 name="Position">
@@ -6686,12 +6761,12 @@
         </Item>
       </Item>
     </Item>
-    <Item class="Model" referent="268">
+    <Item class="Model" referent="271">
       <Properties>
         <string name="Name">FindPointMarker_1</string>
-        <Ref name="PrimaryPart">269</Ref>
+        <Ref name="PrimaryPart">272</Ref>
       </Properties>
-      <Item class="Part" referent="269">
+      <Item class="Part" referent="272">
         <Properties>
           <string name="Name">Foot</string>
           <bool name="Anchored">true</bool>
@@ -6720,7 +6795,7 @@
           </Vector3>
           <float name="Transparency">1</float>
         </Properties>
-        <Item class="Attachment" referent="270">
+        <Item class="Attachment" referent="273">
           <Properties>
             <string name="Name">FindPoint</string>
             <Vector3 name="Position">
