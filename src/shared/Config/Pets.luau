@@ -93,7 +93,8 @@ local Pets = {
 	}),
 
 	-- Equipped pets following their player (concept 7.9 Spielraum "Laufverhalten", "vereinfachte
-	-- Darstellung fremder Pets", ADR 0003 R2). Placeholder shapes until the pet models exist.
+	-- Darstellung fremder Pets", ADR 0003 R2). The pets show the meshes of `Models` below; the
+	-- placeholder shapes remain as the fallback while a mesh loads or when it is missing (#172).
 	-- Distances in studs, rates per second. Not design values, look and feel only.
 	Follow = table.freeze({
 		-- PlaceRole values where pets follow. The Lobby joins with #103; never the Arena (15.10).
@@ -106,14 +107,110 @@ local Pets = {
 		SnapDistance = 60, -- further than this from its place: jump there (teleport, respawn)
 		BobHeight = 0.3,
 		BobSpeed = 4, -- radians per second
-		-- Own pets: body and head, a name label, every frame.
+		-- Own pets: the full mesh, a name label, every frame. OwnBodySize and OwnHeadSize are the
+		-- placeholder (body and head), still used by the fallback.
 		OwnBodySize = 2,
 		OwnHeadSize = 1.2,
 		LabelMaxDistance = 40,
-		-- Pets of other players (R2): one part, no label, no bob, a lower update rate, hidden far away.
+		-- Pets of other players (R2): the light mesh, no label, no bob, a lower update rate, hidden
+		-- far away. ForeignBodySize is the placeholder (one part), still used by the fallback.
 		ForeignBodySize = 2,
 		ForeignUpdateRate = 10,
 		ForeignMaxDistance = 150,
+	}),
+
+	-- Pet models (#172, ADR 0013): the petkit meshes uploaded under the group Materiavis. The own
+	-- pet shows the full mesh (2'950 triangles), pets of other players the light mesh (600
+	-- triangles, #134); both use the same texture. Asset IDs from the owner's comments on #172
+	-- (2026-12-15), never typed from memory.
+	--
+	-- The client does not load these assets by script: tools/pets builds one template MeshPart
+	-- per pet and version from this table into PetFollowController/PetTemplates.rbxmx, and the
+	-- client clones them. After every change of an ID, Centre or Size here run
+	--   lune run tools/pets/buildtemplates
+	-- and commit the file; the tests fail when it is stale.
+	Models = table.freeze({
+		-- Turn of the mesh around the up axis so that its front looks where the pet walks. 0: the
+		-- playtest of f77ec24 (#188) showed that with 180 every pet faces backwards, so the uploaded
+		-- meshes already look along Roblox's -Z.
+		YawDegrees = 0,
+		LabelGap = 0.5, -- name label this far above the top of the mesh box
+		-- Per catalogue key:
+		--   MeshIds    Full: the 2'950-triangle mesh (smooth, sparkles where petkit has them); Light:
+		--              the 600-triangle mesh. The upload comment did not say which is which; the
+		--              playtest of f77ec24 (#188) settled it by eye, so four pets were swapped in
+		--              correction round 2 (RedFox was already right).
+		--   TextureId  Optional. Without it the pet gets no template and shows its placeholder.
+		--   Full/Light Box of that version as petkit built it, in studs and petkit axes (x right,
+		--              y up, z front), from the POSITION bounds of the .glb files (rebuilt with
+		--              tools/petkit/bauen2.py at 5ce5365; body sizes equal the table in PR #173).
+		--              Centre: box centre relative to the pet's origin (bottom centre of the body).
+		--              A MeshPart sits at its box centre and the full box is larger (sparkles), so
+		--              pets are placed by the origin, not by the box. Size: Size and InitialSize of
+		--              the template MeshPart. These values belong to the uploaded files: a re-upload
+		--              of a rebuilt pet needs new ones.
+		Kinds = table.freeze({
+			SnowHare = table.freeze({ -- petkit: schneehase
+				MeshIds = table.freeze({ Full = 137152247094089, Light = 78386517738327 }),
+				TextureId = 123615379696630,
+				Full = table.freeze({
+					Centre = table.freeze({ 0, 1.125, 0 }),
+					Size = table.freeze({ 1.448, 2.25, 1.405 }),
+				}),
+				Light = table.freeze({
+					Centre = table.freeze({ 0.008, 1.116, -0.008 }),
+					Size = table.freeze({ 1.433, 2.225, 1.39 }),
+				}),
+			}),
+			AlpineChough = table.freeze({ -- petkit: bergdohle
+				MeshIds = table.freeze({ Full = 109616349209657, Light = 116321373498536 }),
+				TextureId = 133721767808905,
+				Full = table.freeze({
+					Centre = table.freeze({ 0, 1.125, 0 }),
+					Size = table.freeze({ 1.443, 2.25, 2.127 }),
+				}),
+				Light = table.freeze({
+					Centre = table.freeze({ -0.016, 1.12, 0 }),
+					Size = table.freeze({ 1.421, 2.241, 2.127 }),
+				}),
+			}),
+			Marmot = table.freeze({ -- petkit: murmeltier
+				MeshIds = table.freeze({ Full = 122775866615678, Light = 80332873070759 }),
+				TextureId = 134036400049977,
+				Full = table.freeze({
+					Centre = table.freeze({ 0.001, 1.125, 0 }),
+					Size = table.freeze({ 2.201, 2.25, 1.942 }),
+				}),
+				Light = table.freeze({
+					Centre = table.freeze({ -0.005, 1.127, -0.001 }),
+					Size = table.freeze({ 1.489, 2.251, 1.923 }),
+				}),
+			}),
+			RedFox = table.freeze({ -- petkit: rotfuchs
+				MeshIds = table.freeze({ Full = 94219900878669, Light = 108176797592646 }),
+				TextureId = 90253966642445,
+				Full = table.freeze({
+					Centre = table.freeze({ -0.095, 1.238, 0 }),
+					Size = table.freeze({ 2.798, 2.477, 2.243 }),
+				}),
+				Light = table.freeze({
+					Centre = table.freeze({ 0.01, 1.127, 0 }),
+					Size = table.freeze({ 2.003, 2.247, 2.245 }),
+				}),
+			}),
+			SnowyOwl = table.freeze({ -- petkit: schneeeule
+				MeshIds = table.freeze({ Full = 131922444164130, Light = 123170943204366 }),
+				TextureId = 118337064874259,
+				Full = table.freeze({
+					Centre = table.freeze({ 0, 1.174, 0 }),
+					Size = table.freeze({ 2.196, 2.349, 1.716 }),
+				}),
+				Light = table.freeze({
+					Centre = table.freeze({ 0.002, 1.125, 0.008 }),
+					Size = table.freeze({ 1.316, 2.251, 1.693 }),
+				}),
+			}),
+		}),
 	}),
 }
 

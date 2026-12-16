@@ -12,13 +12,14 @@ export type HudLayout = {
 	coins: Rect,
 	gain: Rect?, -- "+3.4K" right of Coins; nil where there is no room
 	ballSize: Rect,
+	ballCovered: number, -- how much of its right side an open window hides
 	zoneName: Rect, -- right under the ball size
 	hint: Rect,
 	menuButtons: { Rect },
 	-- Free for features that do not exist yet. Nothing draws here.
 	reserved: { events: { Rect }, rebirth: Rect? },
 }
-export type BallPanelLayout = { caption: Rect, value: Rect, bar: Rect }
+export type BallPanelLayout = { caption: Rect, value: Rect, bar: Rect, goal: Rect }
 export type LobbyLayout = {
 	scale: number,
 	button: number,
@@ -192,6 +193,13 @@ function Layout.hud(screen: Screen, ui: any, menuButtonCount: number): HudLayout
 	local inset = Layout.px(hud.ZoneNameInset, scale)
 	local zoneName = rect(ballSize.x + inset, ballY + ballH, ballW - 2 * inset, Layout.px(hud.ZoneNameHeight, scale))
 
+	-- A docked window may reach over the panel's edge; with its stroke and snow.
+	local ballCovered = 0
+	if screen.touch then
+		local edge = Layout.window(screen, ui).rect.x - Layout.px(hud.WindowEdge, scale)
+		ballCovered = math.max(0, ballSize.x + ballSize.width - edge)
+	end
+
 	local hintLeft = (if ballY == margin then ballSize.x + ballSize.width else right) + gap
 	local hintW = math.max(0, math.min(Layout.px(hud.HintWidth, scale), w - margin - hintLeft))
 	local hint = rect(w - margin - hintW, margin, hintW, button)
@@ -236,6 +244,7 @@ function Layout.hud(screen: Screen, ui: any, menuButtonCount: number): HudLayout
 		coins = coins,
 		gain = gain,
 		ballSize = ballSize,
+		ballCovered = ballCovered,
 		zoneName = zoneName,
 		hint = hint,
 		menuButtons = menuButtons,
@@ -244,17 +253,20 @@ function Layout.hud(screen: Screen, ui: any, menuButtonCount: number): HudLayout
 end
 
 -- Inside the ball size panel, from its top left corner: caption left and value right on one line,
--- the bar under them.
-function Layout.ballPanel(width: number, scale: number, ui: any): BallPanelLayout
+-- the bar under them, and the goal at the end of the bar (its rect is inside the bar). The value
+-- ends above the goal, and both end before the part that an open window hides (`covered`).
+function Layout.ballPanel(width: number, scale: number, ui: any, covered: number?): BallPanelLayout
 	local inner = ui.Hud.BallPanel
 	local padding = Layout.px(inner.PaddingX, scale)
 	local top, line = Layout.px(inner.Top, scale), Layout.px(inner.Value, scale)
 	local full = width - 2 * padding
-	local caption = math.floor(full * inner.CaptionShare)
+	local words = width - 2 * padding - math.max(2 * padding, covered or 0)
+	local caption = math.floor(words * inner.CaptionShare)
 	return {
-		caption = rect(padding, top, caption, line),
-		value = rect(padding + caption, top, full - caption, line),
+		caption = rect(2 * padding, top, caption, line),
+		value = rect(2 * padding + caption, top, words - caption, line),
 		bar = rect(padding, top + line, full, Layout.px(inner.Bar, scale)),
+		goal = rect(padding, 0, words, Layout.px(inner.Bar, scale)),
 	}
 end
 
@@ -341,7 +353,8 @@ function Layout.popup(screen: Screen, ui: any, avoid: { Rect }, windowOpen: bool
 
 	local top = margin
 	for _, r in avoid do
-		if r.x < centre and r.x + r.width > centre then
+		-- A part that ends right at the line counts too: nothing fits between it and the next one.
+		if r.x - gap < centre and r.x + r.width + gap > centre then
 			top = math.max(top, r.y + r.height + gap)
 		end
 	end

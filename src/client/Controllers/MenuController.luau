@@ -227,6 +227,12 @@ function MenuController.top(): string?
 	return stack.top()
 end
 
+-- The root of the window on top, or nil.
+function MenuController.topRoot(): GuiObject?
+	local id = stack.top()
+	return if id then specs[id].root else nil
+end
+
 function MenuController.register(spec: WindowSpec)
 	assert(specs[spec.id] == nil, `MenuController: window {spec.id} registered twice`)
 	specs[spec.id] = spec

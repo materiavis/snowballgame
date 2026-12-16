@@ -29,7 +29,7 @@ local SCREENS: { Size } = {
 }
 -- Layout only: these, upright phones and every phone in between.
 local SWEEP: { Size } = table.clone(SCREENS)
-for _, s in { { 568, 320 }, { 375, 609 }, { 390, 788 } } do
+for _, s in { { 568, 320 }, { 604, 310 }, { 610, 310 }, { 616, 310 }, { 375, 609 }, { 390, 788 } } do
 	table.insert(SWEEP, { width = s[1], height = s[2], touch = true })
 end
 for width = 640, 1366, 22 do
@@ -151,7 +151,7 @@ return T.suite("Ui Lobby HUD (#196)", function(test)
 		screens.set("Coins", 4634)
 		T.equal(gui.Coins.Gain.Text, "+3.4K")
 		for _, id in { "Coins", "SnowCoins" } do
-			T.isTrue(drawn(screens, gui:FindFirstChild(id).Gain) >= 14, `{id} +X is readable`)
+			T.isTrue(drawn(screens, gui:FindFirstChild(id).Gain) >= 18, `{id} +X is readable`)
 		end
 		screens.h.finishTweens()
 		T.equal(gui.SnowCoins.Value.Text, "145")
@@ -166,6 +166,19 @@ return T.suite("Ui Lobby HUD (#196)", function(test)
 		T.equal(tinyGui.Coins.Gain.Visible, false, "Snow Coins stands there")
 		tiny.set("SnowCoins", 99)
 		T.equal(tinyGui.SnowCoins.Gain.Visible, true)
+	end)
+
+	test("the widest +X has 18 px wherever one shows", function()
+		for _, s in SWEEP do
+			local hud = Layout.lobbyHud(s, Ui)
+			for _, r in { hud.coinsGain or false, hud.snowCoinsGain or false } :: { any } do
+				if r then
+					local limit = Layout.px(Ui.TextSize.KeyValue, hud.scale)
+					local size = TextMetrics.fit("FredokaOne", "+222.2Qa", limit, r.width, r.height)
+					T.isTrue(size >= 18, `{name(s)}: {size} px in {r.width}`)
+				end
+			end
+		end
 	end)
 
 	test("– until loaded and after a failure, never 0 or an old value, and no +X at the first one", function()

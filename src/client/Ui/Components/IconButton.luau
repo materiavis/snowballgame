@@ -20,7 +20,7 @@ export type Spec = {
 	zIndex: number,
 	-- The key to show in the tooltip for the last used device, or nil for none.
 	key: (() -> string?)?,
-	onKeyChanged: ((changed: () -> ()) -> ())?, -- as in Tooltip
+	onKeyChanged: ((changed: (hide: boolean?) -> ()) -> () -> ())?, -- as in Tooltip
 }
 export type IconButton = {
 	root: TextButton,
