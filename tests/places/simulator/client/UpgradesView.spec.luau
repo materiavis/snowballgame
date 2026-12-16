@@ -1,14 +1,16 @@
 --!strict
 -- Upgrades window rows (#36 AC1, AC3, ADR 0010): level x/100, effect now -> after the next level,
--- the price with price rounding, the buy state, MAX at level 100 and "–" while not loaded. Row
--- layout keeps the 44 px floor on the smallest screens of ADR 0008.
+-- the price with price rounding, the buy state, MAX at level 100 and "–" while not loaded. The list
+-- layout keeps the 44 px floor on the smallest screens of ADR 0008. What the window does with it is
+-- in UpgradesPanel.spec.
 
-local fs = require("@lune/fs")
 local T = require("../../../TestKit")
 local E = require("../../../helpers/Economy")
 local Ui = require("../../../../src/shared/Config/Ui")
 local UpgradeUi = require("../../../../src/shared/Config/UpgradeUi")
+local UiTheme = require("../../../../src/shared/Config/UiTheme")
 local Layout = require("../../../../src/client/Ui/Layout")
+local Placement = require("../../../../src/client/Ui/Placement")
 local UpgradesView = require("../../../../src/places/simulator/client/SimulatorHudController/UpgradesView")
 
 local Upgrades = E.Config.Upgrades
@@ -57,13 +59,17 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 	test("AC3: level 0 shows the effect now and after the next level", function()
 		local rows = byId(UpgradesView.rows(input(ZERO, 1000)))
 		T.equal(rows.growth.levelText, "0/100")
-		T.equal(rows.growth.effectText, "40.00 → 39.68 s to MAX")
-		T.equal(rows.walkSpeed.effectText, "16.00 → 16.16 studs/s")
-		T.equal(rows.magnet.effectText, "4.0 → 4.2 studs", "unlocked by finds (#40)")
+		local function shown(row: UpgradesView.Row): string
+			return `{row.effectText} {row.nextText} {row.unitText}`
+		end
+		T.equal(shown(rows.growth), "40.00 → 39.68 s to MAX")
+		T.equal(shown(rows.walkSpeed), "16.00 → 16.16 studs/s")
+		T.equal(shown(rows.magnet), "4.0 → 4.2 studs", "unlocked by finds (#40)")
 		local locked = byId(UpgradesView.rows(input(ZERO, 1000, nil, LockedMagnet)))
-		T.equal(locked.magnet.effectText, "4.0 studs", "a locked row shows the current effect only")
-		T.equal(rows.sellValue.effectText, "×1.00 → ×1.05", "unlocked by selling (#38)")
-		T.equal(rows.stability.effectText, "10.00 → 9.92 % lost per hit")
+		T.equal(locked.magnet.effectText, "4.0", "a locked row shows the current effect only")
+		T.equal(locked.magnet.nextText, nil)
+		T.equal(shown(rows.sellValue), "×1.00 → ×1.05 Coins per ball", "unlocked by selling (#38)")
+		T.equal(shown(rows.stability), "10.00 → 9.92 % lost per hit")
 	end)
 
 	test("AC2: the price is the next level's formula price, shown with price rounding", function()
@@ -83,13 +89,11 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 		local rows = byId(UpgradesView.rows(input(ZERO, 100)))
 		T.equal(rows.growth.state, "Buy")
 		T.equal(rows.growth.canBuy, true)
-		T.equal(rows.growth.buttonText, Ui.Text.UpgradeBuy)
 		T.equal(rows.growth.missingText, nil)
 		T.equal(rows.stability.state, "Buy", "exactly the price is enough")
 		local poor = byId(UpgradesView.rows(input(ZERO, 30)))
 		T.equal(poor.walkSpeed.state, "TooFewCoins")
 		T.equal(poor.walkSpeed.canBuy, false)
-		T.equal(poor.walkSpeed.buttonText, Ui.Text.UpgradeBuy, "same label, greyed")
 	end)
 
 	test("R1-2: the missing amount is price - Coins from the same price as the shown price", function()
@@ -161,7 +165,9 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 		T.equal(row.state, "Max")
 		T.equal(row.canBuy, false)
 		T.equal(row.levelText, "100/100")
-		T.equal(row.effectText, "32.00 studs/s")
+		T.equal(row.effectText, "32.00")
+		T.equal(row.nextText, nil)
+		T.equal(row.unitText, "studs/s")
 		T.equal(row.priceText, Ui.Text.UpgradeMax)
 	end)
 
@@ -185,42 +191,97 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 		T.equal(UpgradesView.row(input(ZERO, nil), "growth").canBuy, false, "no Coins attribute")
 	end)
 
-	test("R1-2: the panel fires the remote only for a buyable row; a greyed tap shows MissingAmount", function()
-		local panel = fs.readFile("src/places/simulator/client/SimulatorHudController/UpgradesPanel.luau")
-		T.isTrue(
-			string.find(panel, "if row.canBuy then\n\t\t\t\tif remote then\n\t\t\t\t\tremote:FireServer(id)", 1, true)
-				~= nil,
-			"FireServer only inside the canBuy branch"
-		)
-		T.isTrue(string.find(panel, 'elseif row.state == "TooFewCoins" and row.missingText then', 1, true) ~= nil)
-		T.isTrue(string.find(panel, '"MissingAmount"', 1, true) ~= nil, "named label for playtests")
-		T.isTrue(
-			string.find(panel, "UpgradeUi.UpgradesWindow.MissingMessageSeconds", 1, true) ~= nil,
-			"duration from config"
-		)
-		T.isTrue(string.find(panel, 'view.buy:SetAttribute("State", row.state)', 1, true) ~= nil, "state readable")
-		T.equal(UpgradeUi.UpgradesWindow.MissingMessageSeconds, 2)
-		T.equal(Ui.Text.UpgradeNeedMore, "Need {amount} more")
+	local CONFIG = UpgradeUi.UpgradesWindow
+	type Screen = { width: number, height: number, touch: boolean }
+
+	local function list(screen: Screen): (UpgradesView.ListLayout, number, number)
+		local window = Layout.window(screen, Ui)
+		local scale = Layout.scale(screen, Ui)
+		local height = window.rect.height - window.titleHeight - 2 * window.padding
+		local width = window.rect.width - 2 * window.padding
+		return UpgradesView.layout({
+			width = width,
+			height = height,
+			button = Layout.button(screen, Ui),
+			scale = scale,
+			rows = #Upgrades.Order,
+			config = CONFIG,
+			textSize = Ui.TextSize,
+			bar = UiTheme.Scroll.Thickness,
+		}),
+			width,
+			scale
+	end
+
+	local SCREENS: { [string]: Screen } = {
+		small = { width = 667, height = 317, touch = true }, -- iPhone SE under the top bar
+		phone = { width = 844, height = 390, touch = true },
+		short = { width = 844, height = 332, touch = true },
+		tablet = { width = 1024, height = 744, touch = true },
+		desktop = { width = 1920, height = 1080, touch = false },
+		tiny = { width = 568, height = 262, touch = true },
+		portrait = { width = 375, height = 667, touch = true },
+	}
+
+	test("the buy button keeps 44 px and every part stays inside its row", function()
+		for name, screen in SCREENS do
+			local r, width = list(screen)
+			T.isTrue(r.buy.width >= Ui.MinTouchTarget and r.buy.height >= Ui.MinTouchTarget, `{name}: button`)
+			T.isTrue(r.x >= 0 and r.x + r.width <= width, `{name}: row inside the list`)
+			for part, box in
+				{ name = r.name, level = r.level, effect = r.effect, unit = r.unit, message = r.message, buy = r.buy }
+			do
+				local label = `{name}: {part} {box.x},{box.y} {box.width}x{box.height}`
+				T.isTrue(box.x >= 0 and box.y >= 0 and box.width > 0, label)
+				T.isTrue(box.x + box.width <= r.width and box.y + box.height <= r.height, label)
+				T.isTrue(part == "buy" or box.x + box.width <= r.buy.x, `{label} left of the button`)
+			end
+		end
 	end)
 
-	test("row layout keeps the buy button at least 44 px on the smallest screens", function()
-		local screens = {
-			{ width = 667, height = 375, touch = true }, -- iPhone SE landscape
-			{ width = 375, height = 667, touch = true }, -- portrait
-			{ width = 1920, height = 1080, touch = false },
-		}
-		for _, screen in screens do
-			local window = Layout.window(screen, Ui)
-			local button = Layout.button(screen, Ui)
-			local scale = Layout.scale(screen, Ui)
-			local width = window.rect.width - 2 * window.padding
-			local r = UpgradesView.layout(width, button, scale, UpgradeUi)
-			local label = `{screen.width}x{screen.height}`
-			T.isTrue(r.buy.width >= Ui.MinTouchTarget, `{label}: buy width {r.buy.width}`)
-			T.isTrue(r.buy.height >= Ui.MinTouchTarget, `{label}: buy height {r.buy.height}`)
-			T.isTrue(r.buy.x + r.buy.width <= width, `{label}: buy inside the row`)
-			T.isTrue(r.effect.width > 0, `{label}: effect has room`)
-			T.isTrue(r.name.x + r.name.width <= r.price.x, `{label}: name left of the price column`)
+	test("the mode follows the width, and only a list that scrolls gives room to the bar", function()
+		T.equal(list(SCREENS.small).mode, "Narrow")
+		T.equal(list(SCREENS.phone).mode, "Compact")
+		T.equal(list(SCREENS.short).mode, "Compact")
+		T.equal(list(SCREENS.tablet).mode, "Compact")
+		local desktop, width = list(SCREENS.desktop)
+		T.equal(desktop.mode, "Wide")
+		T.equal(desktop.width, width - 2 * CONFIG.Edge, "all five rows fit: no bar")
+		local small, smallWidth = list(SCREENS.small)
+		T.equal(small.x + small.width, smallWidth - UiTheme.Scroll.Thickness - CONFIG.ScrollGap)
+	end)
+
+	test("the widest price has room on every real button, and the coin beside it on phones", function()
+		for name, screen in SCREENS do
+			if name == "portrait" then
+				continue -- narrower than the window is made for: the price shrinks
+			end
+			local r, _, scale = list(screen)
+			local price = math.floor(Ui.TextSize.KeyValue * scale + 0.5)
+			T.isTrue(price >= 18, `{name}: price {price} px`)
+			local room = r.buy.width - 2 * UiTheme.Price.PaddingX
+			T.isTrue(room >= UiTheme.Price.LongestEms * price, `{name}: {room} px for the price`)
+		end
+		for _, name in { "phone", "short", "desktop" } do
+			local r, _, scale = list(SCREENS[name])
+			local price = math.floor(Ui.TextSize.KeyValue * scale + 0.5)
+			local lip = math.ceil(r.buy.height * UiTheme.Gradient.LipFraction)
+			local spot = Placement.priced(r.buy.width, r.buy.height, lip, price, 0, 0, UiTheme.Price)
+			T.equal(spot.wide, true, `{name}: coin beside the price`)
+		end
+	end)
+
+	test("no line is lower than its letters need", function()
+		for name, screen in SCREENS do
+			local r, _, scale = list(screen)
+			local function line(size: number): number
+				return math.floor(size * scale + 0.5) * CONFIG.LineHeight
+			end
+			T.isTrue(r.name.height >= line(Ui.TextSize.Body), `{name}: name`)
+			T.isTrue(r.effect.height >= line(Ui.TextSize.Hint), `{name}: effect`)
+			T.isTrue(r.level.height >= line(Ui.TextSize.Caption), `{name}: level`)
+			local lines = if r.mode == "Wide" then 1 else 2
+			T.isTrue(r.message.height >= lines * line(Ui.TextSize.Hint), `{name}: message, {lines} lines`)
 		end
 	end)
 end)
