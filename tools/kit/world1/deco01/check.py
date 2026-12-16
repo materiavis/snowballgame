@@ -8,7 +8,8 @@
    entry in this set's upload list equals the source's entry in zone01/upload-list.json.
 2. SquareFloor_1: against its .glb, like every mesh of the kit (triangle budget, origin at the
    bottom centre, size, UVs, texture, normals; ../shared/meshcheck.py), and what only the floor
-   needs: 100 x 0.2 x 100, round, one solid closed plate, rock colours only (no snow), a flat top
+   needs: 100 x 0.2 x 100, round, one open top surface with its edge and no underside (no
+   holes in the top, every vertex at y <= 0.2), rock colours only (no snow), a flat top
    whose pattern is colour only (no height difference), joint rings that are round (no visible
    corners), an edge without a step that is never higher than the top, front +Z, the same mesh as floor.py builds from the seed, a Foot
    without collision, tag or attribute, no scale range.
@@ -62,6 +63,9 @@ FLOOR_BUDGET = 1200
 # the plate (48 pieces at radius 49.6) is 0.106 off and reads as round; the ring at 21.5 was
 # 0.18 off with 24 pieces and showed its corners (owner, 2026-12-16).
 ROUND = 0.11
+# And how far a joint ring may turn at one vertex, in degrees: the rings at 8 and 21.5 turned by
+# 15 with 24 pieces, which the owner saw as corners; 36 pieces turn by 10, 48 by 7.5.
+CORNER = 10.0
 
 
 def check_copies(parts, uploads, source_parts, source_uploads, problem, rows):
@@ -123,17 +127,22 @@ def tone_of(uvs):
     return tone, light
 
 
-def open_edges(positions, faces):
-    """How many triangle edges have no neighbour running the other way (0 = one closed shell
-    without T-joints). Vertices at the same place count as one."""
+def border_edges(positions, faces):
+    """The triangle edges without a neighbour running the other way, as pairs of vertex indices
+    (the border of an open surface; a hole or a T-joint shows up here too), and how many edges
+    are used twice in the same direction (faces lying on each other). Vertices at the same
+    place count as one."""
     place = {}
     ids = [place.setdefault(tuple(np.round(p, 5)), len(place)) for p in positions]
-    edges = {}
+    edges, first = {}, {}
     for tri in faces:
         for k in range(3):
-            edge = (ids[tri[k]], ids[tri[(k + 1) % 3]])
+            a, b = int(tri[k]), int(tri[(k + 1) % 3])
+            edge = (ids[a], ids[b])
             edges[edge] = edges.get(edge, 0) + 1
-    return sum(1 for (x, y), n in edges.items() if n != 1 or edges.get((y, x)) != 1)
+            first.setdefault(edge, (a, b))
+    border = [first[(x, y)] for (x, y) in edges if (y, x) not in edges]
+    return border, sum(1 for n in edges.values() if n != 1)
 
 
 def check_floor(parts, out, problem, rows):
@@ -162,13 +171,22 @@ def check_floor(parts, out, problem, rows):
     radius = np.hypot(positions[:, 0], positions[:, 2])
     if radius.max() > FLOOR_SIZE[0] / 2 + TOL:
         problem(FLOOR, f"reaches {radius.max():.4f} from the centre, must stay inside {FLOOR_SIZE[0] / 2}")
-    # One solid plate: a single closed shell, no gaps, no T-joints.
-    if len(shells_of(faces, len(positions))) != 2:
-        # Two index shells: the plate, and the underside (its own vertices, for the normals).
-        problem(FLOOR, "must be one plate (top with edge, and the underside), found other loose pieces")
-    gaps = open_edges(positions, faces)
-    if gaps:
-        problem(FLOOR, f"the plate is not closed: {gaps} edges without a neighbour (gap or T-joint)")
+    # One plate: a single open surface, the top with its edge and no underside (it would lie in
+    # the plane of the ground top). No holes and no T-joints: the only border of the surface is
+    # the lowest ring of the edge, on the ground at the full radius.
+    if len(shells_of(faces, len(positions))) != 1:
+        problem(FLOOR, "must be one connected surface (top and edge), found loose pieces")
+    border, doubled = border_edges(positions, faces)
+    on_ground_rim = (np.abs(positions[:, 1]) < 1e-6) & (np.abs(radius - FLOOR_SIZE[0] / 2) < TOL)
+    stray_border = [edge for edge in border if not (on_ground_rim[edge[0]] and on_ground_rim[edge[1]])]
+    if stray_border or doubled:
+        problem(FLOOR, f"the top has a hole, a gap or a T-joint: {len(stray_border)} open edges away from the ground rim, {doubled} edges used twice")
+    if len(border) - len(stray_border) != floor.EDGE_SEGMENTS:
+        problem(FLOOR, f"the open border on the ground must be the {floor.EDGE_SEGMENTS} edges of the lowest ring, has {len(border) - len(stray_border)}")
+    tri = positions[faces]
+    down = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])[:, 1] < -1e-9
+    if down.any():
+        problem(FLOOR, f"{int(down.sum())} faces look down: the plate has no underside")
 
     # No snow, hard plate: rock colours only, none darker than the dark end of the rock palette.
     bands = set(mk.band_of_uv(uvs).tolist())
@@ -178,13 +196,13 @@ def check_floor(parts, out, problem, rows):
     if tone.min() < -1e-4 or tone.max() > 1 + 1e-4 or np.abs(light - 1.0).max() > 1e-4:
         problem(FLOOR, "colours must lie between the two ends of the rock palette (shade 0..1, baked light 1)")
 
-    # The pattern has no height: every vertex inside the rim of the top lies on the top (or is
-    # the middle of the underside), and the whole top is covered once by flat faces.
+    # The pattern has no height: every vertex inside the rim of the top lies on the top, and
+    # the whole top is covered once by flat faces.
     inside = radius < floor.TOP_R - TOL
     on_top = np.abs(positions[:, 1] - top_y) < 1e-6
     if positions[:, 1].max() > top_y + 1e-6:
         problem(FLOOR, f"reaches {positions[:, 1].max():.4f}, higher than the top {top_y}")
-    stray = inside & ~on_top & ~((radius < TOL) & (np.abs(positions[:, 1]) < 1e-6))
+    stray = inside & ~on_top
     if stray.any():
         problem(FLOOR, f"{int(stray.sum())} vertices inside the rim are not at the height of the top: the pattern must be colour only")
     flat = on_top[faces].all(axis=1)
@@ -206,8 +224,12 @@ def check_floor(parts, out, problem, rows):
         problem(FLOOR, f"joint rings (radius: vertices) must be {dict(rings)}, are {found}")
     for r, count in rings:
         off = r * (1 - math.cos(math.pi / count))
-        if off > ROUND:
-            problem(FLOOR, f"the joint ring at {r} has {count} vertices and lies {off:.3f} studs off a circle (at most {ROUND}): it shows corners")
+        if off > ROUND or 360.0 / count > CORNER + 1e-9:
+            problem(
+                FLOOR,
+                f"the joint ring at {r} has {count} vertices: {off:.3f} studs off a circle (at most {ROUND}), "
+                + f"{360.0 / count:g} degrees per corner (at most {CORNER:g}): it shows corners",
+            )
 
     # The edge: no step and nothing above the top. Going outwards from the rim of the top, the
     # height only falls, down to the ground at the full radius.

@@ -1,7 +1,8 @@
 """The round floor of the village square, SquareFloor_1 (issue #193): one mesh of set deco01.
 
 One solid hard plate like concrete, 100 studs across and 0.2 high, with no snow on it (Look
-review of 2026-12-16 on PR #211). Its top is flat. The slab pattern (joints in rings and rays)
+review of 2026-12-16 on PR #211). Its top is flat. The mesh is the top and the edge only: it
+has no underside (see UNDERSIDE below). The slab pattern (joints in rings and rays)
 is colour only: every vertex of the pattern lies at the same height, and the joints are darker
 places in the rock band of the kit palette. The edge is a plain chamfer with no step, never
 higher than the top; with smooth normals it is shaded like a soft edge. No lights (look
@@ -11,7 +12,7 @@ How the pattern is made without a texture of its own: the kit has one palette te
 joint cannot be painted. Each slab is its own flat polygon. Its outline lies on the middle
 lines of the joints and has the joint colour (dark); a second outline JOINT studs inside it has
 the slab's colour (light). The strip between the two is a soft gradient, the joint. Slabs next
-to each other share the dark outline, so the plate has no gaps and no T-joints.
+to each other share the dark outline, so the top has no gaps and no T-joints.
 
 Built directly in studs: 1 unit = 1 stud, Y up, front +Z, origin at the bottom centre. The
 shape is the same after a turn of 60 degrees, so it has no front of its own; the shade of each
@@ -36,7 +37,13 @@ BUDGET = 1200
 
 # The edge, from the ground up: (radius, height). The last point is the rim of the flat top.
 # A plain chamfer: a second ring in the edge would cost 96 triangles, and they are spent on the
-# joint ring at 21.5 instead, which showed its corners with 24 vertices (owner, 2026-12-16).
+# inner joint rings instead, which showed their corners with 24 vertices (owner, 2026-12-16).
+#
+# No underside (decision of the Development Manager on PR #211, 2026-12-16): the plate lies on
+# the snow ground at y 0, so its underside is never seen and would lie in the plane of the
+# ground top, where it could only flicker against it. Its 48 triangles pay for the rounder ring
+# in the middle. The mesh is therefore open at the bottom: its only open border is the lowest
+# ring of the edge, on the ground.
 EDGE_SEGMENTS = 48  # a multiple of 4: vertices lie on the x and z axes, the box is exactly 100
 EDGE_PROFILE = [(DIAMETER / 2, 0.0), (49.6, HEIGHT)]
 TOP_R = EDGE_PROFILE[-1][0]
@@ -45,8 +52,8 @@ TOP_R = EDGE_PROFILE[-1][0]
 # (outer radius of the ring's joint, vertices on that joint, slabs in the ring, angle of its
 # first ray). The rays of a ring never meet the rays of the next one (a bond, like bricks), and
 # the slabs are about as long as they are wide (about 14 studs) in every ring. A joint ring is
-# no further from a true circle than 0.08 studs (24 vertices at radius 8, 48 from 21.5 on).
-CENTRE_R, CENTRE_SEGMENTS = 8.0, 24
+# no further from a true circle than 0.08 studs (36 vertices at radius 8, 48 from 21.5 on).
+CENTRE_R, CENTRE_SEGMENTS = 8.0, 36
 RINGS = [
     (21.5, 48, 6, 30.0),
     (35.5, 48, 12, 15.0),
@@ -159,7 +166,7 @@ def build(seed: int = SEED):
         inner_ring, inner_r = outer_ring, outer_r
     top_faces = len(b.faces)
 
-    # The edge below the rim of the top, and the underside. All in the joint colour.
+    # The edge below the rim of the top, in the joint colour. Nothing closes the mesh below it.
     upper = inner_ring
     for radius, y in reversed(EDGE_PROFILE[:-1]):
         lower = b.ring(radius, EDGE_SEGMENTS, y, JOINT_T)
@@ -167,23 +174,15 @@ def build(seed: int = SEED):
             n = (k + 1) % EDGE_SEGMENTS
             b.quad(lower[k], lower[n], upper[n], upper[k])
         upper = lower
-    # The underside has its own ring of vertices: sharing the edge's lowest ring would turn that
-    # ring's normals down, and the edge would be shaded as if it were undercut.
-    radius, y = EDGE_PROFILE[0]
-    under_ring = b.ring(radius, EDGE_SEGMENTS, y, JOINT_T)
-    under = b.vertex(0.0, 0.0, y, JOINT_T)
-    for k in range(EDGE_SEGMENTS):
-        b.faces.append((under, under_ring[k], under_ring[(k + 1) % EDGE_SEGMENTS]))
 
     vertices = np.array(b.vertices, dtype=np.float64)
     faces = np.array(b.faces, dtype=np.int64)
-    # Every face looks away from the inside: the top up, the underside down, the edge outwards.
+    # Every face looks away from the inside: the top up, the edge outwards.
     tri = vertices[faces]
     normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     mid = tri.mean(axis=1)
     outward = mid - np.array([0.0, HEIGHT / 2, 0.0])
     outward[:top_faces] = (0.0, 1.0, 0.0)
-    outward[-EDGE_SEGMENTS:] = (0.0, -1.0, 0.0)
     flip = np.einsum("ij,ij->i", normal, outward) < 0
     faces[flip] = faces[flip][:, ::-1]
     mesh = mk.Mesh(vertices, faces, np.full(len(faces), ROCK, dtype=np.int64))
