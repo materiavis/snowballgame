@@ -73,9 +73,20 @@ return T.suite("SellService wiring (ADR 0012)", function(test)
 		T.isTrue(string.find(init, "CurrencyService.AddCoins(player, amount, reason)", 1, true) ~= nil, "coins")
 	end)
 
-	test("every bonus comes from one function, all off until 9.x / 7.11", function()
+	test("every bonus comes from one function: Golden snow from EventService (7.11), the rest off until 9.x", function()
 		local section = SourceSection.between(INIT, "local function activeBonusFlags(", "local core = SellCore.new")
-		T.isTrue(string.find(section, "return SaleOverride.noFlags(flagNames)", 1, true) ~= nil)
+		T.isTrue(string.find(section, "local flags = SaleOverride.noFlags(flagNames)", 1, true) ~= nil, "all off")
+		T.isTrue(
+			string.find(
+				section,
+				'flags[EventsConfig.GoldenSnowSellBonus] = EventService.IsActive("GoldenSnow")',
+				1,
+				true
+			) ~= nil,
+			"Golden snow from the server's event state at the moment of the sale"
+		)
+		local _, sets = string.gsub(section, "flags%[", "")
+		T.equal(sets, 1, "no other bonus source yet")
 		local _, calls = string.gsub(code(INIT), "activeBonusFlags%(", "")
 		T.equal(calls, 2, "defined once, called once")
 	end)

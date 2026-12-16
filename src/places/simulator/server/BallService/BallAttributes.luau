@@ -65,6 +65,7 @@ function BallAttributesModule.new(config: any, rules: any, diagnostics: boolean,
 		setOn(part, sent, names.GrowthSeconds, math.round(state.growthSeconds * 10) / 10)
 		local measured = state.measuredTimeToMax
 		setOn(part, sent, names.MeasuredTimeToMax, if measured then math.round(measured * 10) / 10 else nil)
+		setOn(part, sent, names.GrowthEventMultiplier, state.eventGrowthMultiplier)
 		setOn(part, sent, names.LastRecovery, state.lastRecovery)
 		setOn(part, sent, names.RecoverySpot, state.recoverySpot)
 		local stuck = state.stuck
