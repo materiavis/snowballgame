@@ -10,6 +10,9 @@
 --   BallMoveCharacterAway number, idle 0: moves the character this many studs away from the
 --                       ball, because the hold keeps the ball at the character otherwise
 --   BallClearTrack      bool: forget the track of the target
+--   BallReducedEffects  bool, kept until changed: sets the target players' ReducedEffects
+--                       attribute, which the client's track and dust read (#236, ADR 0019)
+--   BallRespawn         bool: respawns the target's character now (LoadCharacter, #236)
 --   BallPlaceBehindObstacle bool: puts the ball behind the Obstacle next to the character
 --                       (PlaceBehind, #94 AC8); not a recovery
 --   BallRecoveryTestGeometry bool: true builds the temporary cliff and hole pier
@@ -36,6 +39,8 @@ export type Hooks = {
 	simulateCollision: (state: any) -> (),
 	moveCharacterAway: (state: any, studs: number) -> (),
 	clearTrack: (state: any) -> (),
+	setReducedEffects: (state: any, enabled: boolean) -> (),
+	respawn: (state: any) -> (),
 	-- Prints its own line or warns (PlaceBehind).
 	placeBehindObstacle: (state: any) -> (),
 	-- Prints its own line or warns (RunAtObstacle).
@@ -56,6 +61,8 @@ local RECOVER_SWITCH = "BallRecover"
 local COLLISION_SWITCH = "BallSimulateCollision"
 local MOVE_AWAY_SWITCH = "BallMoveCharacterAway"
 local CLEAR_TRACK_SWITCH = "BallClearTrack"
+local REDUCED_EFFECTS_SWITCH = "BallReducedEffects"
+local RESPAWN_SWITCH = "BallRespawn"
 local TEST_GEOMETRY_SWITCH = "BallRecoveryTestGeometry"
 local PLACE_BEHIND_SWITCH = "BallPlaceBehindObstacle"
 local RUN_AT_SWITCH = "BallRunAtObstacle"
@@ -154,6 +161,15 @@ function StudioSwitches.bind(host: Instance, hooks: Hooks)
 		end
 	end)
 
+	bindValue(RESPAWN_SWITCH, false, function(value)
+		if value == true then
+			for _, state in targets() do
+				hooks.respawn(state)
+				print(`[BallService] {RESPAWN_SWITCH} -> {hooks.describe(state)}`)
+			end
+		end
+	end)
+
 	bindValue(PLACE_BEHIND_SWITCH, false, function(value)
 		if value == true then
 			for _, state in targets() do
@@ -187,6 +203,15 @@ function StudioSwitches.bind(host: Instance, hooks: Hooks)
 		local enabled = host:GetAttribute(HIT_TRACE_SWITCH) == true
 		hooks.setHitTrace(enabled)
 		print(`[BallService] {HIT_TRACE_SWITCH}={enabled}`)
+	end)
+
+	ensure(REDUCED_EFFECTS_SWITCH, false)
+	host:GetAttributeChangedSignal(REDUCED_EFFECTS_SWITCH):Connect(function()
+		local enabled = host:GetAttribute(REDUCED_EFFECTS_SWITCH) == true
+		for _, state in targets() do
+			hooks.setReducedEffects(state, enabled)
+		end
+		print(`[BallService] {REDUCED_EFFECTS_SWITCH}={enabled}`)
 	end)
 
 	ensure(PAUSE_SWITCH, false)

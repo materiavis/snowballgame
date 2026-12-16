@@ -20,6 +20,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local BallConfig = require(Config:WaitForChild("Ball")) :: any
+local BallTrailConfig = require(Config:WaitForChild("BallTrail")) :: any
 local ZonesConfig = require(Config:WaitForChild("Zones")) :: any
 local MapConfig = require(Config:WaitForChild("Map")) :: any
 local Formulas = require(Shared:WaitForChild("Formulas")) :: any
@@ -328,6 +329,13 @@ local function setUpStudio()
 		end,
 		clearTrack = function(state: BallState)
 			state.track.clear()
+		end,
+		-- #236 (ADR 0019): the client display reads these; nothing here changes the ball.
+		setReducedEffects = function(state: BallState, enabled: boolean)
+			state.player:SetAttribute(BallTrailConfig.ReducedEffectsAttribute, enabled)
+		end,
+		respawn = function(state: BallState)
+			state.player:LoadCharacter()
 		end,
 		setTestGeometry = function(enabled: boolean): string
 			if enabled then
