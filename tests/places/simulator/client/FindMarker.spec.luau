@@ -225,22 +225,12 @@ return T.suite("Find markers (#197)", function(test)
 	end)
 
 	test("the badge keeps its pixels from near to the last stud, and its stars reach 12 px on every screen", function()
-		for _, size in
-			{
-				{ 667, 302, true },
-				{ 667, 339, true },
-				{ 740, 320, true },
-				{ 812, 335, true },
-				{ 844, 332, true },
-				{ 844, 390, true },
-				{ 932, 430, true },
-				{ 1024, 744, true },
-				{ 1180, 800, true },
-				{ 1366, 800, true },
-				{ 1366, 768, false },
-				{ 1920, 1080, false },
-			} :: { any }
-		do
+		local screens: { any } = { { 1366, 768, false }, { 1920, 1080, false }, { 2560, 1440, false } }
+		-- Touch screens as the safe area leaves them; only the short side changes the badge.
+		for height = 302, 800, 6 do
+			table.insert(screens, { math.clamp(math.round(height * 2.1), 667, 1366), height, true })
+		end
+		for _, size in screens do
 			local s = start(size[1], size[2], size[3])
 			for index, id in IDS do
 				local gui = s.spawn(index, id)
