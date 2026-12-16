@@ -160,11 +160,14 @@ export type ListLayout = {
 	canvas: number,
 	gap: number, -- between texts on one line
 	dot: number,
+	stacked: boolean, -- narrow: the unit stands under the level, not behind it
 	-- Inside a row. The texts start at their rect's left edge.
 	picture: Rect,
 	name: Rect,
 	level: Rect,
 	effect: Rect,
+	effectSize: number, -- px, the same for both numbers, so the second one never shrinks alone
+	captionSize: number, -- px, level and unit; on narrow cards small enough for both on one line
 	unit: Rect, -- wide: the line of the effect, the unit follows the numbers
 	message: Rect,
 	buy: Rect,
@@ -217,11 +220,28 @@ function UpgradesView.layout(input: ListInput): ListLayout
 
 	local listWidth = input.width - 2 * edge
 	local scrollWidth = input.width - edge - config.ScrollGap - input.bar
+	local columnWidth = math.max(px(config.PictureColumn), config.PictureColumnLeast)
+	local inset, textGap = px(config.ButtonInset), px(config.TextGap)
+	local hint = px(input.textSize.Hint)
+	local wideButton = math.floor(config.BuyEms * px(input.textSize.KeyValue) + 0.5)
+	local narrowButton = math.max(button, px(config.NarrowBuyWidth))
+	-- Whether the texts of a compact row have room beside a button of this width.
+	local function fits(size: number): boolean
+		local room = scrollWidth - inset - size - 2 * column - padding - columnWidth
+		local least = math.max(config.TextFloor, hint * config.EffectShrink)
+		return room >= math.max(config.EffectEms * least + textGap, config.MessageEms * config.TextFloor)
+	end
 	local mode: Mode = if listWidth >= px(config.CompactBelow)
 		then "Wide"
-		elseif scrollWidth >= px(config.NarrowBelow) then "Compact"
+		elseif fits(narrowButton) then "Compact"
 		else "Narrow"
 	local wide, narrow = mode == "Wide", mode == "Narrow"
+	-- Narrow cards: level and unit share a line, or stand on two where the smallest button leaves too
+	-- little room for that.
+	local shared = config.LevelUnitEms * config.CaptionFloor + 3 * px(config.Dot)
+	local narrowInfo = padding + column
+	local stacked = narrow
+		and scrollWidth - inset - math.max(button, config.NarrowBuyLeast) - column - narrowInfo < shared
 
 	-- How far down the next line starts. Only compact cards set their lines closer than the boxes are
 	-- high; the boxes then overlap by `lap`, which is empty in both.
@@ -235,8 +255,8 @@ function UpgradesView.layout(input: ListInput): ListLayout
 	local message = if wide
 		then effectH
 		elseif narrow then 2 * effectH
-		else math.ceil(2 * config.MessageFloor * config.LineHeight)
-	local block = nameStep + effectStep + (if wide then 0 else captionStep)
+		else math.ceil(2 * config.TextFloor * config.LineHeight)
+	local block = nameStep + effectStep + (if wide then 0 elseif stacked then 2 * captionStep else captionStep)
 	local messageEnd = nameStep - lap + message
 	local height = if mode == "Compact"
 		then math.max(math.max(button, block) + 2 * padding, messageEnd + lap)
@@ -251,23 +271,28 @@ function UpgradesView.layout(input: ListInput): ListLayout
 	local step = height + rowGap
 	local canvas = input.rows * step - rowGap + 2 * edge
 
-	local inset = px(config.ButtonInset)
 	local function right(size: number): Rect
 		local clamped = math.max(button, math.min(size, math.floor(width / 2)))
 		return rect(width - inset - clamped, math.floor((height - button) / 2), clamped, button)
 	end
-	local columnWidth = px(config.PictureColumn)
-	local info = padding + column + (if narrow then 0 else columnWidth + (if wide then 2 * column else 0))
-	local buy = right(math.floor(config.BuyEms * px(input.textSize.KeyValue) + 0.5))
-	local effectWidth = config.EffectEms * px(input.textSize.Hint) + px(config.TextGap)
-	if narrow or buy.x - column - info < effectWidth then
-		buy = right(px(config.NarrowBuyWidth))
-	end
+	local info = if narrow then narrowInfo else narrowInfo + columnWidth + (if wide then 2 * column else 0)
+	local buy = right(if wide or (not narrow and fits(wideButton)) then wideButton else narrowButton)
+	local texts = math.max(config.EffectEms * hint + textGap, config.MessageEms * config.TextFloor)
 	if not narrow then
-		local spare = math.floor(buy.x - 2 * column - info - effectWidth)
+		local spare = math.floor(buy.x - 2 * column - info - texts)
 		local grow = math.clamp(spare, 0, px(config.PictureSpare))
 		columnWidth += grow
 		info += grow
+	end
+	if narrow then
+		-- The longest level and unit need the most room, then the messages.
+		local need = math.max(
+			if stacked then 0 else shared,
+			config.MessageEms * config.TextFloor,
+			config.EffectEms * config.TextFloor + textGap
+		)
+		local room = math.floor(width - inset - column - info - need)
+		buy = right(math.clamp(room, math.min(config.NarrowBuyLeast, narrowButton), narrowButton))
 	end
 	local max = if narrow then right(px(config.NarrowMaxWidth)) else buy
 
@@ -280,15 +305,17 @@ function UpgradesView.layout(input: ListInput): ListLayout
 	local picture: Rect
 	local level: Rect
 	if narrow then
-		local size = px(config.NarrowPicture)
+		local beside = math.floor(buy.x - 2 * column - info - config.NameEms * config.TextFloor)
+		local size = math.clamp(beside, 0, px(config.NarrowPicture))
 		picture = rect(info, nameY + math.floor((nameH - size) / 2), size, size)
 		level = rect(info, captionY, buy.x - column - info, captionH)
 	else
 		local size = px(config.Picture)
 		local pictureTop = math.floor((height - size - captionH) / 2)
 		picture = rect(padding + math.floor((columnWidth - size) / 2), pictureTop, size, size)
-		-- The longest levels use the padding too.
-		level = rect(1, pictureTop + size, padding + columnWidth - 1, captionH)
+		-- The longest levels use the padding too, on the smallest phones also a part of the gap.
+		local levelWidth = math.max(padding + columnWidth - 1, config.PictureColumnLeast + 3)
+		level = rect(1, pictureTop + size, levelWidth, captionH)
 	end
 	local nameX = if narrow then picture.x + picture.width + column else info
 	local infoWidth = buy.x - column - info
@@ -301,13 +328,23 @@ function UpgradesView.layout(input: ListInput): ListLayout
 		height = height,
 		step = step,
 		canvas = canvas,
-		gap = px(config.TextGap),
+		gap = textGap,
 		dot = px(config.Dot),
+		stacked = stacked,
 		picture = picture,
 		name = rect(nameX, nameY, buy.x - column - nameX, nameH),
 		level = level,
 		effect = effect,
-		unit = if wide then effect else rect(info, captionY, infoWidth, captionH),
+		captionSize = if narrow and not stacked
+			then math.min(
+				px(input.textSize.Caption),
+				math.floor((infoWidth - 3 * px(config.Dot)) / config.LevelUnitEms)
+			)
+			else px(input.textSize.Caption),
+		effectSize = math.min(hint, math.floor((infoWidth - textGap) / config.EffectEms)),
+		unit = if wide
+			then effect
+			else rect(info, if stacked then captionY + captionStep else captionY, infoWidth, captionH),
 		message = rect(info, effectY, infoWidth, if wide then effectH else height - effectY),
 		buy = buy,
 		max = max,

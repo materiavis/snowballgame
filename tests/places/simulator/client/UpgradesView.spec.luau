@@ -8,6 +8,7 @@ local T = require("../../../TestKit")
 local E = require("../../../helpers/Economy")
 local Ui = require("../../../../src/shared/Config/Ui")
 local UpgradeUi = require("../../../../src/shared/Config/UpgradeUi")
+local TextMetrics = require("../../../client/Ui/TextMetrics")
 local UiTheme = require("../../../../src/shared/Config/UiTheme")
 local Layout = require("../../../../src/client/Ui/Layout")
 local Placement = require("../../../../src/client/Ui/Placement")
@@ -260,7 +261,7 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 			local price = math.floor(Ui.TextSize.KeyValue * scale + 0.5)
 			T.isTrue(price >= 18, `{name}: price {price} px`)
 			local room = r.buy.width - 2 * UiTheme.Price.PaddingX
-			T.isTrue(room >= UiTheme.Price.LongestEms * price, `{name}: {room} px for the price`)
+			T.isTrue(room >= UiTheme.Price.LongestEms * 18, `{name}: {room} px for the price`)
 		end
 		for _, name in { "phone", "short", "desktop" } do
 			local r, _, scale = list(SCREENS[name])
@@ -298,6 +299,115 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 		end
 	end)
 
+	test("every text keeps its size floor on every touch screen from 667 px width", function()
+		-- TextMetrics counts →, × and … as 1 em. These letters are as wide or wider than the real
+		-- signs (0.73, 0.52 and 0.79 em).
+		local function known(text: string): string
+			return (string.gsub(string.gsub(string.gsub(text, "→", "O"), "×", "x"), "…", "m"))
+		end
+		local bold, medium, display = Ui.Fonts.Bold, Ui.Fonts.Regular, Ui.Fonts.Display
+		-- What every upgrade can show: the widest effect, unit and price of all levels.
+		local effects, prices = {}, {}
+		for _, id in Upgrades.Order do
+			local widest, effect, widestPrice, price = 0, nil :: any, 0, ""
+			for level = 0, 99 do
+				local levels: { [string]: any } = table.clone(ZERO)
+				levels[id] = level
+				local row = UpgradesView.row(input(levels, 1e30), id)
+				local width = TextMetrics.width(bold, known(row.effectText .. (row.nextText or "")), 1)
+				if width > widest then
+					widest, effect = width, { known(row.effectText), known(row.nextText or ""), row.unitText }
+				end
+				local priceWidth = TextMetrics.width(display, row.priceText, 1)
+				if priceWidth > widestPrice then
+					widestPrice, price = priceWidth, row.priceText
+				end
+			end
+			table.insert(effects, effect)
+			table.insert(prices, price)
+		end
+		local sentences = {
+			known(Ui.Text.PortalLocked),
+			known(UiTheme.Text.TimedOut),
+			known((string.gsub(Ui.Text.UpgradeNeedMore, "{amount}", "203.4Qa"))),
+		}
+
+		local problems: { string } = {}
+		local seen: { [string]: boolean } = {}
+		for width = 667, 1366, 7 do
+			for height = 302, 800, 6 do
+				local screen = { width = width, height = height, touch = true }
+				local r, _, scale = list(screen)
+				local function px(base: number): number
+					return math.floor(base * scale + 0.5)
+				end
+				local id = `{r.mode} {scale} {r.width} {r.height}`
+				if seen[id] then
+					continue
+				end
+				seen[id] = true
+				local function check(
+					what: string,
+					floor: number,
+					font: string,
+					text: string,
+					maximum: number,
+					box: any
+				): number
+					local size = TextMetrics.fit(font, text, maximum, box.width, box.height)
+					if size < floor then
+						table.insert(problems, `{width}x{height} {r.mode} {what} "{text}": {size} px`)
+					end
+					return size
+				end
+				for _, row in UpgradeUi.UpgradeRows do
+					check("name", 14, bold, row.Name, px(Ui.TextSize.Body), r.name)
+				end
+				check("level", 12, medium, "100/100", r.captionSize, r.level)
+				for _, effect in effects do
+					-- Now, after and the unit stand behind each other, each in the room that is left.
+					local left = r.effect.width
+					for index = 1, if r.mode == "Wide" then 3 else 2 do
+						local font = if index == 3 then medium else bold
+						local maximum = if index == 3 then px(Ui.TextSize.Hint) else r.effectSize
+						local box = { width = left, height = r.effect.height }
+						local size = check("effect", if index == 3 then 12 else 14, font, effect[index], maximum, box)
+						left -= TextMetrics.width(font, effect[index], size) + r.gap
+					end
+					if r.mode ~= "Wide" then
+						local caption = r.captionSize
+						local level = if r.mode == "Narrow" and not r.stacked
+							then TextMetrics.width(
+								medium,
+								"99/100",
+								(TextMetrics.fit(medium, "99/100", caption, r.level.width, r.level.height))
+							) + 3 * r.dot
+							else 0
+						local box = { width = r.unit.width - level, height = r.unit.height }
+						check("unit", 12, medium, effect[3], caption, box)
+					end
+				end
+				-- The sign of the message stands before the sentence only on wide cards.
+				local sign = if r.mode == "Wide" then px(UiTheme.Message.Icon) + px(UiTheme.Message.Gap) else 0
+				local sentenceBox = { width = r.message.width - sign, height = r.message.height }
+				for _, sentence in sentences do
+					check("message", 14, bold, sentence, px(Ui.TextSize.Hint), sentenceBox)
+				end
+				local priceSize = px(Ui.TextSize.KeyValue)
+				local lip = math.ceil(r.buy.height * UiTheme.Gradient.LipFraction)
+				local priceBox = Placement.priced(r.buy.width, r.buy.height, lip, priceSize, 0, 0, UiTheme.Price).price
+				local soon = Placement.plain(r.buy.width, r.buy.height, true, 0, UpgradeUi.LockTag).label
+				check("locked", 14, bold, Ui.Text.UpgradeComingSoon, px(Ui.TextSize.Body), soon)
+				local max = Placement.plain(r.max.width, r.max.height, true, 0, UpgradeUi.Tag).label
+				check("max", 18, display, Ui.Text.UpgradeMax, priceSize, max)
+				for _, price in prices do
+					check("price", 18, display, price, priceSize, priceBox)
+				end
+			end
+		end
+		T.equal(#problems, 0, table.concat(problems, "\n", 1, math.min(20, #problems)))
+	end)
+
 	test("lines that stand closer overlap only by the empty edges of their boxes", function()
 		for name, screen in SCREENS do
 			local r, _, scale = list(screen)
@@ -330,7 +440,7 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 			T.isTrue(r.level.height >= line(Ui.TextSize.Caption), `{name}: level`)
 			local sentence = if r.mode == "Wide"
 				then line(Ui.TextSize.Hint)
-				else 2 * CONFIG.MessageFloor * CONFIG.LineHeight
+				else 2 * CONFIG.TextFloor * CONFIG.LineHeight
 			T.isTrue(r.message.height >= sentence, `{name}: message`)
 		end
 	end)

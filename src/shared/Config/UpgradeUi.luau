@@ -7,10 +7,10 @@ local UpgradeUi = {
 	-- Spielraum (concept 7.8: look of the menu). One card per upgrade: picture and level, name,
 	-- effect now and after the next level with its unit, and the buy button with coin and price.
 	UpgradesWindow = table.freeze({
-		-- A list narrower than CompactBelow puts the unit on its own line; below NarrowBelow the
-		-- picture also moves in front of the name and the level in front of the unit.
-		CompactBelow = 420,
-		NarrowBelow = 270,
+		-- A list narrower than CompactBelow puts the unit on its own line. Where the texts still do
+		-- not fit (TextFloor), the picture also moves in front of the name and the level in front of
+		-- the unit.
+		CompactBelow = 465,
 
 		RowGap = 8,
 		CompactRowGap = 6, -- closer on phones, so the third card shows that the list goes on
@@ -27,16 +27,27 @@ local UpgradeUi = {
 		-- Picture over the level. It grows by up to PictureSpare where the effect leaves room, so
 		-- "100/100" stands clear of the texts beside it.
 		PictureColumn = 46,
+		PictureColumnLeast = 41, -- px, not scaled: "100/100" has 12 px
 		PictureSpare = 6,
 		Picture = 34,
 		NarrowPicture = 18, -- as high as the name beside it
 		-- Width of the button in price sizes: just enough for the coin beside the price
-		-- (Placement.priced). A row that has no room for EffectEms beside it takes the narrow one.
+		-- (Placement.priced). A row whose texts do not fit beside it takes the narrow one.
 		BuyEms = 5.38,
-		EffectEms = 6.2, -- width of "×4.40 → ×4.45" in text sizes
-		-- In narrow lists "99/100 · Coins per ball" needs the rest of the row at 12 px. The widest price
-		-- is 78 px wide there, the button 81.
+
+		-- What the texts beside the button need, in text sizes: the widest effect "30.40 → 30.08", and
+		-- one of the two lines of "Your progress is still loading…".
+		EffectEms = 6.55,
+		MessageEms = 7.35,
+		NameEms = 5.55, -- "Walk Speed"; a narrow picture leaves it this much at TextFloor
+		EffectShrink = 0.9, -- the effect may be this much smaller to keep the coin beside the price
+		TextFloor = 14, -- px, not scaled: names, effects and messages never get smaller
+
 		NarrowBuyWidth = 95,
+		-- A narrow button gives way to the texts down to this: the widest price still has 18 px.
+		NarrowBuyLeast = 77, -- px, not scaled
+		LevelUnitEms = 9.45, -- "99/100" and "Coins per ball" on one line of narrow cards
+		CaptionFloor = 12, -- px, not scaled
 		NarrowMaxWidth = 84, -- "MAX" with its check mark instead of the button
 		LockedPictureTransparency = 0.5,
 
@@ -45,7 +56,6 @@ local UpgradeUi = {
 		-- From line to line in compact lists. The boxes keep LineHeight and overlap by their empty
 		-- edges, so the card is lower and no letter is cut.
 		LinePitch = 1.06,
-		MessageFloor = 14, -- px, not scaled: two lines of a message fit at least at this size
 		TextGap = 3, -- between the effect now, after and its unit
 		Dot = 2, -- between level and unit in narrow lists
 
@@ -53,8 +63,10 @@ local UpgradeUi = {
 		MissingMessageSeconds = 2,
 	}),
 
-	-- Icon beside "MAX" and "Coming soon", like the parts of a button (Placement.plain).
+	-- Icon beside "MAX" and "Coming soon", like the parts of a button (Placement.plain). The lock is
+	-- smaller, because its text is longer.
 	Tag = table.freeze({ PaddingX = 1, IconFraction = 0.38, IconGap = 4 }),
+	LockTag = table.freeze({ PaddingX = 1, IconFraction = 0.3, IconGap = 3 }),
 
 	-- How each upgrade reads in the window (Spielraum). The effect is shown as Prefix .. value with
 	-- value = effect * Scale at Decimals decimals; Unit is its own label, so it can translate.

@@ -30,7 +30,8 @@ export type UpgradeRow = {
 	layout: (layout: UpgradesView.ListLayout, index: number, scale: number) -> (),
 	-- A message of the row itself, gone after `seconds`. nil takes it away.
 	say: (text: string?, autoLocalize: boolean?) -> (),
-	-- New text for that message, if it still shows; its time goes on.
+	-- What is missing has changed: new text for that message, if it still shows; its time goes on.
+	-- Takes the place of the request's message.
 	update: (text: string, autoLocalize: boolean?) -> (),
 }
 
@@ -40,6 +41,7 @@ local UpgradeRow = {}
 local function tag(name: string, iconName: string, text: string, textSize: number, colour: Color3, zIndex: number)
 	local root = Style.frame(name, nil, zIndex)
 	local display = textSize == Ui.TextSize.KeyValue
+	local look = if display then UpgradeUi.Tag else UpgradeUi.LockTag
 	local label = Style.label("Text", text, textSize, zIndex + 1, { display = display, bold = true })
 	label.TextColor3 = colour
 	label.Parent = root
@@ -48,7 +50,7 @@ local function tag(name: string, iconName: string, text: string, textSize: numbe
 	Components.Icon.new(iconName, zIndex + 1).root.Parent = slot
 	local function place()
 		local width, height = root.Size.X.Offset, root.Size.Y.Offset
-		local spot = Placement.plain(width, height, true, label.TextBounds.X, UpgradeUi.Tag)
+		local spot = Placement.plain(width, height, true, label.TextBounds.X, look)
 		Style.place(label, spot.label)
 		Style.place(slot, spot.icon)
 	end
@@ -126,30 +128,23 @@ function UpgradeRow.new(id: string, zIndex: number): UpgradeRow
 		local extra = if row and row.state == "Max" then r.max.x - r.buy.x else 0
 
 		-- Below the wide mode the sentence gets the whole width. Its sign stands on the corner of the
-		-- picture, or behind the name where the picture is as small as the sign.
-		local nameBox = r.name
+		-- picture, or in its place where the picture is as small as the sign.
 		local sign = line.root:FindFirstChild("IconSlot") :: Frame
 		local sentence = line.root:FindFirstChild("Message") :: TextLabel
 		sentence.TextYAlignment = if wide then Enum.TextYAlignment.Center else Enum.TextYAlignment.Top
 		if wide then
 			sign.Position = UDim2.fromScale(0, 0.5)
-		elseif message and not narrow then
+		else
 			local size = sign.Size.X.Offset
 			sign.Position = UDim2.fromOffset(
 				r.picture.x + r.picture.width - size - r.message.x,
-				r.picture.y + math.floor(size / 2) - r.message.y
+				r.picture.y + math.floor((if narrow then r.picture.height else size) / 2) - r.message.y
 			)
-		elseif message then
-			local size = sign.Size.X.Offset
-			nameBox = { x = nameBox.x, y = nameBox.y, width = nameBox.width - size - r.gap, height = nameBox.height }
-			local after = nameBox.x - r.message.x + math.min(name.TextBounds.X, nameBox.width) + r.gap
-			sign.Position = UDim2.fromOffset(after, math.floor(-nameBox.height / 2))
-		end
-		if not wide then
 			sentence.Position = UDim2.new()
 			sentence.Size = UDim2.fromScale(1, 1)
 		end
-		Style.place(name, nameBox)
+		pictureSlot.Visible = not (narrow and message)
+		Style.place(name, r.name)
 
 		local hasNext = row ~= nil and row.nextText ~= nil
 		Style.place(effect, r.effect)
@@ -165,7 +160,7 @@ function UpgradeRow.new(id: string, zIndex: number): UpgradeRow
 		local unitX = r.unit.x
 		if wide then
 			unitX = if hasNext then nextX + nextEffect.TextBounds.X + r.gap else nextX
-		elseif narrow then
+		elseif narrow and not r.stacked then
 			local dotX = r.level.x + level.TextBounds.X + r.dot
 			Style.place(dot, {
 				x = dotX,
@@ -181,7 +176,7 @@ function UpgradeRow.new(id: string, zIndex: number): UpgradeRow
 		effect.Visible = not message
 		nextEffect.Visible = not message and hasNext
 		unit.Visible = not message
-		dot.Visible = narrow and not message
+		dot.Visible = narrow and not r.stacked and not message
 		level.Visible = not (narrow and message)
 	end
 	for _, label in { name, effect, nextEffect, level } do
@@ -272,7 +267,11 @@ function UpgradeRow.new(id: string, zIndex: number): UpgradeRow
 			Style.place(pictureSlot, r.picture)
 			Style.place(level, r.level)
 			level.TextXAlignment = if r.mode == "Narrow" then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
-			unit:SetAttribute("BaseTextSize", if r.mode == "Wide" then Ui.TextSize.Hint else Ui.TextSize.Caption)
+			unit:SetAttribute("BaseTextSize", if r.mode == "Wide" then Ui.TextSize.Hint else r.captionSize / scale)
+			for _, label in { effect, nextEffect } do
+				label:SetAttribute("BaseTextSize", r.effectSize / scale)
+			end
+			level:SetAttribute("BaseTextSize", r.captionSize / scale)
 			Style.scaleText(frame, scale)
 			Style.place(buy.root, r.buy)
 			soon.layout(r.buy)
@@ -284,6 +283,9 @@ function UpgradeRow.new(id: string, zIndex: number): UpgradeRow
 		update = function(message: string, autoLocalize: boolean?)
 			if owner == "Row" then
 				line.show("Warning", message, nil, autoLocalize)
+			elseif owner == "Request" then
+				-- The coins dropped while "try again" showed: trying again would not help any more.
+				say(message, autoLocalize)
 			end
 		end,
 	})

@@ -12,6 +12,8 @@ local Layout = require("../../../../src/client/Ui/Layout")
 local Ui = require("../../../../src/shared/Config/Ui") :: any
 local UiTheme = require("../../../../src/shared/Config/UiTheme") :: any
 local UpgradeUi = require("../../../../src/shared/Config/UpgradeUi") :: any
+local Upgrades = require("../../../../src/shared/Config/Upgrades") :: any
+local UpgradesView = require("../../../../src/places/simulator/client/SimulatorHudController/UpgradesView")
 
 type Screen = { width: number, height: number, touch: boolean }
 
@@ -286,58 +288,158 @@ return T.suite("Upgrades window (7.8, #198)", function(test)
 		end
 	end)
 
-	test("English texts keep their size floor in every row and message", function()
-		-- The metrics know no arrow, × and …; these are as wide or wider (0.73, 0.52 and 0.79 em).
+	test("coins that drop while 'try again' shows: the row names the missing coins instead", function()
+		local s = start(PHONE, { Coins = 600 })
+		local row = s.row("growth")
+		s.tap("growth")
+		s.h.advance(UiTheme.Request.TimeoutSeconds)
+		T.equal(message(row), TIMED_OUT)
+		s.set("Coins", 98)
+		T.equal(message(row), "Need 404 more")
+		s.set(LEVELS.growth, 11)
+		T.equal(message(row), nil, "it was the late answer")
+	end)
+
+	test("a level lowered during the wait: the purchase after it still confirms", function()
+		local s = start(PHONE, {})
+		s.tap("growth")
+		s.set(LEVELS.growth, 0)
+		T.equal(s.row("growth").Buy:GetAttribute("State"), "Waiting")
+		s.set(LEVELS.growth, 1)
+		T.equal(s.row("growth").Buy:GetAttribute("State"), "Normal")
+		s.h.advance(UiTheme.Request.TimeoutSeconds)
+		T.equal(message(s.row("growth")), nil)
+	end)
+
+	test("English texts keep their size floor in the real window", function()
+		-- TextMetrics counts →, × and … as 1 em. These letters are as wide or wider than the real
+		-- signs (0.73, 0.52 and 0.79 em).
 		local function known(text: string): string
-			return (string.gsub(string.gsub(string.gsub(text, "→", "M"), "×", "x"), "…", "M"))
+			return (string.gsub(string.gsub(string.gsub(text, "→", "O"), "×", "x"), "…", "m"))
 		end
-		local floors = { Name = 14, Effect = 14, EffectNext = 14, Level = 12, Unit = 12, Message = 14, Text = 14 }
-		for name, screen in { small = SMALL, phone = PHONE, desktop = DESKTOP } do
-			for _, level in { 10, 88, 99, 100 } do
-				local attributes: { [string]: any } = { Coins = 5 }
-				for _, attribute in LEVELS do
-					attributes[attribute] = level
+		-- The size comes from the box and never from TextBounds, whose height is not the text size.
+		local function fit(label: any, width: number, height: number): number
+			local maximum = label:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize
+			return (TextMetrics.fit(label.Font.Name, known(label.Text), maximum, width, height))
+		end
+		local floors =
+			{ Name = 14, Effect = 14, EffectNext = 14, Level = 12, Unit = 12, Message = 14, Text = 14, Price = 18 }
+
+		-- The phones we know, and the narrowest card of every mode. UpgradesView.spec measures all the
+		-- screens between them on the layout alone, which is much faster.
+		local config = UpgradeUi.UpgradesWindow
+		local narrowest: { [string]: { screen: Screen, room: number } } = {}
+		local function add(width: number, height: number)
+			local screen = { width = width, height = height, touch = true }
+			local frame, scale = Layout.window(screen, Ui), Layout.scale(screen, Ui)
+			local r: any = UpgradesView.layout({
+				width = frame.rect.width - 2 * frame.padding,
+				height = frame.rect.height - frame.titleHeight - 2 * frame.padding,
+				button = Layout.button(screen, Ui),
+				scale = scale,
+				rows = #Upgrades.Order,
+				config = config,
+				textSize = Ui.TextSize,
+				bar = UiTheme.Scroll.Thickness,
+			})
+			local price = math.floor(Ui.TextSize.KeyValue * scale + 0.5)
+			local id = `{r.mode} {r.buy.width >= math.floor(config.BuyEms * price)}`
+			local room = r.effect.width
+			if narrowest[id] == nil or room < narrowest[id].room then
+				narrowest[id] = { screen = screen, room = room }
+			end
+		end
+		local screens: { Screen } = { DESKTOP }
+		for _, real in
+			{ { 667, 317 }, { 736, 356 }, { 740, 302 }, { 760, 302 }, { 812, 317 }, { 844, 332 }, { 844, 390 } }
+		do
+			table.insert(screens, { width = real[1], height = real[2], touch = true })
+		end
+		for width = 667, 1366, 7 do
+			for height = 302, 800, 6 do
+				add(width, height)
+			end
+		end
+		for _, kind in narrowest do
+			table.insert(screens, kind.screen)
+		end
+
+		-- The widest effect of every upgrade, the longest levels and prices, and every sentence.
+		local widest = { growth = 30, walkSpeed = 30, magnet = 83, sellValue = 60, stability = 0 }
+		local function levels(level: number?, more: { [string]: any }): { [string]: any }
+			for id, attribute in LEVELS do
+				more[attribute] = level or (widest :: any)[id]
+			end
+			return more
+		end
+		local rich = 1e30
+		local cases: { [string]: { attributes: any, tap: boolean?, wait: boolean?, locked: boolean? } } = {
+			widest = { attributes = levels(nil, { Coins = rich }) },
+			first = { attributes = levels(0, { Coins = rich }) },
+			last = { attributes = levels(99, { Coins = rich }) },
+			max = { attributes = levels(100, { Coins = rich }) },
+			locked = { attributes = levels(99, { Coins = rich }), locked = true },
+			missing = { attributes = levels(94, { Coins = 5 }), tap = true },
+			loading = { attributes = levels(99, { DataLoadStatus = "Loading" }), tap = true },
+			timeout = { attributes = levels(99, { Coins = rich }), tap = true, wait = true },
+		}
+		local problems: { string } = {}
+		for case, setup in cases do
+			local s = start(PHONE, setup.attributes, setup.locked)
+			if setup.tap then
+				for id in LEVELS do
+					s.tap(id)
 				end
-				local s = start(screen, attributes)
-				for pass = 1, 2 do
-					for id in LEVELS do
-						for _, item in s.row(id):GetDescendants() do
-							local floor = floors[item.Name]
-							if floor == nil or not item:IsA("TextLabel") or item.Text == "" or not item.Visible then
-								continue
-							end
-							-- The harness places a text behind the arrow too far right, so the numbers
-							-- are checked as one line, see below.
-							if item.Name == "EffectNext" or (item.Name == "Unit" and screen == DESKTOP) then
-								continue
-							end
-							local _, _, w, h = s.h.rect(item)
-							local maximum = item:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize
-							local size = TextMetrics.fit(item.Font.Name, known(item.Text), maximum, w, h)
-							T.isTrue(size >= floor, `{name} {id}.{item.Name} "{item.Text}": {size} px in {w}x{h}`)
-						end
-						local row = s.row(id)
-						if row.EffectNext.Visible then
-							local size = row.Effect:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize
-							local _, _, w = s.h.rect(row.Effect)
-							local both = TextMetrics.width(
-								Ui.Fonts.Bold,
-								known(string.gsub(row.Effect.Text, "→", "") .. row.EffectNext.Text),
-								1
-							) + 0.73
-							T.isTrue(
-								both * 14 + 4 <= w,
-								`{name} {id}: "{row.Effect.Text}" both numbers at 14 of {size}`
+			end
+			if setup.wait then
+				-- The message's own timer is not started on again: the sweep takes no time.
+				s.h.advance(UiTheme.Request.TimeoutSeconds)
+			end
+			for _, screen in screens do
+				s.layout(screen)
+				local gap = math.floor(config.TextGap * Layout.scale(screen, Ui) + 0.5)
+				for id in LEVELS do
+					local row = s.row(id)
+					T.equal(row.MessageLine.Visible, setup.tap == true, `{case}: message`)
+					local function check(label: any, size: number)
+						if size < floors[label.Name] then
+							table.insert(
+								problems,
+								`{screen.width}x{screen.height} {case} {id}.{label.Name} "{label.Text}": {size} px`
 							)
 						end
 					end
-					if pass == 1 then
-						for id in LEVELS do
-							s.tap(id)
+					-- Now, after and (on wide cards) the unit stand behind each other.
+					local _, _, effectWidth, effectHeight = s.h.rect(row.Effect)
+					local _, unitY = s.h.rect(row.Unit)
+					local _, effectY = s.h.rect(row.Effect)
+					local line = { row.Effect, row.EffectNext }
+					if unitY == effectY then
+						table.insert(line, row.Unit)
+					end
+					local left = effectWidth
+					for _, label in line do
+						if label.Visible then
+							local size = fit(label, left, effectHeight)
+							check(label, size)
+							left -= TextMetrics.width(label.Font.Name, known(label.Text), size) + gap
 						end
+					end
+					for _, item in row:GetDescendants() do
+						local shown = item:IsA("TextLabel") and item.Visible and item.Text ~= "" and floors[item.Name]
+						if not shown or table.find(line, item) or not (item.Parent :: any).Visible then
+							continue
+						end
+						local _, _, width, height = s.h.rect(item)
+						check(item, fit(item, width, height))
 					end
 				end
 			end
 		end
+		T.equal(
+			#problems,
+			0,
+			`{#problems} texts on {#screens} screens, e.g.\n{table.concat(problems, "\n", 1, math.min(20, #problems))}`
+		)
 	end)
 end)

@@ -123,6 +123,10 @@ function UpgradesPanel.build(content: Frame): Panel
 			local entry = entries[row.id]
 			entry.row = row
 			entry.level = levels[row.id]
+			-- A level lowered during the wait: the purchase that follows counts from there.
+			if type(entry.asked) == "number" and type(entry.level) == "number" then
+				entry.asked = math.min(entry.asked, entry.level)
+			end
 			-- The server raised the level: the purchase went through, also after the timeout. The
 			-- coins change first, so they say nothing about it.
 			if type(entry.asked) == "number" and type(entry.level) == "number" and entry.level > entry.asked then
