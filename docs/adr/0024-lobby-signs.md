@@ -6,7 +6,7 @@ Replaces the display part of [ADR 0015](0015-lobby-portals.md). Server behaviour
 
 ## Context
 
-The portals, the countdown and the news board showed plain text labels. On phones on their side, the balances, the load hint and the pop-ups leave too little room above the player for the countdown. Playtests read these displays by name, so a new build changes handles that others use.
+The portals, the countdown and the news board showed plain text labels. On low phones the Lobby HUD puts Snow Coins beside Coins, which leaves no room above the player for the countdown. Playtests read these displays by name, so a new build changes handles that others use.
 
 ## Decision
 
@@ -21,7 +21,7 @@ The portals, the countdown and the news board showed plain text labels. On phone
 
 **2. Countdown ring.** Two clipped halves, each with a hard-edged gradient on its stroke that one linear tween turns. A countdown costs two tweens and three text changes, and nothing runs per frame. It starts only when `PortalCountdownEnds` lies ahead, because the state attribute arrives before the new end. The last second stays until the server changes the state.
 
-**3. Place of the ring.** `CountdownPlace.find` takes it from `Layout.lobbyHud` (`taken`, `hint`, `reserved.menuButtons`), `Layout.zones` and `Layout.popup`, without fixed positions. It stands centred above the ball zone where at least `AboveMinSize` fits (desktops, tablets, phones held upright). Elsewhere, on phones on their side, it stands right of the ball zone and below the pop-ups, at its full size. Above the ball zone, pop-ups keep off the ring through `PopupController.avoid`.
+**3. Place of the ring.** `CountdownPlace.find` takes it from `Layout.lobbyHud` (`taken`, `reserved.menuButtons`), `Layout.zones` and `Layout.popup`, without fixed positions: centred above the ball zone wherever at least `MinSize` fits, and pop-ups then keep off it through `PopupController.avoid`. On low phones, where Snow Coins stands beside Coins, it stands right of the ball zone and below the pop-ups. The ring does not keep clear of the load hint, because the two never show together: every load status but `Loaded` locks the portals, and the ring also hides by itself when the status is not `Loaded`.
 
 **4. Status line.** Closed, Locked and Travelling use `PopupController.message`, not a label of their own. Locked shows `Config.Ui.Text.StillLoading`, and nothing after a failed load, because the load hint already says that.
 

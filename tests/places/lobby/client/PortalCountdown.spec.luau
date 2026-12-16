@@ -6,6 +6,8 @@ local fs = require("@lune/fs")
 local T = require("../../../TestKit")
 local Layout = require("../../../../src/client/Ui/Layout")
 local CountdownPlace = require("../../../../src/places/lobby/client/PortalController/CountdownPlace")
+local LoadStatus = require("../../../../src/client/Ui/LoadStatus")
+local PortalCore = require("../../../../src/places/lobby/server/PortalService/PortalCore")
 local LobbySignSetup = require("./LobbySignSetup")
 local Lobby = require("../../../../src/shared/Config/Lobby") :: any
 local PopupUi = require("../../../../src/shared/Config/PopupUi") :: any
@@ -15,6 +17,7 @@ type Rect = Layout.Rect
 type Size = LobbySignSetup.Size
 
 local HEIGHTS = { Ui.Popup.LineHeight, PopupUi.Shape.RarityHeight }
+local STATUSES = { "Loading", "Failed", "Lost", "Teleported", "Released", "Loaded" }
 local LOW: Size = { width = 568, height = 262, touch = true }
 local SWEEP: { Size } = {}
 for _, s in { { 568, 262 }, { 568, 320 }, { 592, 360 }, { 640, 302 }, { 375, 609 }, { 390, 788 } } do
@@ -58,9 +61,7 @@ return T.suite("Portal countdown (#198)", function(test)
 			T.isTrue(r.x >= 0 and r.y >= 0 and r.x + r.width <= s.width and r.y + r.height <= s.height, label)
 			T.isTrue(r.width >= Layout.px(Lobby.Display.Countdown.MinSize, hud.scale), `{label}: {r.width} px`)
 			local others = Layout.zoneList(Layout.zones(s, Ui))
-			local avoid: { Rect } = table.clone(hud.taken)
-			table.insert(avoid, hud.hint)
-			for _, part in avoid do
+			for _, part in hud.taken do
 				table.insert(others, part)
 			end
 			for _, part in hud.reserved.menuButtons do
@@ -70,6 +71,8 @@ return T.suite("Portal countdown (#198)", function(test)
 				T.isTrue(not Layout.overlaps(r, part), `{label} meets part {index}`)
 			end
 			-- Above the ball zone the pop-ups give way, beside it the ring does.
+			local avoid: { Rect } = table.clone(hud.taken)
+			table.insert(avoid, hud.hint)
 			if place.abovePlayer then
 				table.insert(avoid, r)
 			end
@@ -80,18 +83,72 @@ return T.suite("Portal countdown (#198)", function(test)
 		end
 	end)
 
-	test("it stands above the ball zone, or beside it on phones on their side, and is never small", function()
+	test("it stands above the player wherever it fits, beside on low phones, never below MinSize", function()
 		for _, s in SWEEP do
-			T.isTrue(find(s).rect.width >= 80, `{name(s)}: {find(s).rect.width} px`)
+			local place = find(s)
+			local least = Layout.px(Lobby.Display.Countdown.MinSize, place.scale)
+			T.isTrue(place.rect.width >= least, `{name(s)}: {place.rect.width} px`)
 		end
-		for _, s in { { 568, 262 }, { 592, 360 }, { 640, 302 }, { 667, 317 }, { 740, 360 }, { 844, 390 }, { 932, 430 } } do
+		for _, s in { { 568, 262 }, { 640, 302 }, { 667, 302 }, { 740, 302 } } do
 			local place = find({ width = s[1], height = s[2], touch = true })
 			T.equal(place.abovePlayer, false, `{s[1]}x{s[2]}`)
 			T.equal(place.rect.width, Layout.px(Lobby.Display.Countdown.Size, place.scale), "full size")
 		end
-		for _, s in { LobbySignSetup.DESKTOP, { width = 390, height = 788, touch = true } :: Size } do
-			T.equal(find(s).abovePlayer, true, name(s))
+		for _, s in
+			{
+				{ 568, 320 },
+				{ 592, 360 },
+				{ 667, 317 },
+				{ 740, 360 },
+				{ 844, 390 },
+				{ 932, 430 },
+				{ 390, 788 },
+				{ 1366, 800 },
+			}
+		do
+			T.equal(find({ width = s[1], height = s[2], touch = true }).abovePlayer, true, `{s[1]}x{s[2]}`)
 		end
+		T.equal(find(LobbySignSetup.DESKTOP).abovePlayer, true)
+	end)
+
+	-- Why the ring need not keep clear of the load hint.
+	test("no load hint can be visible while a portal counts down", function()
+		-- The server's rule: a status with a hint never starts a countdown and ends a running one.
+		local hints = 0
+		for _, status in STATUSES do
+			if LoadStatus.hint(status, Ui) == nil then
+				continue
+			end
+			hints += 1
+			local core = PortalCore.new({
+				countdown = Lobby.PortalCountdown,
+				closedModes = {},
+				now = function()
+					return 100
+				end,
+			})
+			local function step(loadStatus: string): string
+				local locked = not PortalCore.isOpenFor(loadStatus)
+				return core.step(1, { inside = "Singleplayer", locked = locked, travelling = false }).state
+			end
+			T.equal(step(status), "Locked", status)
+			T.equal(step("Loaded"), "Countdown")
+			T.equal(step(status), "Locked", `{status} during a countdown`)
+		end
+		T.isTrue(hints > 0, "there is a hint to check")
+
+		-- On the screen: also in the moment before the server's cancel arrives.
+		local setup = start(LobbySignSetup.PHONE)
+		local ring, hint = setup.gui("PortalCountdown").Ring, (setup.gui("LobbyHud")).LoadHint
+		enter(setup, "Countdown", "Singleplayer", 3)
+		T.equal(ring.Visible, true)
+		for _, status in STATUSES do
+			setup.set("DataLoadStatus", status)
+			T.equal(ring.Visible, status == "Loaded", status)
+			T.isTrue(not (ring.Visible and hint.Visible), status)
+		end
+		setup.set("DataLoadStatus", "Failed")
+		T.equal(hint.Visible, true, "the hint does show")
 	end)
 
 	test("3, 2, 1 with two tweens and three texts, and no work in between", function()

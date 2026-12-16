@@ -179,7 +179,9 @@ local function startState(player: Player)
 		-- The server writes the state before the end, so an end that is over belongs to the last
 		-- countdown: wait for the new one.
 		local left = if type(endsAt) == "number" then endsAt - Workspace:GetServerTimeNow() else 0
-		if state == "Countdown" then
+		-- The server cancels a countdown when the profile is not loaded, but only at its next check. The
+		-- load hint may show by then, and the ring does not keep clear of it.
+		if state == "Countdown" and LoadStatus.isLoaded(player:GetAttribute(STATUS_ATTRIBUTE)) then
 			if endsAt ~= runningTo and left > 0 then
 				runningTo = endsAt
 				ring.start(left, LobbyConfig.PortalCountdown)
