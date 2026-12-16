@@ -47,6 +47,12 @@ end
 
 -- Width and line count when words wrap at `width`. A single word that is too wide stays too wide.
 local function wrap(font: string, text: string, size: number, width: number): (number, number)
+	local first, rest = string.match(text, "^(.-)\n(.+)$")
+	if first then
+		local widestFirst, linesFirst = wrap(font, first, size, width)
+		local widestRest, linesRest = wrap(font, rest, size, width)
+		return math.max(widestFirst, widestRest), linesFirst + linesRest
+	end
 	local lines, widest, current = 1, 0, ""
 	for _, word in string.split(text, " ") do
 		local joined = if current == "" then word else `{current} {word}`

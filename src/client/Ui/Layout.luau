@@ -221,11 +221,14 @@ end
 -- above the joystick and stays clear of the HUD parts beside it and of the jump zone.
 -- With `windowOpen` it also keeps off Layout.window: beside a docked window it moves left, and
 -- round a centred one it goes above, or below where the screen has no room above.
-function Layout.popup(screen: Screen, ui: any, avoid: { Rect }, windowOpen: boolean?): PopupLayout
+-- `needed` is the height (base pixels) its content needs to be readable, default one line: with
+-- less room than that above the ball it rather covers the top of the ball zone.
+function Layout.popup(screen: Screen, ui: any, avoid: { Rect }, windowOpen: boolean?, needed: number?): PopupLayout
 	local scale = Layout.scale(screen, ui)
 	local margin = Layout.px(ui.Margin, scale)
 	local gap = Layout.px(ui.Gap, scale)
 	local p = ui.Popup
+	local windowGap = Layout.px(p.WindowGap, scale)
 	local zones = Layout.zones(screen, ui)
 	local centre = screen.width / 2
 	local window = if windowOpen then Layout.window(screen, ui).rect else nil
@@ -243,14 +246,14 @@ function Layout.popup(screen: Screen, ui: any, avoid: { Rect }, windowOpen: bool
 	end
 	-- Flatter rather than into the ball, as long as one line fits.
 	local room = math.floor(zones.ball.y - gap) - top
-	if room >= Layout.px(p.LineHeight, scale) then
+	if room >= Layout.px(needed or p.LineHeight, scale) then
 		height = math.min(height, room)
 	end
 	local y = math.max(top, math.floor(zones.ball.y - gap - height))
 	if window and not screen.touch then
-		-- Two gaps above: the snow on the window's edge stands out.
-		local above = window.y - 2 * gap - height
-		y = if above >= top then math.min(y, above) else window.y + window.height + gap
+		-- A gap more above: the snow on the window's edge stands out.
+		local above = window.y - windowGap - gap - height
+		y = if above >= top then math.min(y, above) else window.y + window.height + windowGap
 		height = math.max(minHeight, math.min(height, screen.height - margin - y))
 	end
 	local joystick = zones.joystick
@@ -278,7 +281,7 @@ function Layout.popup(screen: Screen, ui: any, avoid: { Rect }, windowOpen: bool
 
 	local result: Rect
 	if window and screen.touch then
-		right = math.floor(math.min(right, window.x - gap))
+		right = math.floor(math.min(right, window.x - windowGap))
 		local width = math.max(minWidth, math.min(maxWidth, right - left))
 		-- If there is not even room for the smallest pop-up, it rather covers a menu button than
 		-- the window the player is using.
