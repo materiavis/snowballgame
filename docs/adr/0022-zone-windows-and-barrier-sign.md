@@ -1,6 +1,6 @@
 # 0022: Zone windows and barrier sign
 
-**Status:** Accepted with merge of PR #PRNUM.
+**Status:** Accepted with merge of PR #214.
 
 ## Context
 
