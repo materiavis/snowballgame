@@ -7,6 +7,9 @@ local T = require("../../../TestKit")
 local E = require("../../../helpers/Economy")
 local MapConfig = require("../../../../src/shared/Config/Map")
 local StationRules = require("../../../../src/places/simulator/server/UpgradeService/StationRules")
+local SourceSection = require("../../../helpers/SourceSection")
+
+local UPGRADE_STANDS = "src/places/simulator/server/UpgradeService/UpgradeStands.luau"
 
 type Node = {
 	name: string,
@@ -181,5 +184,22 @@ return T.suite("UpgradeService.StationRules (ADR 0009)", function(test)
 		T.equal(MapConfig.Tags.UpgradeStand, "UpgradeStand")
 		T.equal(MapConfig.StationStreamingMode, "Atomic")
 		T.equal(MapConfig.LabelAnchorName, "LabelAnchor")
+	end)
+
+	test("the stand prompt ignores line of sight, taken from Config.Map (#202)", function()
+		T.equal(MapConfig.UpgradeStand.RequiresLineOfSight, false)
+		T.equal(MapConfig.UpgradeStand.PromptTag, "UpgradeStandPrompt", "the playtester finds the prompt by tag")
+		local bind = SourceSection.between(UPGRADE_STANDS, "local function bind(", "local function unbind(")
+		T.isTrue(
+			SourceSection.at(bind, "prompt.RequiresLineOfSight = promptConfig.RequiresLineOfSight") ~= nil,
+			"bind sets RequiresLineOfSight from Config.Map.UpgradeStand"
+		)
+		T.isTrue(
+			SourceSection.at(bind, "CollectionService:AddTag(prompt, promptConfig.PromptTag)") ~= nil,
+			"bind still tags the prompt"
+		)
+		local source = SourceSection.between(UPGRADE_STANDS, "--!strict", "return table.freeze(UpgradeStands)")
+		local _, count = string.gsub(source, "RequiresLineOfSight%s*=", "")
+		T.equal(count, 1, "one RequiresLineOfSight assignment, the config one")
 	end)
 end)
