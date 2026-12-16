@@ -27,7 +27,7 @@
       "tags": ["DeepSnow"]
     }
   ],
-  "start": [-1300, 0.5, -2560],
+  "start": [-1300, 0.5, -2580],
   "bounds": { "min": [-1375, -2850], "max": [-1225, -2550], "bottom": -2, "height": 62 },
   "objects": [
     { "template": "Scale_1", "position": [-1300, 0, -2728], "rotation": 0, "scale": 1 },
@@ -49,7 +49,7 @@
     { "template": "RimeTower_2", "position": [-1240, 0, -2735], "rotation": 75, "scale": 1.25 },
     { "template": "RimeTower_2", "position": [-1268, 0, -2815], "rotation": 0, "scale": 1.15 },
 
-    { "template": "Cairn_Z10_1", "position": [-1292, 0, -2590], "rotation": 0, "scale": 1 },
+    { "template": "Cairn_Z10_1", "position": [-1292, 0, -2600], "rotation": 0, "scale": 1 },
     { "template": "RimeRock_Z10_1", "position": [-1309, 0, -2625], "rotation": 45, "scale": 1 },
     { "template": "SummitBookBox_Z10_1", "position": [-1291, 0, -2650], "rotation": 30, "scale": 1 },
     { "template": "Cairn_Z10_2", "position": [-1308, 0, -2765], "rotation": 15, "scale": 1 },
