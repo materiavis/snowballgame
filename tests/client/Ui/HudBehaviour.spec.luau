@@ -17,6 +17,24 @@ local start = HudSetup.start
 local drawn = HudSetup.drawn
 local longer = HudSetup.longer
 
+-- A window of the test's own, where the real ones stand: what they show belongs to their features.
+-- Returns its StatePanel.
+local function ownWindow(screens: any, gui: any): any
+	local components = screens.h.load("Client/Ui/Components")
+	local window = components.window("TestWindow", "Test")
+	window.root.Parent = gui
+	screens.menu.register({
+		id = "Test",
+		root = window.root,
+		setOpen = function(open: boolean)
+			window.root.Visible = open
+		end,
+	})
+	local state = components.StatePanel.new("State", 5)
+	state.root.Parent = window.root
+	return state
+end
+
 return T.suite("Ui Simulator HUD behaviour (#196)", function(test)
 	test("the load hint: a panel with a warning sign, 14 px, also on the smallest phone", function()
 		for _, s in SCREENS do
@@ -41,47 +59,39 @@ return T.suite("Ui Simulator HUD behaviour (#196)", function(test)
 			local meets = Layout.overlaps(hud.hint, window)
 			T.equal(meets, s.touch, `{name(s)}: touch windows are docked at the hint`)
 			local hint = gui.LoadHint
-			for _, case in { { "Pets", "PetsHud", "PetsWindow" }, { "ZoneTeleport", "ZoneHud", "ZoneTeleportWindow" } } do
-				local label = `{name(s)} {case[1]}`
-				screens.menu.open(case[1])
-				T.equal(hint.Visible, true, `{label}: it has no error of its own`)
-				T.isTrue(drawn(screens, hint.Line.Message) >= 14, `{label}: {drawn(screens, hint.Line.Message)} px`)
-				local x, y, width, height = screens.h.rect(hint)
-				local r = { x = x, y = y, width = width, height = height }
-				T.isTrue(x + width < window.x or not Layout.overlaps(r, window), `{label}: clear of the window`)
-				local others = { hud.coins, hud.ballSize, hud.zoneName }
-				for _, button in hud.menuButtons do
-					table.insert(others, button)
-				end
-				for _, zone in { (Layout.zones(s, Ui) :: any).joystick, (Layout.zones(s, Ui) :: any).jump } do
-					table.insert(others, zone)
-				end
-				for index, other in others do
-					T.isTrue(not Layout.overlaps(r, other), `{label}: part {index}`)
-				end
-
-				-- What the windows of #206, #207 and the zone windows do: a StatePanel with an error.
-				local root = screens.gui(case[2]):FindFirstChild(case[3])
-				local state = screens.h.load("Client/Ui/Components").StatePanel.new("State", 5)
-				state.root.Parent = root
-				state.show("Error", "x")
-				screens.menu.close(case[1])
-				T.equal(hint.Visible, true, `{label} closed`)
-				screens.menu.open(case[1])
-				T.equal(hint.Visible, not meets, `{label}: the window says it`)
-				state.show("Loading")
-				screens.menu.close(case[1])
-				screens.menu.open(case[1])
-				T.equal(hint.Visible, true, `{label}: loading is no error`)
-				screens.menu.close(case[1])
+			local state = ownWindow(screens, gui)
+			screens.menu.open("Test")
+			T.equal(hint.Visible, true, `{name(s)}: the window has no error of its own`)
+			T.isTrue(drawn(screens, hint.Line.Message) >= 14, `{name(s)}: {drawn(screens, hint.Line.Message)} px`)
+			local x, y, width, height = screens.h.rect(hint)
+			local r = { x = x, y = y, width = width, height = height }
+			T.isTrue(not Layout.overlaps(r, window), `{name(s)}: clear of the window`)
+			local zones = Layout.zones(s, Ui) :: any
+			local others = { hud.coins, hud.ballSize, hud.zoneName, zones.joystick, zones.jump }
+			for _, button in hud.menuButtons do
+				table.insert(others, button)
 			end
+			for index, other in others do
+				T.isTrue(not Layout.overlaps(r, other), `{name(s)}: part {index}`)
+			end
+
+			screens.menu.close("Test")
+			state.show("Error", "x")
+			T.equal(hint.Visible, true, `{name(s)} closed`)
+			screens.menu.open("Test")
+			T.equal(hint.Visible, not meets, `{name(s)}: the window says it`)
+			screens.menu.close("Test")
+			state.show("Loading")
+			screens.menu.open("Test")
+			T.equal(hint.Visible, true, `{name(s)}: loading is no error`)
 		end
 	end)
 
 	test("a pop-up takes the place of the hint beside a window for its time", function()
 		local screens, gui = start(SMALL, { DataLoadStatus = "Failed" })
 		local popups = screens.h.load("Client/Controllers/PopupController")
-		screens.menu.open("ZoneTeleport")
+		ownWindow(screens, gui)
+		screens.menu.open("Test")
 		popups.show("PetInventoryFull")
 		screens.h.fire(gui.Popup, "prop:Visible")
 		T.equal(gui.LoadHint.Visible, false)
@@ -93,9 +103,8 @@ return T.suite("Ui Simulator HUD behaviour (#196)", function(test)
 
 	test("an error that the open window shows later takes the hint away", function()
 		local screens, gui = start(SMALL)
-		screens.menu.open("Pets")
-		local state = screens.h.load("Client/Ui/Components").StatePanel.new("State", 5)
-		state.root.Parent = screens.gui("PetsHud").PetsWindow
+		local state = ownWindow(screens, gui)
+		screens.menu.open("Test")
 		screens.set("DataLoadStatus", "Failed")
 		T.equal(gui.LoadHint.Visible, true)
 		state.show("Error", "x") -- the window's own listener may run after the HUD's
