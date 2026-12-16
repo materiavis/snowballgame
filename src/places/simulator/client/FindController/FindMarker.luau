@@ -1,9 +1,8 @@
 --!strict
--- The rarity of a find in the world (concept 7.7, 8.5, ADR 0026): a plate with its stars or the
--- crown and a line in the rarity colour, over its kit model or over the token that stands for a
--- find without a model. The plate has one pixel size at every distance, so the stars stay
--- readable. In the ball there is no plate, and the token is neutral: the rarity is never shown by
--- colour alone.
+-- The rarity of a find (concept 7.7, 8.5, ADR 0026): a plate with its stars or the crown in the
+-- rarity colour, over its kit model or over the token that stands for a find without a model.
+-- In the world the plate has one pixel size at every distance, so the stars stay readable. In the
+-- ball everything is in studs and shrinks with the ball, so the snow stays visible.
 --
 -- There are many of these: one BillboardGui per find, few instances, no tweens, no per-frame work.
 
@@ -26,7 +25,7 @@ local Visual = FindsConfig.Visual
 local Line = Theme.Tokens.Stroke.Normal
 
 export type WorldMarker = { gui: BillboardGui, rescale: (scale: number) -> () }
-export type BallToken = { gui: BillboardGui, resize: (size: number) -> () }
+export type BallMarker = { gui: BillboardGui, resize: (size: number) -> () }
 
 local FindMarker = {}
 
@@ -51,21 +50,22 @@ local function centre(gui: GuiObject, share: number)
 	gui.Size = UDim2.fromScale(share, share)
 end
 
--- The caller places and sizes it.
-local function token(fill: Color3): Frame
+local function circle(name: string, colour: Color3, share: number, zIndex: number, parent: Frame)
+	local frame = Style.frame(name, colour, zIndex)
+	centre(frame, share)
+	Style.corner(frame, Style.Round)
+	frame.Parent = parent
+end
+
+-- The full hue on a surface; stars and lines take the readable tone (ADR 0020). The caller places
+-- and sizes it.
+local function token(rarity: string, inBall: boolean): Frame
 	local edge = Style.frame("Token", Theme.Colours.Outline, 1)
 	Style.corner(edge, Style.Round)
-	for index, layer in
-		{
-			{ name = "Ring", colour = Theme.Colours.Snow, share = Look.Token.Ring },
-			{ name = "Disc", colour = fill, share = Look.Token.Disc },
-		}
-	do
-		local circle = Style.frame(layer.name, layer.colour, 1 + index)
-		centre(circle, layer.share)
-		Style.corner(circle, Style.Round)
-		circle.Parent = edge
+	if not inBall then
+		circle("Ring", Theme.Colours.Snow, Look.Token.Ring, 2, edge)
 	end
+	circle("Disc", Theme.RarityFill[rarity], if inBall then Look.InBall.Disc else Look.Token.Disc, 3, edge)
 	local gem = Style.frame("Gem", Theme.Colours.Snow, 4)
 	centre(gem, Look.Token.Gem)
 	gem.Rotation = 45
@@ -73,25 +73,34 @@ local function token(fill: Color3): Frame
 	return edge
 end
 
--- The dark face on the plate. For stars the label itself is the face, which saves a frame.
-local function face(info: any, colour: Color3): GuiObject
-	if info.stars == 0 then
-		local frame = Style.frame("Face", Theme.Surface, 2)
-		local crown = Components.Icon.new("Crown", 3).root
-		crown.Name = "Crown"
-		centre(crown, Look.Plate.Crown / Look.Plate.Height)
-		crown.Parent = frame
-		return frame
-	end
+local function addCrown(parent: Frame)
+	local crown = Components.Icon.new("Crown", 3).root
+	crown.Name = "Crown"
+	centre(crown, Look.Plate.Crown / Look.Plate.Height)
+	crown.Parent = parent
+end
+
+local function stars(name: string, info: any, colour: Color3): TextLabel
 	local label = Instance.new("TextLabel")
-	label.Name = "Face"
-	label.BackgroundColor3 = Theme.Surface
+	label.Name = name
 	label.BorderSizePixel = 0
 	label.Font = Theme.FontBold
 	label.Text = info.symbol
 	label.TextColor3 = colour
 	label.AutoLocalize = false -- a symbol, not a word
 	label.ZIndex = 2
+	return label
+end
+
+-- The dark face on the plate. For stars the label itself is the face, which saves a frame.
+local function face(info: any, colour: Color3): GuiObject
+	if info.stars == 0 then
+		local frame = Style.frame("Face", Theme.Surface, 2)
+		addCrown(frame)
+		return frame
+	end
+	local label = stars("Face", info, colour)
+	label.BackgroundColor3 = Theme.Surface
 	return label
 end
 
@@ -120,8 +129,7 @@ function FindMarker.world(findId: string, slot: number, hasModel: boolean, scale
 
 	local disc: Frame? = nil
 	if not hasModel then
-		-- The full hue on the surface; the line and the stars take the readable tone (ADR 0020).
-		local created = token(Theme.RarityFill[rarity])
+		local created = token(rarity, false)
 		created.AnchorPoint = Vector2.new(0.5, 1)
 		created.Position = UDim2.fromScale(0.5, 1)
 		created.Parent = gui
@@ -151,16 +159,53 @@ function FindMarker.world(findId: string, slot: number, hasModel: boolean, scale
 	return table.freeze({ gui = gui, rescale = rescale })
 end
 
--- A find without a model in the own ball.
-function FindMarker.inBall(findId: string): BallToken
+-- A find in the own ball. Everything is a share of the billboard, so only that changes its size.
+function FindMarker.inBall(findId: string, hasModel: boolean): BallMarker
+	local rarity = FindsConfig.Items[findId].Rarity
+	local info = Rarity.get(rarity)
+	local look = Look.InBall
 	local gui = billboard(findId)
-	local disc = token(Theme.Colours.Secondary)
-	disc.Size = UDim2.fromScale(1, 1)
+
+	local plate = Style.frame("Plate", Theme.Colours.Outline, 4)
+	Style.corner(plate, Style.Round)
+	if info.stars == 0 then
+		addCrown(plate)
+	else
+		local label = stars("Stars", info, Rarity.color3(rarity))
+		label.BackgroundTransparency = 1
+		label.TextScaled = true -- in studs there is no pixel size to set
+		label.Size = UDim2.fromScale(1, 1) -- the line height leaves about a fifth free, as in the world
+		label.Parent = plate
+	end
+	plate.Parent = gui
+
+	if hasModel then
+		plate.Size = UDim2.fromScale(1, 1)
+		return table.freeze({
+			gui = gui,
+			resize = function(size: number)
+				local studs = FindView.inBallPlate(Visual, look, size, info.stars)
+				gui.Size = UDim2.fromScale(studs.width, studs.height)
+			end,
+		})
+	end
+
+	local pair = FindView.inBallPair(Visual, look, info.stars)
+	local width = look.TokenPlate * FindView.plateAspect(Visual, info.stars)
+	plate.AnchorPoint = Vector2.new(0.5, 0)
+	plate.Position = UDim2.fromScale(0.5, 0)
+	plate.Size = UDim2.fromScale(width / pair.width, look.TokenPlate / pair.height)
+	local disc = token(rarity, true)
+	disc.AnchorPoint = Vector2.new(0.5, 1)
+	disc.Position = UDim2.fromScale(0.5, 1)
+	disc.Size = UDim2.fromScale(1 / pair.width, 1 / pair.height)
 	disc.Parent = gui
+	-- The token's centre, not the pair's, sits on the attachment.
+	gui.SizeOffset = Vector2.new(0, 0.5 - 0.5 / pair.height)
 	return table.freeze({
 		gui = gui,
 		resize = function(size: number)
-			gui.Size = UDim2.fromScale(size, size)
+			gui.Size = UDim2.fromScale(size * pair.width, size * pair.height)
 		end,
 	})
 end

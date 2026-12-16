@@ -8,9 +8,9 @@
 --   colour alone (8.5; FindMarker, ADR 0026), a BillboardGui on an Attachment in Terrain. Models
 --   beyond MaxDistance are hidden, like their plates.
 -- * Finds in the own ball: the same model (or a token) on its place on the ball's surface, sized
---   with the ball, until the server says the ball was sold, without the rarity (ADR 0026). Models
---   are anchored and moved with the ball every frame, so they never touch the ball's mass or
---   collision.
+--   with the ball, until the server says the ball was sold, with a plate that shrinks with it.
+--   Models are anchored and moved with the ball every frame, so they never touch the ball's mass
+--   or collision.
 -- * Secret find ball effect: Sparkles (built in, no asset) on every ball whose owner has the
 --   server-written Config.Finds.BallEffectAttribute.
 -- Other players' finds stuck in their balls are not drawn (ADR 0003 R2).
@@ -57,7 +57,7 @@ type Drawn = {
 	point: Vector3, -- spawned finds: the server position
 	origin: CFrame, -- finds in the ball: the model's origin in the ball's space
 	marker: FindMarker.WorldMarker?, -- spawned finds
-	token: FindMarker.BallToken?, -- finds in the ball without a model
+	ballMarker: FindMarker.BallMarker?, -- finds in the ball
 }
 local spawned: { [number]: Drawn } = {}
 local ballFinds: { string } = {}
@@ -225,15 +225,20 @@ local function placeInBall()
 	for index, drawn in inBall do
 		local d = FindView.inBallDirection(index, Visual.MaxInBall)
 		local direction = Vector3.new(d.x, d.y, d.z)
-		local model = drawn.model
+		local model, marker = drawn.model, drawn.ballMarker
 		if model then
 			FindModels.setSize(model, size)
 			drawn.origin = FindModels.inBallOrigin(Visual, model, direction, diameter)
-			drawn.attachment.Position = direction * (diameter / 2)
-		elseif drawn.token then
+			local height = FindModels.height(model)
+			local top = FindView.inBallBase(Visual, diameter, height) + height
+			drawn.attachment.Position = direction * (top + Visual.MarkerGap + size * InBallLook.Plate / 2)
+			if marker then
+				marker.resize(size)
+			end
+		elseif marker then
 			local place = FindView.inBallToken(InBallLook, size, diameter)
 			drawn.attachment.Position = direction * place.distance
-			drawn.token.resize(place.size)
+			marker.resize(place.size)
 		end
 	end
 	followBall()
@@ -255,12 +260,8 @@ local function rebuildBall()
 			attachment.Name = name
 			attachment:SetAttribute("FindId", findId)
 			attachment:SetAttribute(names.ClientVisual, if model then MODEL else PLACEHOLDER)
-			local token: FindMarker.BallToken? = nil
-			if model == nil then
-				local created = FindMarker.inBall(findId)
-				created.gui.Parent = attachment
-				token = created
-			end
+			local marker = FindMarker.inBall(findId, model ~= nil)
+			marker.gui.Parent = attachment
 			attachment.Parent = ball
 			if model then
 				model.model.Parent = folderForModels()
@@ -271,7 +272,7 @@ local function rebuildBall()
 				model = model,
 				point = Vector3.zero,
 				origin = CFrame.identity,
-				token = token,
+				ballMarker = marker,
 			}
 			table.insert(inBall, drawn)
 		end

@@ -50,6 +50,21 @@ function FindView.inBallToken(look: any, size: number, diameter: number): { size
 	return { size = token, distance = diameter / 2 + token * look.Lift }
 end
 
+-- Size in studs of the plate over a model of `size` studs in the ball. Every rarity has stars of
+-- the same size; more stars make it wider.
+function FindView.inBallPlate(visual: any, look: any, size: number, glyphs: number): { width: number, height: number }
+	local height = size * look.Plate
+	return { width = height * FindView.plateAspect(visual, glyphs), height = height }
+end
+
+-- A token with its plate, in token sizes: the width and height of both together.
+function FindView.inBallPair(visual: any, look: any, glyphs: number): { width: number, height: number }
+	return {
+		width = math.max(1, look.TokenPlate * FindView.plateAspect(visual, glyphs)),
+		height = 1 + look.TokenPlate - look.Overlap,
+	}
+end
+
 -- Width / height of the plate behind `glyphs` stars or a crown over a model: the symbol plus
 -- the same padding at the ends as above and below it, never narrower than a circle.
 function FindView.plateAspect(visual: any, glyphs: number): number

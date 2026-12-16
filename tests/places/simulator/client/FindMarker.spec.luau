@@ -2,7 +2,7 @@
 -- The find markers (#197, concept 7.7, 8.5, ADR 0026): the real FindController with the real find
 -- models on the headless harness, fed like the server does. In the world every find shows its
 -- rarity's colour and its stars or the crown, readable in real pixels at every distance. In the
--- ball there is no plate, no rarity colour alone, and the finds leave the snow visible.
+-- ball the plates shrink with it and leave the snow visible.
 
 local fs = require("@lune/fs")
 local T = require("../../../TestKit")
@@ -224,29 +224,50 @@ local function ballOnScreen(diameter: number, width: number, height: number): (n
 	return focal * radius / math.sqrt(distance ^ 2 - radius ^ 2), focal / distance, { dx / distance, dy / distance, 0 }
 end
 
--- Share of the visible ball under 24 tokens, edges counted, drawn pixel by pixel.
-local function covered(diameter: number, width: number, height: number): (number, number)
+-- Share of the visible ball under the markers of 24 finds with `stars` each, edges counted, drawn
+-- pixel by pixel. The models themselves are not counted.
+local function covered(diameter: number, width: number, height: number, stars: number, hasModel: boolean): number
 	local radius, stud, view = ballOnScreen(diameter, width, height)
-	local token = FindView.inBallToken(Look.InBall, FindView.inBallSize(Visual, diameter), diameter)
-	local up = { -view[1] * view[2], 1 - view[2] ^ 2, 0 }
+	local size = FindView.inBallSize(Visual, diameter)
+	local token = FindView.inBallToken(Look.InBall, size, diameter)
+	local pair = FindView.inBallPair(Visual, Look.InBall, stars)
+	local plate = if hasModel
+		then FindView.inBallPlate(Visual, Look.InBall, size, stars)
+		else {
+			width = token.size * Look.InBall.TokenPlate * FindView.plateAspect(Visual, stars),
+			height = token.size * Look.InBall.TokenPlate,
+		}
+	local distance = if hasModel
+		then FindView.inBallBase(Visual, diameter, size) + size + Visual.MarkerGap + plate.height / 2
+		else token.distance
+	-- Centre of the plate over the attachment.
+	local lift = if hasModel then 0 else token.size * (pair.height - 0.5) - plate.height / 2
+	local up = { -view[1] * view[2], 1 - view[2] ^ 2 }
 	local length = math.sqrt(up[1] ^ 2 + up[2] ^ 2)
 	local spots = {}
 	for index = 1, Visual.MaxInBall do
 		local d = FindView.inBallDirection(index, Visual.MaxInBall)
 		if d.x * view[1] + d.y * view[2] > 0 then
 			table.insert(spots, {
-				x = d.z * token.distance * stud,
-				y = (d.x * up[1] + d.y * up[2]) / length * token.distance * stud,
+				x = d.z * distance * stud,
+				y = (d.x * up[1] + d.y * up[2]) / length * distance * stud,
 			})
 		end
 	end
+	local halfWidth, halfHeight = plate.width * stud / 2, plate.height * stud / 2
 	local all, hidden = 0, 0
 	for x = -radius, radius, 0.5 do
 		for y = -radius, radius, 0.5 do
 			if x * x + y * y <= radius * radius then
 				all += 1
 				for _, spot in spots do
-					if (x - spot.x) ^ 2 + (y - spot.y) ^ 2 <= (token.size * stud / 2) ^ 2 then
+					local dx, dy = x - spot.x, y - spot.y
+					-- A pill: the distance to its middle line.
+					local across = math.max(0, math.abs(dx) - (halfWidth - halfHeight))
+					if
+						across ^ 2 + (dy - lift * stud) ^ 2 <= halfHeight ^ 2
+						or (not hasModel and dx * dx + dy * dy <= (token.size * stud / 2) ^ 2)
+					then
 						hidden += 1
 						break
 					end
@@ -254,7 +275,7 @@ local function covered(diameter: number, width: number, height: number): (number
 			end
 		end
 	end
-	return hidden / all, radius * 2
+	return hidden / all
 end
 
 return T.suite("Find markers (#197, ADR 0026)", function(test)
@@ -368,66 +389,113 @@ return T.suite("Find markers (#197, ADR 0026)", function(test)
 		T.equal(#s.terrain:GetChildren(), 0)
 	end)
 
-	test("in the ball: models without a plate, tokens without a rarity colour", function()
-		local s = start(844, 390, true)
-		local ball = s.ball(8)
+	test("in the ball: every find keeps its rarity's colour and its stars or the crown", function()
+		for _, withoutKit in { false, true } do
+			local s = start(844, 390, true, withoutKit)
+			local ball = s.ball(12.46)
+			for _, id in IDS do
+				s.send("Collect", nil, id)
+			end
+			T.equal(if s.models() then #s.models():GetChildren() else 0, if withoutKit then 0 else 5)
+			for index, id in IDS do
+				local tier = RarityConfig.Tiers[Finds.Items[id].Rarity]
+				local attachment = ball:FindFirstChild(`FindInBall_{index}`)
+				T.equal(attachment:GetAttribute("FindId"), id)
+				local gui = attachment.FindBillboard
+				local plate = find(gui, "Plate")
+				sameColour(rgbOf(plate.BackgroundColor3), Ui.Colours.Outline, "the plate is its own dark edge")
+				if tier.Stars > 0 then
+					local label = find(plate, "Stars")
+					T.equal(label.Text, string.rep("★", tier.Stars), `{id}: stars`)
+					sameColour(rgbOf(label.TextColor3), tier.Color, `{id}: rarity colour`)
+					T.equal(label.Font.Name, Ui.Fonts.Bold, "theme font")
+					T.isTrue(contrast(tier.Color, Ui.Colours.Outline) >= 4.5, `{id}: contrast`)
+				else
+					T.equal(find(plate, "Crown"):GetAttribute("Icon"), "Crown")
+				end
+				local isModel = not withoutKit and Visual.Templates[id] ~= nil
+				T.equal(find(gui, "Token") == nil, isModel, `{id}: a token only without a model`)
+				if not isModel then
+					sameColour(rgbOf(find(gui, "Disc").BackgroundColor3), tier.FillColor, `{id}: the full hue`)
+				end
+			end
+			s.send("ClearBall")
+			T.equal(#ball:GetChildren(), 0, "sold")
+			T.equal(if s.models() then #s.models():GetChildren() else 0, 0)
+			T.equal(s.attributes[names.ClientInBall], 0)
+		end
+	end)
+
+	test("in the ball: markers grow with it, keep their shape, and all stars have the same size", function()
+		local s = start(844, 390, true, false)
+		local smallest = ZonesConfig.OpticsBase * ZonesConfig.OpticsStartFraction
+		local ball = s.ball(smallest)
 		for _, id in IDS do
 			s.send("Collect", nil, id)
 		end
-		T.equal(#s.models():GetChildren(), 5, "Jan's models stay in the ball")
-		local guis = 0
-		for index, id in IDS do
-			local attachment = ball:FindFirstChild(`FindInBall_{index}`)
-			T.equal(attachment:GetAttribute("FindId"), id)
-			local gui = attachment:FindFirstChildOfClass("BillboardGui")
-			T.equal(gui == nil, Visual.Templates[id] ~= nil, `{id}: a billboard only without a model`)
-			if gui then
-				guis += 1
-				T.equal(find(gui, "Plate"), nil)
-				sameColour(rgbOf(find(gui, "Disc").BackgroundColor3), Ui.Colours.Secondary, "neutral")
-			end
-		end
-		T.equal(guis, 1)
-		s.send("ClearBall")
-		T.equal(#ball:GetChildren(), 0, "sold")
-		T.equal(#s.models():GetChildren(), 0)
-		T.equal(s.attributes[names.ClientInBall], 0)
-	end)
-
-	test("in the ball: a token grows with the ball and stays a round share of it", function()
-		local s = start(844, 390, true)
-		local smallest = ZonesConfig.OpticsBase * ZonesConfig.OpticsStartFraction
-		local ball = s.ball(smallest)
-		s.send("Collect", nil, "PineCone")
-		local attachment = ball:FindFirstChild("FindInBall_1")
 		for _, diameter in { smallest, 4, 12.46, ZonesConfig.VisualCap } do
 			ball.Size = roblox.Vector3.one * diameter
 			s.h.fire(ball, "prop:Size")
-			local size = attachment.FindBillboard.Size
-			T.equal(size.X.Scale, size.Y.Scale)
-			T.isTrue(size.X.Scale <= Look.InBall.MaxShare * diameter + 1e-4, `{diameter}: {size.X.Scale} studs`)
-			local out = attachment.Position.Magnitude - diameter / 2
-			T.isTrue(out > 0 and out < BallConfig.HoldGap, `{diameter}: {out} studs out, short of the character`)
+			local size = FindView.inBallSize(Visual, diameter)
+			local starSize: number? = nil
+			for index, id in IDS do
+				local attachment = ball:FindFirstChild(`FindInBall_{index}`)
+				local gui = attachment.FindBillboard
+				-- Large, so that rounding to whole pixels does not matter.
+				local stud = 400 / size
+				local canvas = draw(s.h, gui, stud)
+				local x, y, w, h = s.h.rect(find(canvas, "Plate"))
+				local stars = RarityConfig.Tiers[Finds.Items[id].Rarity].Stars
+				T.near(w / h, FindView.plateAspect(Visual, stars), 1e-3, `{id}: the shape of the plate`)
+				local label = find(canvas, "Stars")
+				if label then
+					local _, _, lw, lh = s.h.rect(label)
+					local fitted, drawn = TextMetrics.fit(label.Font.Name, label.Text, 1000, lw, lh)
+					T.isTrue(drawn <= w - 0.2 * h, `{id}: the stars end before the round ends`)
+					if Visual.Templates[id] then
+						starSize = starSize or fitted
+						T.equal(fitted, starSize, `{id}: the same stars for every rarity`)
+						T.isTrue(fitted >= 0.7 * h, `{id}: the stars fill the plate`)
+					end
+				end
+				local token = find(canvas, "Token")
+				if token then
+					local tx, ty, tw, th = s.h.rect(token)
+					T.near(tw, th, 1e-2, "round")
+					T.isTrue(tw / stud <= Look.InBall.MaxShare * diameter + 1e-3, `{diameter}: {tw / stud} studs`)
+					T.near(x + w / 2, tx + tw / 2, 1e-2, "one above the other")
+					local _, gemY, _, gemHeight = s.h.rect(find(canvas, "Gem"))
+					T.isTrue(y + h < gemY + gemHeight / 2 - gemHeight * 0.71, "the plate leaves the shape free")
+					-- SizeOffset keeps the token's centre on the attachment.
+					local middle = canvas.AbsoluteSize.Y * (0.5 + gui.SizeOffset.Y)
+					T.near(ty + th / 2, middle, 1e-2, "centred on its place")
+					local out = attachment.Position.Magnitude - diameter / 2
+					T.isTrue(out > 0 and out < BallConfig.HoldGap, `{diameter}: {out} studs out`)
+				end
+			end
+		end
+		-- Nothing is a fixed number of pixels, so small balls keep the same shares.
+		for _, item in ball:GetDescendants() do
+			T.isTrue(item.ClassName ~= "UIStroke", "no pixel edge")
+			if item:IsA("GuiObject") and not item:FindFirstAncestor("Crown") then
+				T.equal(item.Size.X.Offset + item.Size.Y.Offset, 0, item.Name)
+			end
 		end
 	end)
 
-	test("in the ball: 24 tokens with their edges leave two thirds of the snow, at the game's camera", function()
+	test("in the ball: the markers of 24 finds leave most of the snow, edges counted, at the game's camera", function()
 		for _, screen in { { 667, 302 }, { 844, 390 }, { 1366, 800 }, { 1920, 1080 } } do
 			for _, diameter in
 				{ ZonesConfig.OpticsBase * ZonesConfig.OpticsStartFraction, 4, 12.46, ZonesConfig.VisualCap }
 			do
-				local share, pixels = covered(diameter, screen[1], screen[2])
-				T.isTrue(share <= 1 / 3, `{diameter} studs, {pixels} px on {screen[1]} x {screen[2]}: {share}`)
-			end
-		end
-		-- Nothing in a token is a fixed number of pixels, so this holds at every size.
-		local s = start(667, 302, true)
-		local ball = s.ball(4)
-		s.send("Collect", nil, "PineCone")
-		for _, item in ball:GetDescendants() do
-			T.isTrue(item.ClassName ~= "UIStroke", "no pixel edge")
-			if item:IsA("GuiObject") then
-				T.equal(item.Size.X.Offset + item.Size.Y.Offset, 0, item.Name)
+				local where = `{diameter} studs on {screen[1]} x {screen[2]}`
+				for stars = 1, 5 do
+					local share = covered(diameter, screen[1], screen[2], stars, true)
+					T.isTrue(share <= 0.31, `{where}: {share} under plates with {stars} stars`)
+				end
+				-- The pine cone; tokens with more stars are only there when the kit is missing.
+				local share = covered(diameter, screen[1], screen[2], 1, false)
+				T.isTrue(share <= 0.31, `{where}: {share} under tokens with one star`)
 			end
 		end
 	end)
@@ -436,7 +504,7 @@ return T.suite("Find markers (#197, ADR 0026)", function(test)
 	test("worst case: one billboard per find in the world, and the instances with the models", function()
 		local points = WorldRules.Worlds.world1.Counts.FindPoint.Max * ZonesConfig.ZonesPerWorld
 		-- Every find the same: without a model, with stars, with the crown.
-		for id, expected in { PineCone = 1896, Edelweiss = 1296, YetiFootprint = 1776 } do
+		for id, expected in { PineCone = 1920, Edelweiss = 1392, YetiFootprint = 1944 } do
 			local s = start(844, 390, true)
 			local ball = s.ball(8)
 			for slot = 1, points do
@@ -446,7 +514,7 @@ return T.suite("Find markers (#197, ADR 0026)", function(test)
 				s.send("Collect", nil, id)
 			end
 			T.equal(count(s.terrain, "BillboardGui"), points)
-			T.equal(count(ball, "BillboardGui"), if id == "PineCone" then Visual.MaxInBall else 0)
+			T.equal(count(ball, "BillboardGui"), Visual.MaxInBall)
 			T.equal(s.attributes[names.ClientInBall], Visual.MaxInBall)
 			local models = if s.models() then count(s.models()) else 0
 			T.equal(count(s.terrain) + count(ball) + models, expected, id)
