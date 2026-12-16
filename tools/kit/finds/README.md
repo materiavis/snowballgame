@@ -40,7 +40,7 @@ Every template is a Model named after the find, with two children:
 
 | Child | What it is |
 |---|---|
-| `Mesh` | The `MeshPart`: only the look. Anchored, `CanCollide`, `CanQuery` and `CanTouch` off. `Size` and `InitialSize` are the `meshSize` of `parts.json`. |
+| `Mesh` | The `MeshPart`: only the look. Anchored, `CanCollide`, `CanQuery` and `CanTouch` off. `Size` and `InitialSize` are the `meshSize` of `parts.json`. It sits at the `meshCentre` of `parts.json`, turned exactly 180° about Y, because the Roblox mesh importer turns the mesh's front from +Z to −Z (D4 in `docs/kits/welt1-plan.md`, #203). |
 | `Foot` | The `PrimaryPart`: invisible, anchored, unrotated, as wide and deep as the mesh and 0.25 studs high. Its underside is the mesh's underside (y 0). It blocks nothing and is not found by queries or touches. |
 
 No tags, no attributes, no scale range and no collision, as the issue says. The script stops if

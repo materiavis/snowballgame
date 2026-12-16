@@ -1,8 +1,9 @@
 --!strict
 -- Find display (#40, concept 7.7, 8.5, ADR 0016): the client accepts only catalogue finds and
--- valid slots, spreads the finds stuck in the ball over its surface and sizes them with the ball.
--- Source checks: no part is created (nothing local can collide), and a sale clears the ball's
--- finds. What a marker looks like is in FindMarker.spec.
+-- valid slots, spreads the finds stuck in the ball over its surface, sizes them with the ball,
+-- and shows every rarity with its colour and stars or crown (never colour alone). Source checks:
+-- no part is built (finds are kit clones or billboards), and a sale clears the ball's finds.
+-- What a marker looks like is in FindMarker.spec.
 
 local fs = require("@lune/fs")
 local T = require("../../../TestKit")
@@ -12,8 +13,8 @@ local FindView = require("../../../../src/places/simulator/client/FindController
 
 local Finds = E.Config.Finds
 local Visual = Finds.Visual
-local FOLDER = "src/places/simulator/client/FindController"
-local CONTROLLER = `{FOLDER}/init.luau`
+local CONTROLLER = "src/places/simulator/client/FindController/init.luau"
+local MARKER = "src/places/simulator/client/FindController/FindMarker.luau"
 
 local function code(path: string): string
 	local lines = {}
@@ -67,14 +68,37 @@ return T.suite("FindController view (7.7, 8.5)", function(test)
 		T.equal(FindView.inBallSize(Visual, 1000), Visual.InBallMaxStuds)
 	end)
 
-	test("the controller draws billboards, never parts, and only for its own player", function()
-		for _, name in fs.readDir(FOLDER) do
-			for class in string.gmatch(code(`{FOLDER}/{name}`), 'Instance%.new%("(%w+)"') do
-				T.equal(string.find(class, "Part", 1, true), nil, `{name} creates no {class}`)
+	test("8.5: the plate is a round disc for one star or crown and gets wider with the stars", function()
+		T.equal(FindView.plateAspect(Visual, 0), 1, "the crown")
+		T.equal(FindView.plateAspect(Visual, 1), 1)
+		for glyphs = 2, 5 do
+			T.isTrue(FindView.plateAspect(Visual, glyphs) > FindView.plateAspect(Visual, glyphs - 1), `{glyphs}`)
+		end
+	end)
+
+	test("8.5: every find's rarity has a colour and stars or a crown", function()
+		local stars = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5 }
+		for id, item in Finds.Items do
+			local info = E.Rarity.get(item.Rarity)
+			T.isTrue(info.symbol ~= "", `{id} has a symbol`)
+			T.equal(#info.rgb, 3, `{id} has a colour`)
+			if stars[item.Rarity] then
+				T.equal(info.stars, stars[item.Rarity], `{id} stars`)
+			else
+				T.equal(info.symbol, "👑", "the secret find shows the crown")
 			end
 		end
+	end)
+
+	test("the controller builds no parts and draws only its own player", function()
 		local source = code(CONTROLLER)
+		local marker = code(MARKER)
+		for _, text in { source, marker } do
+			T.equal(string.find(text, 'Instance.new("Part")', 1, true), nil, "no part (models are kit clones)")
+			T.equal(string.find(text, 'Instance.new("MeshPart")', 1, true), nil)
+		end
 		T.isTrue(string.find(source, "attachment.Parent = Workspace.Terrain", 1, true) ~= nil)
+		T.isTrue(string.find(source, "<= Visual.MaxDistance", 1, true) ~= nil, "models beyond MaxDistance hidden")
 		T.isTrue(
 			string.find(source, "child:GetAttribute(BallConfig.OwnerAttribute) == player.UserId", 1, true) ~= nil,
 			"finds in the ball only on the own ball"

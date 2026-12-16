@@ -28,11 +28,13 @@ export type MapView = {
 
 export type Event = {
 	-- Unlock: bought a zone. Teleport: zone teleport accepted. Enter: now counted in a zone.
-	-- Reset: Studio switch reset the unlocks. Refused: nothing changed.
-	kind: "Unlock" | "Teleport" | "Enter" | "Reset" | "Refused",
-	action: "Unlock" | "Teleport" | "Enter" | "Reset",
+	-- Reset: Studio switch reset the unlocks. Grant: Studio switch unlocked zones `from`..`zone`.
+	-- Refused: nothing changed.
+	kind: "Unlock" | "Teleport" | "Enter" | "Reset" | "Grant" | "Refused",
+	action: "Unlock" | "Teleport" | "Enter" | "Reset" | "Grant",
 	userId: number,
 	zone: any,
+	from: number?,
 	price: number?,
 	reason: string,
 	refusal: string?,
@@ -62,6 +64,7 @@ export type Core = {
 	startZone: (userId: number) -> number?,
 	current: (userId: number) -> number?,
 	resetUnlocks: (userId: number, reason: string) -> (boolean, any),
+	grantUnlocks: (userId: number, last: any, reason: string) -> (boolean, any),
 	refuse: (userId: number, action: any, zone: any, reason: string, refusal: string) -> (boolean, string),
 	forget: (userId: number) -> (),
 	subscribe: (listener: (event: Event) -> ()) -> () -> (),
@@ -310,6 +313,32 @@ function ZoneCore.new(deps: Deps): Core
 		return true, 1
 	end
 
+	-- Studio switch only (ZoneGrantUnlocks): unlocks every zone of this world up to `last` without
+	-- coins, barrier, cap or map checks, so a playtest can reach zones whose predecessors are not
+	-- built yet. Purchase and teleport rules stay untouched; lastZone is not moved.
+	local function grantUnlocks(userId: number, last: any, reason: string): (boolean, any)
+		if not inWorld(last) then
+			return refuse(userId, "Grant", last, reason, R.BadZone)
+		end
+		local sim, set, why = readProfile(userId)
+		if sim == nil or set == nil then
+			return refuse(userId, "Grant", last, reason, why :: string)
+		end
+		local first = last
+		for zone = 1, last do
+			if inWorld(zone) then
+				sim.unlockedZones[tostring(zone)] = true
+				first = math.min(first, zone)
+			end
+		end
+		-- Never lowered: zones above `last` that were already unlocked stay unlocked.
+		if type(sim.highestZone) ~= "number" or sim.highestZone < last then
+			sim.highestZone = last
+		end
+		emit({ kind = "Grant", action = "Grant", userId = userId, zone = last, from = first, reason = reason })
+		return true, last
+	end
+
 	local function subscribe(listener: (event: Event) -> ()): () -> ()
 		table.insert(listeners, listener)
 		return function()
@@ -333,6 +362,7 @@ function ZoneCore.new(deps: Deps): Core
 			return currentZone[userId]
 		end,
 		resetUnlocks = resetUnlocks,
+		grantUnlocks = grantUnlocks,
 		refuse = refuse,
 		forget = function(userId: number)
 			lastTeleport[userId] = nil

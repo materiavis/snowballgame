@@ -323,8 +323,21 @@ function Harness.new(): Harness
 						end,
 					})
 				end,
+				-- A thread of its own, so the callback may wait. Errors still reach the test.
 				spawn = function(callback: (...any) -> (), ...: any)
-					callback(...)
+					coroutine.wrap(callback)(...)
+				end,
+				wait = function(seconds: number): number
+					local thread = coroutine.running()
+					table.insert(timers, {
+						at = now + seconds,
+						callback = function()
+							local ok, problem = coroutine.resume(thread)
+							assert(ok, problem)
+						end,
+					})
+					coroutine.yield()
+					return seconds
 				end,
 			},
 		}

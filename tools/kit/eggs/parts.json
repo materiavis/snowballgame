@@ -132,6 +132,108 @@
         ],
         "widestY": 1.4243
       }
+    },
+    {
+      "template": "Egg2_1",
+      "part": "Egg2",
+      "role": "prop (the egg model of egg 2, Alpen, zone 5)",
+      "variant": 1,
+      "seed": 17701,
+      "mesh": "glb/Egg2_1.glb",
+      "glbSha256": "53e1049b08868baff252aef413c58a984ec39a758c9be5cfd3feaa0440dffc3e",
+      "triangles": 1184,
+      "budget": 1200,
+      "size": [
+        2.5,
+        3.5,
+        2.5
+      ],
+      "meshSize": [
+        2.5,
+        3.5,
+        2.5
+      ],
+      "meshCentre": [
+        0.0,
+        1.75,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "tags": [],
+      "attributes": {},
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "collide": false,
+          "size": [
+            2.5,
+            0.25,
+            2.5
+          ],
+          "position": [
+            0.0,
+            0.125,
+            0.0
+          ],
+          "tags": [],
+          "attributes": {}
+        }
+      ],
+      "front": "white flake centred on +Z (x = 0) above the red band",
+      "pattern": {
+        "segments": 32,
+        "rings": 14,
+        "bandY": [
+          1.4243,
+          1.8643
+        ],
+        "flakePoints": 6,
+        "flakes": [
+          {
+            "theta": 0.0,
+            "y": 2.47,
+            "radius": 0.29
+          },
+          {
+            "theta": 1.3163,
+            "y": 2.6885,
+            "radius": 0.2306
+          },
+          {
+            "theta": 2.5802,
+            "y": 2.5753,
+            "radius": 0.2661
+          },
+          {
+            "theta": 3.6738,
+            "y": 2.5166,
+            "radius": 0.2632
+          },
+          {
+            "theta": 4.9626,
+            "y": 2.3987,
+            "radius": 0.2689
+          },
+          {
+            "theta": 1.1821,
+            "y": 0.6315,
+            "radius": 0.2186
+          },
+          {
+            "theta": 3.1783,
+            "y": 0.7216,
+            "radius": 0.225
+          },
+          {
+            "theta": 5.2036,
+            "y": 0.7075,
+            "radius": 0.2192
+          }
+        ],
+        "widestY": 1.4243
+      }
     }
   ]
 }

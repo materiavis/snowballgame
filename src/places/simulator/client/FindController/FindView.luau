@@ -11,8 +11,6 @@ local GOLDEN_ANGLE = math.pi * (3 - math.sqrt(5))
 local STRIDE = 7
 
 export type Vector = { x: number, y: number, z: number }
-export type Badge = { width: number, height: number, crown: number, gap: number }
-export type InBallShape = { width: number, height: number, strip: number, offset: number }
 
 -- True for a find id of the catalogue.
 function FindView.isFind(findsConfig: any, findId: any): boolean
@@ -44,27 +42,40 @@ function FindView.inBallSize(visual: any, diameter: number): number
 	return math.clamp(diameter * visual.InBallShare, visual.InBallMinStuds, visual.InBallMaxStuds)
 end
 
--- The badge of a find in the world with `stars` stars (0: the crown), in pixels without its frames.
--- `px` scales base pixels (Layout.px).
-function FindView.badge(config: any, px: (base: number) -> number, stars: number): Badge
-	local starSize = px(config.StarSize)
-	local content = if stars > 0 then math.ceil(stars * config.StarEms * starSize) else px(config.Crown)
-	return {
-		width = content + 2 * px(config.PaddingX),
-		height = px(config.Height),
-		crown = px(config.Crown),
-		gap = px(config.Gap),
-	}
+-- A placeholder token in a ball of `diameter` studs: never more than its share of the ball, however
+-- small the ball is, and moved outwards so the ball's curve hides less of it. `size` is the size
+-- of a find in this ball.
+function FindView.inBallToken(look: any, size: number, diameter: number): { size: number, distance: number }
+	local token = math.min(size, diameter * look.MaxShare)
+	return { size = token, distance = diameter / 2 + token * look.Lift }
 end
 
--- A find in the ball as shares of its size: the whole marker, and the strip with the stars or the
--- crown. `offset` keeps the token's centre, not the marker's, on the ball's surface.
-function FindView.inBallShape(config: any, stars: number): InBallShape
-	local content = if stars > 0 then stars * config.StarWidth else config.Crown
-	local strip = content + config.StripPadding
-	local width = math.max(1, strip)
-	local height = config.StripTop + config.StripHeight
-	return { width = width, height = height, strip = strip, offset = (0.5 - height / 2) / height }
+-- Width / height of the plate behind `glyphs` stars or a crown over a model: the symbol plus
+-- the same padding at the ends as above and below it, never narrower than a circle.
+function FindView.plateAspect(visual: any, glyphs: number): number
+	local share = visual.PlateSymbolShare
+	return math.max(1, math.max(glyphs, 1) * visual.GlyphAspect * share + (1 - share))
+end
+
+-- Name of the kit template a find is drawn with, or nil: then it is drawn as the placeholder.
+function FindView.templateName(visual: any, findId: any): string?
+	local name = if type(findId) == "string" then visual.Templates[findId] else nil
+	return if type(name) == "string" and name ~= "" then name else nil
+end
+
+-- Factor that scales a template whose largest dimension is `largest` studs to `size` studs, or
+-- nil for a template without extent (drawn as the placeholder).
+function FindView.modelScale(largest: number, size: number): number?
+	if not (largest > 0 and largest < math.huge) then
+		return nil
+	end
+	return size / largest
+end
+
+-- Distance from the ball centre to the bottom of a model of `height` studs stuck in a ball of
+-- `diameter` studs: InBallSinkShare of its height lies under the surface.
+function FindView.inBallBase(visual: any, diameter: number, height: number): number
+	return math.max(0, diameter / 2 - height * visual.InBallSinkShare)
 end
 
 return table.freeze(FindView)

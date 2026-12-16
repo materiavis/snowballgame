@@ -94,25 +94,51 @@ local Finds = {
 	SpawnCheckInterval = 0.25,
 	PickupCheckInterval = 0.1,
 
-	-- How a find looks on the client (Spielraum 7.7: models and the spawn effect): a token in the
-	-- rarity colour and a badge with its stars or the crown, never colour alone (8.5). Sizes in
-	-- studs; a find further away than MaxDistance is not drawn (mobile, ADR 0003 R2). Pixels and
-	-- the parts of the marker are in Config.PetUi.FindMarker.
+	-- How a find looks on the client (Spielraum 7.7: models and the spawn effect). A find with a
+	-- template in the finds kit shows that model with its stars (or crown) in the rarity colour
+	-- over it; a find without one shows the placeholder: a disc in the rarity colour with its
+	-- stars (or crown) under it. Never colour alone (8.5). Sizes in studs (largest dimension of a
+	-- model); a find further away than MaxDistance is not drawn (mobile, ADR 0003 R2).
 	Visual = table.freeze({
-		SizeStuds = 2.5, -- the token; the badge over it keeps one pixel size at every distance
-		HeightAboveGround = 0.5, -- lower edge of the token above the point, so snow never cuts it
+		-- The finds kit (world/kits/finds.rbxmx), mounted by places/world1.project.json under
+		-- ReplicatedStorage with this name (#232). Find id -> template (a Model) in it. A find
+		-- without an entry here or without that template in the kit is drawn as the placeholder.
+		-- PineCone has no model yet (#179 open question 1).
+		ModelsName = "FindModels",
+		Templates = table.freeze({
+			ChocolateBar = "ChocolateBar_1",
+			Edelweiss = "Edelweiss_1",
+			RockCrystal = "RockCrystal_1",
+			GoldenCowbell = "GoldenCowbell_1",
+			YetiFootprint = "YetiFootprint_1",
+		}),
+		-- Client-only folder in Workspace that holds the drawn models.
+		ModelFolderName = "FindModelsClient",
+		-- Share of a model's height that sticks into the ball (7.7 "im Ball stecken").
+		InBallSinkShare = 0.35,
+		-- Seconds between the checks that hide models at points beyond MaxDistance.
+		CullInterval = 0.5,
+		MarkerGap = 0.2, -- studs between a model's top and its stars or crown
+		-- Over a model the stars or crown sit on a small plate in the rarity colour (8.5: colour
+		-- and symbol): the crown emoji ignores TextColor3, so the plate carries the colour.
+		-- Symbol height as a share of the plate height; the rest is the padding round it.
+		PlateSymbolShare = 0.7,
+		-- Width of one star or crown per unit of its height, to fit the plate to the symbol
+		-- (1 crown -> a round disc, 5 stars -> a pill).
+		GlyphAspect = 1,
+		SizeStuds = 2.5,
+		StrokeThickness = 2, -- px, white ring round the disc
+		CornerShare = 0.5, -- UICorner radius as a share of the side: 0.5 draws a circle
+		SymbolHeightShare = 0.4, -- of the billboard height, under the disc
+		HeightAboveGround = 1.5, -- billboard centre above the point
 		MaxDistance = 150,
 		-- Finds stuck in the own ball (7.7 "Man sieht die Funde im Ball stecken"), up to
 		-- MaxInBall of them; every find still counts for the sale. Size as a share of the ball's
-		-- diameter, clamped to the stud limits. The smallest ball is 1.6 studs: with a higher
-		-- minimum 24 finds would hide it.
+		-- diameter, clamped to the stud limits.
 		MaxInBall = 24,
-		InBallShare = 0.16,
-		InBallMinStuds = 0.3,
+		InBallShare = 0.22,
+		InBallMinStuds = 0.6,
 		InBallMaxStuds = 3,
-		-- Moved towards the camera by this share of its size, so the ball's curve cuts less of the
-		-- marker. At the largest size that is 1 stud: the character holds the ball at 1.5.
-		InBallLift = 0.33,
 		-- Ball effect of the secret find: Roblox's built-in Sparkles (no asset), in the Secret
 		-- rarity colour. Other players' balls show it too.
 		EffectName = "FindBallEffect",
@@ -155,6 +181,8 @@ local Finds = {
 		-- Client-local on the LocalPlayer (FindController).
 		ClientVisible = "FindClientVisible",
 		ClientInBall = "FindClientInBall",
+		-- On each drawn find's Attachment: "Model" (kit model) or "Placeholder" (disc).
+		ClientVisual = "FindVisual",
 	}),
 }
 
