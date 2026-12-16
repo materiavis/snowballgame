@@ -45,12 +45,14 @@ local UiTheme = {
 	Price = table.freeze({ LongestEms = 4.1, LineHeight = 1.21, PaddingX = 1, IconFraction = 0.8, IconGap = 4 }),
 	IconButton = table.freeze({ IconFraction = 0.66, DisabledIconTransparency = 0.55 }),
 	Badge = table.freeze({ Height = 22, Dot = 15, DigitWidth = 9, Overhang = 7, Max = 99 }),
-	Tooltip = table.freeze({ Height = 32, Gap = 8, PaddingX = 10, KeyHeight = 22, ZIndex = 50 }),
+	Tooltip = table.freeze({ Height = 32, Gap = 8, PaddingX = 10, KeyHeight = 22, KeyPaddingX = 5, ZIndex = 50 }),
+	-- Names of the D-pad keys in a tooltip.
+	DPadKeys = table.freeze({ Up = "D-pad ↑", Down = "D-pad ↓", Left = "D-pad ←", Right = "D-pad →" }),
 	Toggle = table.freeze({ Width = 84, TrackHeight = 34, Knob = 26, Inset = 4 }),
 	Card = table.freeze({ TintTransparency = 0.72, TintHeight = 0.45, MarkHeight = 24, MarkIcon = 16, MarkInset = 6 }),
-	Currency = table.freeze({ IconInset = 6, PaddingRight = 12, GainWidth = 90 }),
+	Currency = table.freeze({ IconInset = 6, PaddingRight = 12 }),
 	Scroll = table.freeze({ Thickness = 6, Gap = 6, Rail = 2 }),
-	Message = table.freeze({ Icon = 20, Gap = 6 }),
+	Message = table.freeze({ Icon = 20, Gap = 6, PaddingX = 10, PaddingY = 4 }),
 	Tabs = table.freeze({ MarkerWidth = 0.4, MarkerHeight = 3, MarkerBottom = 0.86 }),
 	State = table.freeze({ Icon = 34, Gap = 8, MeetFraction = 0.45 }),
 

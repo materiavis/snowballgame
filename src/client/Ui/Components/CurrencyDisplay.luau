@@ -25,8 +25,11 @@ export type CurrencyDisplay = {
 	value: TextLabel,
 	set: (balance: number?) -> (),
 	-- While held, a gain waits: the balance before it stays until release, then it counts up. For
-	-- an amount that is still flying here. Less, or no balance, always shows at once.
+	-- an amount that is still flying here. Less, or no balance, always shows at once. The flying
+	-- amount was the "+X", so a gain that waited shows none of its own.
 	hold: (held: boolean) -> (),
+	-- Where "+X" stands, from the right edge, and how wide it may be. nil: no room, no "+X".
+	placeGain: (offset: number, width: number?) -> (),
 }
 
 local CurrencyDisplay = {}
@@ -58,7 +61,7 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 	gain.TextColor3 = Theme.Colours.Success
 	gain.TextXAlignment = Enum.TextXAlignment.Left
 	gain.Position = UDim2.new(1, config.IconInset, 0, 0)
-	gain.Size = UDim2.new(0, config.GainWidth, 1, 0)
+	gain.Size = UDim2.new(0, Ui.Hud.GainWidth, 1, 0)
 	gain.Visible = false
 	Style.worldText(gain)
 	gain.Parent = root
@@ -79,6 +82,7 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 	local from = 0
 	local counting: Tween? = nil
 	local gainToken = 0
+	local hasGainRoom = true
 	local held = false
 	local waiting: number? = nil -- the balance that came while held
 
@@ -98,7 +102,7 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 
 	local function showGain(amount: number)
 		local formatGain = spec.formatGain
-		if formatGain == nil then
+		if formatGain == nil or not hasGainRoom then
 			return
 		end
 		gainToken += 1
@@ -126,7 +130,7 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 		tween:Play()
 	end
 
-	local function set(nextBalance: number?)
+	local function set(nextBalance: number?, quiet: boolean?)
 		if held and nextBalance and balance and nextBalance > balance then
 			waiting = nextBalance
 			return
@@ -142,7 +146,7 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 			value.Text = Ui.Text.Missing
 		elseif DisplayMath.shouldCount(previous, nextBalance) then
 			local grown = DisplayMath.gain(previous, nextBalance)
-			if grown then
+			if grown and not quiet then
 				showGain(grown)
 			end
 			from = previous :: number
@@ -167,12 +171,29 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 				value.Text = spec.format(from)
 			end
 		elseif waiting then
-			set(waiting)
+			set(waiting, true)
+		end
+	end
+
+	local function placeGain(offset: number, width: number?)
+		hasGainRoom = width ~= nil
+		gain.Position = UDim2.new(1, offset, 0, 0)
+		gain.Size = UDim2.new(0, width or 0, 1, 0)
+		if width == nil then
+			gain.Visible = false
 		end
 	end
 
 	root.Destroying:Connect(stop)
-	return table.freeze({ root = root, value = value, set = set, hold = hold })
+	return table.freeze({
+		root = root,
+		value = value,
+		set = function(nextBalance: number?)
+			set(nextBalance)
+		end,
+		hold = hold,
+		placeGain = placeGain,
+	})
 end
 
 return table.freeze(CurrencyDisplay)

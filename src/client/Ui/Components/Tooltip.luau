@@ -13,6 +13,8 @@ local Tokens = Theme.Tokens
 export type Spec = {
 	text: string,
 	key: (() -> string?)?,
+	-- Connects `changed` to whatever changes the key, e.g. another input device.
+	onKeyChanged: ((changed: () -> ()) -> ())?,
 	autoLocalize: boolean?, -- false when the text carries a value
 }
 
@@ -64,6 +66,13 @@ local function build(spec: Spec): Frame
 		cap.BackgroundTransparency = 0
 		cap.Size = UDim2.fromOffset(config.KeyHeight, config.KeyHeight)
 		Style.corner(cap, UDim.new(0, Tokens.Radius.Small))
+		if utf8.len(key) ~= 1 then
+			-- One letter stands in the middle of a square cap, a longer name needs room beside it.
+			local capPadding = Instance.new("UIPadding")
+			capPadding.PaddingLeft = UDim.new(0, config.KeyPaddingX)
+			capPadding.PaddingRight = UDim.new(0, config.KeyPaddingX)
+			capPadding.Parent = cap
+		end
 	end
 	return root
 end
@@ -72,6 +81,7 @@ end
 -- e.g. why a tapped button does nothing.
 function Tooltip.attach(target: GuiObject, spec: Spec): (text: string, seconds: number, autoLocalize: boolean?) -> ()
 	local shown: Frame? = nil
+	local isName = false -- shows the name, not a reason
 
 	local function hide()
 		if shown then
@@ -107,6 +117,7 @@ function Tooltip.attach(target: GuiObject, spec: Spec): (text: string, seconds: 
 		created:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 		created.Parent = layer
 		shown = created
+		isName = content == spec
 	end
 
 	target.InputBegan:Connect(function(input)
@@ -125,6 +136,13 @@ function Tooltip.attach(target: GuiObject, spec: Spec): (text: string, seconds: 
 	target.SelectionLost:Connect(hide)
 	target:GetPropertyChangedSignal("Visible"):Connect(hide)
 	target.Destroying:Connect(hide)
+	if spec.onKeyChanged then
+		spec.onKeyChanged(function()
+			if shown and isName then
+				show(spec)
+			end
+		end)
+	end
 
 	return function(text: string, seconds: number, autoLocalize: boolean?)
 		show({ text = text, autoLocalize = autoLocalize })

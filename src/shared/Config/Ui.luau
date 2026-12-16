@@ -31,19 +31,25 @@ local Ui = {
 
 	Hud = {
 		CoinsWidth = 168, -- "999.9Qa" beside the icon at 18 px or more
-		BallSizeWidth = 130,
-		MenuButtonWidth = 120,
-		-- The load hint sits in the top row (#90: under the ball size is now the progress bar),
-		-- right of the ball size in the Simulator and centred in the Lobby, one row high.
+		GainWidth = 90, -- "+3.4K" right of Coins, less where there is less room
+		GainMinWidth = 40, -- with less room than this there is no "+X"
+		-- Ball size panel: caption and value, the bar under them. Between these widths it makes room
+		-- for what stands left of it, else it goes into the second row (narrow portrait screens).
+		BallSizeWidth = 172,
+		BallSizeMinWidth = 150,
+		BallPanel = table.freeze({ PaddingX = 8, Top = 3, Value = 30, Bar = 19, Bottom = 8, CaptionShare = 0.4 }),
+		ZoneNameHeight = 22, -- hangs from the ball size panel
+		ZoneNameInset = 10,
+		-- Where only one row of menu buttons fits above the joystick (568 x 262), this many stand in
+		-- it and the next one beside Coins. That leaves the pop-up the middle.
+		MenuRowMax = 3,
+		-- The load hint: top row, right of the ball size in the Simulator, centred in the Lobby.
 		HintWidth = 300,
+		-- Room kept for features that do not exist yet (Layout.hud, `reserved`): event and boost rows
+		-- top right, in the place #46 uses, and the Rebirth button at the bottom centre.
+		Reserved = table.freeze({ EventWidth = 170, EventRowGap = 6, EventRows = 3, RebirthWidth = 220 }),
 		-- Caption ("Coins") share of a HUD panel's height; the value takes the rest.
 		CaptionFraction = 0.35,
-		-- Progress bar under the ball size (#90): same width as the ball size field. The zone
-		-- name under it shrinks down to ZoneNameMinHeight on short screens to stay off the ball.
-		ProgressGap = 3,
-		ProgressBarHeight = 16,
-		ZoneNameHeight = 16,
-		ZoneNameMinHeight = 10,
 	},
 
 	-- Left-edge menu buttons (concept 10.2, #90), top to bottom. A button other than Upgrades is
@@ -265,11 +271,9 @@ local Ui = {
 		Lobby = "Lobby",
 		-- Lobby HUD (#90).
 		SnowCoins = "Snow Coins",
-		-- Progress bar and zone name (#90): shown while the zone or the size is unknown.
+		-- Zone name and zone maximum (#90): shown while the zone or the size is unknown.
 		ZoneNamePlaceholder = "–",
 		ProgressPlaceholder = "–",
-		-- Between the ball size and the zone maximum on the progress bar ("1.2 m / 2 m").
-		ProgressSeparator = " / ",
 		-- Pop-ups (#90). Test texts for the Studio switches; features add their own.
 		PopupTest = "Test popup",
 		PopupTestNumber = "+{1}",
@@ -300,7 +304,7 @@ local Ui = {
 		-- Interim: replaces the "Size" caption while the ball is at MAX. Where and how long MAX!
 		-- shows for good is an open owner question (follow-up issue to #35).
 		BallSizeMax = "MAX!",
-		LoadFailed = "Your progress could not be loaded. Trying again…",
+		LoadFailed = "Progress not loaded. Trying again…",
 		-- Pets and eggs (#41, ADR 0013). Templates with {…} are filled into unlocalised labels.
 		PetHatched = "New Pet!",
 		PetInventoryFull = "Inventory full!",
