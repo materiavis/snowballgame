@@ -1,18 +1,18 @@
 {
   "Scale_1": {
-    "meshId": 129934392198767,
-    "textureId": 102036557160967
+    "meshId": 101685416474230,
+    "textureId": 110728223297619
   },
   "UpgradeStand_1": {
-    "meshId": 130212018463491,
-    "textureId": 102036557160967
+    "meshId": 112509329273806,
+    "textureId": 110728223297619
   },
   "EggStation_1": {
-    "meshId": 122400299090645,
-    "textureId": 102036557160967
+    "meshId": 83247437810040,
+    "textureId": 110728223297619
   },
   "Barrier_1": {
-    "meshId": 135509714497093,
-    "textureId": 102036557160967
+    "meshId": 108635468867280,
+    "textureId": 110728223297619
   }
 }

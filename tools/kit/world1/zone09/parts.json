@@ -1,0 +1,647 @@
+{
+  "kit": "world1",
+  "set": "zone09",
+  "issues": [
+    154
+  ],
+  "units": "1 unit = 1 stud, Y up, front +Z, origin at the bottom centre",
+  "zone": 9,
+  "character": 5.0,
+  "ballMaxD": 11.52,
+  "texture": {
+    "file": "world1_palette.png",
+    "size": [
+      256,
+      128
+    ],
+    "sha256": "cb779d00a9062072a7f61a790661f6c5222a4bf2048cb644a532b14c0853a4da",
+    "bands": [
+      "snow",
+      "fir",
+      "trunk",
+      "rock",
+      "wood",
+      "red"
+    ]
+  },
+  "templates": [
+    {
+      "template": "RouteFlag_Z09_1",
+      "part": "RouteFlag",
+      "role": "knock-over obstacle (route marker flag on a short pole, no text)",
+      "kind": "knock-over",
+      "zone": 9,
+      "variant": 1,
+      "seed": 15401,
+      "mesh": "glb/RouteFlag_Z09_1.glb",
+      "glbSha256": "7e3e8eaf491ef55cb3f9c0c52de246e69eb29728c829d4b68c07f83ed782d6be",
+      "triangles": 128,
+      "budget": 400,
+      "height": 3.5,
+      "meshSize": [
+        1.5723,
+        3.5,
+        0.8337
+      ],
+      "meshCentre": [
+        0.0,
+        1.75,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.2163,
+            3.5,
+            0.2445
+          ],
+          "position": [
+            0.178,
+            1.75,
+            -0.0206
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 3.5
+          }
+        }
+      ],
+      "flag": "rectangle"
+    },
+    {
+      "template": "RouteFlag_Z09_2",
+      "part": "RouteFlag",
+      "role": "knock-over obstacle (route marker flag on a short pole, no text)",
+      "kind": "knock-over",
+      "zone": 9,
+      "variant": 2,
+      "seed": 15403,
+      "mesh": "glb/RouteFlag_Z09_2.glb",
+      "glbSha256": "b7db8776fe53fd70705adc359f46d799d77e43c4ea91f05a877d5e63298a6947",
+      "triangles": 128,
+      "budget": 400,
+      "height": 3.5,
+      "meshSize": [
+        1.8417,
+        3.5,
+        0.8141
+      ],
+      "meshCentre": [
+        0.0,
+        1.75,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.5055,
+            3.5,
+            0.3522
+          ],
+          "position": [
+            0.1681,
+            1.75,
+            0.0633
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 3.5
+          }
+        }
+      ],
+      "flag": "pennant"
+    },
+    {
+      "template": "IceCone_Z09_1",
+      "part": "IceCone",
+      "role": "knock-over obstacle (small ice cone)",
+      "kind": "knock-over",
+      "zone": 9,
+      "variant": 1,
+      "seed": 15411,
+      "mesh": "glb/IceCone_Z09_1.glb",
+      "glbSha256": "5794c618adb36cd25579dcf7047b1ddd809aa8a105b348bdaf8ee8627c27f236",
+      "triangles": 160,
+      "budget": 400,
+      "height": 2.5,
+      "meshSize": [
+        2.4606,
+        2.5,
+        1.9586
+      ],
+      "meshCentre": [
+        0.0,
+        1.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.3249,
+            2.5,
+            1.5219
+          ],
+          "position": [
+            -0.1126,
+            1.25,
+            0.0841
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 2.5
+          }
+        }
+      ]
+    },
+    {
+      "template": "IceCone_Z09_2",
+      "part": "IceCone",
+      "role": "knock-over obstacle (small ice cone)",
+      "kind": "knock-over",
+      "zone": 9,
+      "variant": 2,
+      "seed": 15412,
+      "mesh": "glb/IceCone_Z09_2.glb",
+      "glbSha256": "a0ccedf9672f406c1560c9f9b301c335c53369c524eeab7a5a22542140fab90e",
+      "triangles": 190,
+      "budget": 400,
+      "height": 2.5,
+      "meshSize": [
+        2.3006,
+        2.5,
+        2.0456
+      ],
+      "meshCentre": [
+        0.0,
+        1.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.6837,
+            2.5,
+            1.619
+          ],
+          "position": [
+            -0.0598,
+            1.25,
+            0.0338
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 2.5
+          }
+        }
+      ]
+    },
+    {
+      "template": "IceLump_Z09_1",
+      "part": "IceLump",
+      "role": "knock-over obstacle (rounded ice lump)",
+      "kind": "knock-over",
+      "zone": 9,
+      "variant": 1,
+      "seed": 15421,
+      "mesh": "glb/IceLump_Z09_1.glb",
+      "glbSha256": "df9cc2204feb9f0fd500ef83231c10ae6015d202a388d8af8081ed75230ef9e2",
+      "triangles": 174,
+      "budget": 400,
+      "height": 1.5,
+      "meshSize": [
+        2.872,
+        1.5,
+        2.4577
+      ],
+      "meshCentre": [
+        0.0,
+        0.75,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.0019,
+            1.5,
+            1.383
+          ],
+          "position": [
+            0.0671,
+            0.75,
+            0.0175
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "template": "IceLump_Z09_2",
+      "part": "IceLump",
+      "role": "knock-over obstacle (rounded ice lump)",
+      "kind": "knock-over",
+      "zone": 9,
+      "variant": 2,
+      "seed": 15422,
+      "mesh": "glb/IceLump_Z09_2.glb",
+      "glbSha256": "a4db87a5265c5108bca3eff6bd7b9673cea91ad33eee326c5fb3e9fd7a497daa",
+      "triangles": 174,
+      "budget": 400,
+      "height": 1.5,
+      "meshSize": [
+        3.0733,
+        1.5,
+        2.6138
+      ],
+      "meshCentre": [
+        0.0,
+        0.75,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.6269,
+            1.5,
+            2.186
+          ],
+          "position": [
+            0.2899,
+            0.75,
+            -0.021
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "template": "Serac_1",
+      "part": "Serac",
+      "role": "obstacle, fixed (serac, tall ice tower)",
+      "kind": "fixed",
+      "zone": 9,
+      "variant": 1,
+      "seed": 15431,
+      "mesh": "glb/Serac_1.glb",
+      "glbSha256": "df7ccdc180d32012bd6b1c9bdd0487fc41aea21a5ada6ec87c5f60333d349e4a",
+      "triangles": 676,
+      "budget": 1200,
+      "height": 15.0,
+      "meshSize": [
+        9.7344,
+        15.0,
+        7.3795
+      ],
+      "meshCentre": [
+        0.0,
+        7.5,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            7.5256,
+            4.5,
+            5.206
+          ],
+          "position": [
+            0.4404,
+            2.25,
+            -0.0488
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Middle",
+          "primaryPart": false,
+          "size": [
+            5.8961,
+            5.25,
+            3.279
+          ],
+          "position": [
+            0.9562,
+            7.125,
+            -0.0037
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            3.1344,
+            5.25,
+            2.5924
+          ],
+          "position": [
+            -0.6748,
+            12.375,
+            0.2642
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "Serac_2",
+      "part": "Serac",
+      "role": "obstacle, fixed (serac, tall ice tower)",
+      "kind": "fixed",
+      "zone": 9,
+      "variant": 2,
+      "seed": 15434,
+      "mesh": "glb/Serac_2.glb",
+      "glbSha256": "a2473fabaf3e93d201b6517e69822cef765313dba2a7a345b706d62462c86bce",
+      "triangles": 508,
+      "budget": 1200,
+      "height": 15.0,
+      "meshSize": [
+        9.0196,
+        15.0,
+        7.976
+      ],
+      "meshCentre": [
+        0.0,
+        7.5,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            6.3341,
+            4.5,
+            5.1255
+          ],
+          "position": [
+            -0.3045,
+            2.25,
+            -0.2482
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Middle",
+          "primaryPart": false,
+          "size": [
+            4.9711,
+            5.25,
+            3.7833
+          ],
+          "position": [
+            -0.1759,
+            7.125,
+            -0.3759
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            3.26,
+            5.25,
+            2.8275
+          ],
+          "position": [
+            -0.0699,
+            12.375,
+            -0.3182
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "GlacierTable_1",
+      "part": "GlacierTable",
+      "role": "obstacle, fixed (glacier table, a rock on an ice pedestal)",
+      "kind": "fixed",
+      "zone": 9,
+      "variant": 1,
+      "seed": 15441,
+      "mesh": "glb/GlacierTable_1.glb",
+      "glbSha256": "4763cb9f64d82ca8c4665b9e400318032e60b021e7a4eca17f3ad2b859646b64",
+      "triangles": 456,
+      "budget": 1200,
+      "height": 8.0,
+      "meshSize": [
+        7.8191,
+        8.0,
+        7.4208
+      ],
+      "meshCentre": [
+        0.0,
+        4.0,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            3.4449,
+            2.2105,
+            3.2737
+          ],
+          "position": [
+            -0.2544,
+            1.1053,
+            -0.0992
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Pedestal",
+          "primaryPart": false,
+          "size": [
+            2.0052,
+            3.3158,
+            1.7783
+          ],
+          "position": [
+            0.1369,
+            3.8684,
+            -0.0269
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Slab",
+          "primaryPart": false,
+          "size": [
+            6.6462,
+            2.4737,
+            6.3077
+          ],
+          "position": [
+            0.0,
+            6.7632,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "GlacierTable_2",
+      "part": "GlacierTable",
+      "role": "obstacle, fixed (glacier table, a rock on an ice pedestal)",
+      "kind": "fixed",
+      "zone": 9,
+      "variant": 2,
+      "seed": 15442,
+      "mesh": "glb/GlacierTable_2.glb",
+      "glbSha256": "d3cd0a81573ced4a49f53de88b3152b9ff04b5a6c15e235daa32eed17883bbcd",
+      "triangles": 456,
+      "budget": 1200,
+      "height": 8.0,
+      "meshSize": [
+        7.9699,
+        8.0,
+        7.6691
+      ],
+      "meshCentre": [
+        0.0,
+        4.0,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            3.3719,
+            2.2802,
+            3.5694
+          ],
+          "position": [
+            0.1563,
+            1.1401,
+            -0.1008
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Pedestal",
+          "primaryPart": false,
+          "size": [
+            2.1323,
+            3.4203,
+            2.0153
+          ],
+          "position": [
+            0.1408,
+            3.9903,
+            -0.1298
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Slab",
+          "primaryPart": false,
+          "size": [
+            6.7744,
+            2.2996,
+            6.5187
+          ],
+          "position": [
+            0.0,
+            6.8502,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    }
+  ]
+}

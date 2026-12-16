@@ -36,8 +36,8 @@ return T.suite("PetFollowController (7.9, R2, ADR 0013)", function(test)
 	end)
 
 	test("pets sit on the ground under the character", function()
-		-- Root centre at 5, root 2 high, HipHeight 2: ground at 2; a 2-stud pet centres at 3.
-		T.equal(PetFormation.height(5, 1, 2, 2), 3)
+		-- Root centre at 5, root 2 high, HipHeight 2: the pet's origin (bottom of its body) is at 2.
+		T.equal(PetFormation.ground(5, 1, 2), 2)
 	end)
 
 	test("pets follow in the Simulator only (Lobby #103, never the Arena)", function()

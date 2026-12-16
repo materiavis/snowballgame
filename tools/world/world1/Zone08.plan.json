@@ -1,0 +1,75 @@
+{
+  "zone": 8,
+  "kit": "world/kits/world1.rbxmx",
+  "ground": [
+    {
+      "name": "Ground",
+      "size": [150, 2, 300],
+      "position": [-1300, -1, -2100],
+      "material": "Snow",
+      "color": [235, 240, 245],
+      "tags": ["Snow"]
+    },
+    {
+      "name": "DeepSnow1",
+      "size": [30, 0.2, 40],
+      "position": [-1340, -0.05, -2040],
+      "material": "Snow",
+      "color": [250, 252, 255],
+      "tags": ["DeepSnow"]
+    },
+    {
+      "name": "DeepSnow2",
+      "size": [30, 0.2, 40],
+      "position": [-1258, -0.05, -2170],
+      "material": "Snow",
+      "color": [250, 252, 255],
+      "tags": ["DeepSnow"]
+    }
+  ],
+  "start": [-1300, 0.5, -1980],
+  "bounds": { "min": [-1375, -2250], "max": [-1225, -1950], "bottom": -2, "height": 62 },
+  "objects": [
+    { "template": "Scale_1", "position": [-1300, 0, -2128], "rotation": 0, "scale": 1 },
+    { "template": "UpgradeStand_1", "position": [-1324, 0, -2086], "rotation": 120, "scale": 1 },
+    { "template": "Barrier_1", "position": [-1300, 0, -2248], "rotation": 0, "scale": 1 },
+
+    { "template": "ErraticBoulder_1", "position": [-1355, 0, -1975], "rotation": 15, "scale": 1.2 },
+    { "template": "IceBlock_1", "position": [-1340, 0, -2003], "rotation": 0, "scale": 1.1 },
+    { "template": "IceBlock_2", "position": [-1366, 0, -2035], "rotation": 90, "scale": 1 },
+    { "template": "IceBlock_2", "position": [-1250, 0, -1972], "rotation": 15, "scale": 1.2 },
+    { "template": "ErraticBoulder_2", "position": [-1255, 0, -2010], "rotation": 45, "scale": 1.1 },
+    { "template": "ErraticBoulder_1", "position": [-1274, 0, -2053], "rotation": 0, "scale": 1 },
+    { "template": "ErraticBoulder_2", "position": [-1357, 0, -2100], "rotation": 90, "scale": 1 },
+    { "template": "IceBlock_1", "position": [-1242, 0, -2095], "rotation": 90, "scale": 1 },
+    { "template": "IceBlock_2", "position": [-1328, 0, -2146], "rotation": 0, "scale": 1 },
+    { "template": "ErraticBoulder_1", "position": [-1352, 0, -2200], "rotation": 30, "scale": 1.3 },
+    { "template": "IceBlock_1", "position": [-1335, 0, -2232], "rotation": 0, "scale": 1 },
+    { "template": "ErraticBoulder_2", "position": [-1245, 0, -2225], "rotation": 0, "scale": 1 },
+    { "template": "IceBlock_2", "position": [-1275, 0, -2215], "rotation": 90, "scale": 1 },
+    { "template": "ErraticBoulder_1", "position": [-1234, 0, -2165], "rotation": 90, "scale": 1 },
+
+    { "template": "MoraineStone_Z08_1", "position": [-1308, 0, -1995], "rotation": 30, "scale": 1 },
+    { "template": "IceShards_Z08_1", "position": [-1291, 0, -2030], "rotation": 0, "scale": 1 },
+    { "template": "SurveyPole_Z08_1", "position": [-1309, 0, -2050], "rotation": 15, "scale": 1 },
+    { "template": "IceShards_Z08_2", "position": [-1293, 0, -2165], "rotation": 45, "scale": 1 },
+    { "template": "MoraineStone_Z08_2", "position": [-1306, 0, -2195], "rotation": 60, "scale": 1 },
+    { "template": "SurveyPole_Z08_2", "position": [-1290, 0, -2225], "rotation": 0, "scale": 1 },
+    { "template": "IceShards_Z08_1", "position": [-1365, 0, -2140], "rotation": 90, "scale": 1 },
+    { "template": "MoraineStone_Z08_1", "position": [-1235, 0, -2060], "rotation": 75, "scale": 1 },
+    { "template": "SurveyPole_Z08_1", "position": [-1325, 0, -2175], "rotation": 45, "scale": 1 },
+    { "template": "IceShards_Z08_2", "position": [-1270, 0, -1990], "rotation": 30, "scale": 1 },
+    { "template": "MoraineStone_Z08_2", "position": [-1360, 0, -2015], "rotation": 15, "scale": 1 },
+
+    { "template": "FindPointMarker_1", "position": [-1340, 0.05, -2040], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1258, 0.05, -2170], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1310, 0, -1975], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1232, 0, -1990], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1368, 0, -1958], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1290, 0, -2050], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1370, 0, -2120], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1308, 0, -2210], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1355, 0, -2242], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1232, 0, -2120], "rotation": 0, "scale": 1 }
+  ]
+}
