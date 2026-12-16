@@ -1,0 +1,50 @@
+{
+  "Cairn_Z10_1": {
+    "meshId": 71446782099711,
+    "textureId": 100698422265621
+  },
+  "Cairn_Z10_2": {
+    "meshId": 95671540650355,
+    "textureId": 100698422265621
+  },
+  "RimeRock_Z10_1": {
+    "meshId": 106732843402802,
+    "textureId": 100698422265621
+  },
+  "RimeRock_Z10_2": {
+    "meshId": 100538114092877,
+    "textureId": 100698422265621
+  },
+  "SummitBookBox_Z10_1": {
+    "meshId": 135054795314944,
+    "textureId": 100698422265621
+  },
+  "SummitBookBox_Z10_2": {
+    "meshId": 71490962535639,
+    "textureId": 100698422265621
+  },
+  "SummitCrag_1": {
+    "meshId": 93868424404125,
+    "textureId": 100698422265621
+  },
+  "SummitCrag_2": {
+    "meshId": 71812645416405,
+    "textureId": 100698422265621
+  },
+  "RimeTower_1": {
+    "meshId": 89744034102140,
+    "textureId": 100698422265621
+  },
+  "RimeTower_2": {
+    "meshId": 97563480436394,
+    "textureId": 100698422265621
+  },
+  "SummitCross_1": {
+    "meshId": 105726989676162,
+    "textureId": 100698422265621
+  },
+  "WorldGate_1": {
+    "meshId": 73903342135780,
+    "textureId": 102981491070544
+  }
+}
