@@ -124,6 +124,7 @@ def floor_entry(out: Path, png: bytes) -> dict:
         # The slab pattern is colour only (no height difference): joints in rings and rays.
         "slabs": len(slabs),
         "jointRings": [floor.CENTRE_R] + [radius for radius, _, _, _ in floor.RINGS[:-1]],
+        "jointRingSegments": [floor.CENTRE_SEGMENTS] + [count for _, count, _, _ in floor.RINGS[:-1]],
         "jointWidth": kit.r4(2 * floor.JOINT),
         # Look only: the ball and the character roll and walk on the snow ground below (owner
         # decision, Marco, 2026-12-15). CanQuery and CanTouch are off too, so the ball's ground

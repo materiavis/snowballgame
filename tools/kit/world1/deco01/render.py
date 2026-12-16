@@ -189,11 +189,11 @@ def main():
         note="Front view, orthographic: heights are exact. The plate is flat (0.2); it lies on the ground under the stations.",
     )
 
-    # 04: close-up of the edge: smooth and slightly rounded, no step, nothing above the top.
+    # 04: close-up of the edge: a plain chamfer, no step, nothing above the top.
     gallery.detail_sheet(
         out / "gallery" / "04_floor_edge_close.png",
         f"world1 deco01: {FLOOR} edge close-up (top {size[1]:g}, the pattern has no height)",
-        "Left: the front edge from a low camera: one flat top, a slightly rounded edge, no step. Right: the edge from 30 deg above, next to the character and the 4-stud ball.",
+        "Left: the front edge from a low camera: one flat top, a plain chamfer as edge, no step. Right: the edge from 30 deg above, next to the character and the 4-stud ball.",
         [
             ("front edge, low camera (8 deg), 12 studs across", [ground_item(64.0), floor], 8.0, 0.0, ((0.0, 0.1, 49.0), 12.0)),
             ("edge and joints from above, 30 deg", [ground_item(64.0), floor] + references((0.0, 0.0, 42.0)), 30.0, 0.0, ((0.0, 0.0, 44.0), 30.0)),

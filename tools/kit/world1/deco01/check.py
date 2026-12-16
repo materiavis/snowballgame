@@ -9,8 +9,8 @@
 2. SquareFloor_1: against its .glb, like every mesh of the kit (triangle budget, origin at the
    bottom centre, size, UVs, texture, normals; ../shared/meshcheck.py), and what only the floor
    needs: 100 x 0.2 x 100, round, one solid closed plate, rock colours only (no snow), a flat top
-   whose pattern is colour only (no height difference), an edge without a step that is never
-   higher than the top, front +Z, the same mesh as floor.py builds from the seed, a Foot
+   whose pattern is colour only (no height difference), joint rings that are round (no visible
+   corners), an edge without a step that is never higher than the top, front +Z, the same mesh as floor.py builds from the seed, a Foot
    without collision, tag or attribute, no scale range.
 3. Exactly the templates of the issue that are ready, and nothing else in the upload list.
 
@@ -58,6 +58,10 @@ OWN_FIELDS = {"template", "part", "role", "kind", "source", "boxes"}
 FLOOR = "SquareFloor_1"
 FLOOR_SIZE = (100.0, 0.2, 100.0)
 FLOOR_BUDGET = 1200
+# How far the straight pieces of a joint ring may lie from the true circle, in studs. The rim of
+# the plate (48 pieces at radius 49.6) is 0.106 off and reads as round; the ring at 21.5 was
+# 0.18 off with 24 pieces and showed its corners (owner, 2026-12-16).
+ROUND = 0.11
 
 
 def check_copies(parts, uploads, source_parts, source_uploads, problem, rows):
@@ -191,6 +195,20 @@ def check_floor(parts, out, problem, rows):
     if not ((tone[on_top] < floor.JOINT_T + 1e-3).any() and (tone[on_top] > floor.SLAB_T[0] - 1e-3).any()):
         problem(FLOOR, "the top needs dark joints and light slabs")
 
+    # Round joint rings: the dark vertices of the top lie on the rings floor.py names, evenly
+    # spread, and with enough of them that no ring shows corners.
+    joint = on_top & (tone < floor.JOINT_T + 1e-3)
+    rings = [(floor.CENTRE_R, floor.CENTRE_SEGMENTS)] + [(r, count) for r, count, _, _ in floor.RINGS]
+    found = {}
+    for r in radius[joint]:
+        found[round(float(r), 3)] = found.get(round(float(r), 3), 0) + 1
+    if found != {round(r, 3): count for r, count in rings}:
+        problem(FLOOR, f"joint rings (radius: vertices) must be {dict(rings)}, are {found}")
+    for r, count in rings:
+        off = r * (1 - math.cos(math.pi / count))
+        if off > ROUND:
+            problem(FLOOR, f"the joint ring at {r} has {count} vertices and lies {off:.3f} studs off a circle (at most {ROUND}): it shows corners")
+
     # The edge: no step and nothing above the top. Going outwards from the rim of the top, the
     # height only falls, down to the ground at the full radius.
     edge = ~inside & (radius > TOL)
@@ -225,9 +243,12 @@ def check_floor(parts, out, problem, rows):
 
     if entry.get("slabs") != len(slabs):
         problem(FLOOR, f"slabs in parts.json {entry.get('slabs')} differ from floor.py {len(slabs)}")
-    rings = [floor.CENTRE_R] + [r for r, _, _, _ in floor.RINGS[:-1]]
-    if entry.get("jointRings") != rings or entry.get("jointWidth") != round(2 * floor.JOINT, 4):
-        problem(FLOOR, f"jointRings and jointWidth must be {rings} and {round(2 * floor.JOINT, 4)}")
+    ring_radii = [floor.CENTRE_R] + [r for r, _, _, _ in floor.RINGS[:-1]]
+    ring_counts = [floor.CENTRE_SEGMENTS] + [count for _, count, _, _ in floor.RINGS[:-1]]
+    if entry.get("jointRings") != ring_radii or entry.get("jointWidth") != round(2 * floor.JOINT, 4):
+        problem(FLOOR, f"jointRings and jointWidth must be {ring_radii} and {round(2 * floor.JOINT, 4)}")
+    if entry.get("jointRingSegments") != ring_counts:
+        problem(FLOOR, f"jointRingSegments must be {ring_counts}, is {entry.get('jointRingSegments')}")
     for old in ("stones", "rimTop"):
         if old in entry:
             problem(FLOOR, f"{old} belongs to the floor of round 0 (paving stones) and must be gone")

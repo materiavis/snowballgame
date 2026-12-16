@@ -444,8 +444,8 @@
       "variant": 1,
       "seed": 19301,
       "mesh": "glb/SquareFloor_1.glb",
-      "glbSha256": "32ca84687b0c9de74b53ffa0654ff77d4062986f30b057bcef189707b1434d99",
-      "triangles": 1128,
+      "glbSha256": "52984186d5d5ab4f2a9232336ec31dc53db256589977e03ebf116ebe40661164",
+      "triangles": 1176,
       "budget": 1200,
       "height": 0.2,
       "diameter": 100.0,
@@ -466,6 +466,11 @@
         8.0,
         21.5,
         35.5
+      ],
+      "jointRingSegments": [
+        24,
+        48,
+        48
       ],
       "jointWidth": 1.2,
       "boxes": [

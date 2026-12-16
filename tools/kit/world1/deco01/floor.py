@@ -3,9 +3,9 @@
 One solid hard plate like concrete, 100 studs across and 0.2 high, with no snow on it (Look
 review of 2026-12-16 on PR #211). Its top is flat. The slab pattern (joints in rings and rays)
 is colour only: every vertex of the pattern lies at the same height, and the joints are darker
-places in the rock band of the kit palette. The edge is a smooth, slightly rounded edge with no
-step, never higher than the top. No lights (look reference: lights only on large firs and
-stations).
+places in the rock band of the kit palette. The edge is a plain chamfer with no step, never
+higher than the top; with smooth normals it is shaded like a soft edge. No lights (look
+reference: lights only on large firs and stations).
 
 How the pattern is made without a texture of its own: the kit has one palette texture, so a
 joint cannot be painted. Each slab is its own flat polygon. Its outline lies on the middle
@@ -35,17 +35,20 @@ HEIGHT = 0.2
 BUDGET = 1200
 
 # The edge, from the ground up: (radius, height). The last point is the rim of the flat top.
+# A plain chamfer: a second ring in the edge would cost 96 triangles, and they are spent on the
+# joint ring at 21.5 instead, which showed its corners with 24 vertices (owner, 2026-12-16).
 EDGE_SEGMENTS = 48  # a multiple of 4: vertices lie on the x and z axes, the box is exactly 100
-EDGE_PROFILE = [(DIAMETER / 2, 0.0), (49.93, 0.12), (49.6, HEIGHT)]
+EDGE_PROFILE = [(DIAMETER / 2, 0.0), (49.6, HEIGHT)]
 TOP_R = EDGE_PROFILE[-1][0]
 
 # The pattern: a round slab in the middle and three rings of slabs around it. Each entry is
 # (outer radius of the ring's joint, vertices on that joint, slabs in the ring, angle of its
 # first ray). The rays of a ring never meet the rays of the next one (a bond, like bricks), and
-# the slabs are about as long as they are wide (about 14 studs) in every ring.
+# the slabs are about as long as they are wide (about 14 studs) in every ring. A joint ring is
+# no further from a true circle than 0.08 studs (24 vertices at radius 8, 48 from 21.5 on).
 CENTRE_R, CENTRE_SEGMENTS = 8.0, 24
 RINGS = [
-    (21.5, 24, 6, 30.0),
+    (21.5, 48, 6, 30.0),
     (35.5, 48, 12, 15.0),
     (TOP_R, EDGE_SEGMENTS, 24, 7.5),
 ]
