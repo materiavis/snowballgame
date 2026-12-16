@@ -29,7 +29,7 @@ local PetUi = {
 		}),
 		Cell = table.freeze({
 			-- Share of the rarity's fill colour in the cell, the rest is Colours.Outline.
-			TintTop = 0.5,
+			TintTop = 0.46, -- white text keeps 4.5:1 on Legendary, also under the hover veil
 			TintBottom = 0.22,
 			StripTint = 0.04, -- behind the stars
 			StripHeight = 19,
@@ -48,6 +48,7 @@ local PetUi = {
 			StarEms = 0.8,
 			MostStars = 5,
 			StarMinSize = 12,
+			FocusLine = 2, -- white, inside the cell: only the controller's cell has it, not the chosen one
 			Crown = 17, -- stands where the stars are, for the Secret rarity
 			WaitingTransparency = 0.65, -- the picture under the spinner
 		}),

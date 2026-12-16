@@ -77,12 +77,6 @@ function PetsPanel.build(window: Components.Window): Panel
 	local render: () -> ()
 
 	local header = PetsHeader.new(window)
-	local grid = PetGrid.new(z, function(uid: string)
-		selected = uid
-		render()
-	end)
-	grid.root.Parent = content
-
 	local detail: PetDetail.PetDetail
 	detail = PetDetail.new(z, function()
 		local current = PetsView.find(cells, selected)
@@ -101,6 +95,12 @@ function PetsPanel.build(window: Components.Window): Panel
 		render()
 	end)
 	detail.root.Parent = content
+
+	local grid = PetGrid.new(z, function(uid: string)
+		selected = uid
+		render()
+	end, detail.equip, window.close)
+	grid.root.Parent = content
 
 	local state = Components.StatePanel.new("State", z)
 	state.root.Parent = content

@@ -62,6 +62,14 @@ function PetCell.new(zIndex: number, onChosen: (uid: string) -> ()): PetCell
 	local stroke = Style.stroke(root, Theme.Colours.Edge, Tokens.Stroke.Normal)
 	local gradient = Style.gradient(root, Style.Sequence.Plain)
 	Style.selection(root, radius)
+	-- The chosen pet has the same light blue frame, so the focus gets a white line inside it.
+	local focusLine = Style.frame("Line", nil, z + 6)
+	local lineInset = Tokens.Stroke.Focus + View.Cell.FocusLine
+	focusLine.Position = UDim2.fromOffset(lineInset, lineInset)
+	focusLine.Size = UDim2.new(1, -2 * lineInset, 1, -2 * lineInset)
+	Style.corner(focusLine, UDim.new(0, Tokens.Radius.Normal - View.Cell.FocusLine))
+	Style.stroke(focusLine, Theme.Colours.Snow, View.Cell.FocusLine)
+	focusLine.Parent = root.SelectionImageObject
 
 	local picture = PetPicture.new(z + 1)
 	picture.root.Parent = root
@@ -87,6 +95,7 @@ function PetCell.new(zIndex: number, onChosen: (uid: string) -> ()): PetCell
 	local current: PetsView.Cell? = nil
 	local isWide, scaleNow = false, 1
 	local scaledTo = 0
+	local veilTween: Tween? = nil
 
 	local function placeParts()
 		local c = View.Cell
@@ -146,7 +155,12 @@ function PetCell.new(zIndex: number, onChosen: (uid: string) -> ()): PetCell
 		root:SetAttribute("State", cell.state)
 		root:SetAttribute("Kind", cell.kind)
 		if isNew then
-			veil.BackgroundTransparency = 1 -- no hover left over from the pet before
+			-- No hover left over from the pet before, nor a fade still running.
+			if veilTween then
+				veilTween:Cancel()
+				veilTween = nil
+			end
+			veil.BackgroundTransparency = 1
 			root.Interactable = true
 			root.Selectable = true
 			root.BackgroundColor3 = Theme.Colours.Snow -- the gradient brings the colour
@@ -201,7 +215,7 @@ function PetCell.new(zIndex: number, onChosen: (uid: string) -> ()): PetCell
 		if shade then
 			veil.BackgroundColor3 = Theme.Colours[shade.Colour]
 		end
-		Motion.tween(veil, if pressed then Tokens.Motion.Press else Tokens.Motion.Hover, {
+		veilTween = Motion.tween(veil, if pressed then Tokens.Motion.Press else Tokens.Motion.Hover, {
 			BackgroundTransparency = if shade then shade.Transparency else 1,
 		})
 	end)

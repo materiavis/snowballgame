@@ -29,7 +29,9 @@ export type PetGrid = {
 
 local PetGrid = {}
 
-function PetGrid.new(zIndex: number, onChosen: (uid: string) -> ()): PetGrid
+-- For the controller: `equip` is one step right of every row's last cell, so it never takes the way
+-- down through the whole list. `fallback` gets the selection when no cell is left for it.
+function PetGrid.new(zIndex: number, onChosen: (uid: string) -> (), equip: GuiObject, fallback: GuiObject): PetGrid
 	local z = zIndex
 	local root = Components.ScrollArea.new("Grid", z)
 	root.Visible = false
@@ -112,15 +114,18 @@ function PetGrid.new(zIndex: number, onChosen: (uid: string) -> ()): PetGrid
 		for index = first, last do
 			wanted[if loading then `Blank{index}` else cells[index].uid] = index
 		end
+		local focused = GuiService.SelectedObject
+		local lostFocus = false
 		for key in table.clone(bound) do
 			if wanted[key] == nil then
 				-- The controller's selection must not jump to another pet, so its cell stays.
-				local index = if loading or GuiService.SelectedObject ~= bound[key].root
+				local index = if loading or focused ~= bound[key].root
 					then nil
 					else table.find(cells, PetsView.find(cells, key) :: any)
 				if index then
 					wanted[key] = index
 				else
+					lostFocus = lostFocus or focused == bound[key].root
 					release(key)
 				end
 			end
@@ -135,6 +140,23 @@ function PetGrid.new(zIndex: number, onChosen: (uid: string) -> ()): PetGrid
 			end
 			view.setWaiting(not loading and key == waiting)
 			view.place(PetsView.cellRect(current, index), scale, current.wide)
+		end
+		if not loading then
+			for key, index in wanted do
+				local beside = if index % current.columns ~= 0 and cells[index + 1]
+					then bound[cells[index + 1].uid]
+					else nil
+				bound[key].root.NextSelectionRight = if beside then beside.root else equip
+			end
+		end
+		local back = if selected then bound[selected] else nil
+		back = back or (if cells[first] then bound[cells[first].uid] else nil)
+		if back then
+			equip.NextSelectionLeft = back.root
+		end
+		if lostFocus then
+			-- The controller's pet is gone. Its cell may come back as another pet, so move on.
+			GuiService.SelectedObject = if back then back.root else fallback
 		end
 	end
 
