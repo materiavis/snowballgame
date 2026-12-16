@@ -113,7 +113,13 @@ function EggLayout.dock(Layout: any, screen: any, ui: any, fullHeight: number, c
 	local width =
 		math.min(Layout.px(if screen.touch then config.TouchWidth else config.Width, scale), screen.width - 2 * margin)
 	if screen.touch then
-		local room = math.floor(screen.width - margin - gap - zones.ball.x - zones.ball.width)
+		-- Right of the ball, and of the top centre of the HUD where that reaches down beside the card.
+		local taken = zones.ball.x + zones.ball.width
+		local centre = EggLayout.hudParts(Layout, screen, ui)[1]
+		if centre.y + centre.height > margin + Layout.button(screen, ui) + gap then
+			taken = math.max(taken, centre.x + centre.width)
+		end
+		local room = math.floor(screen.width - margin - gap - taken)
 		width = math.min(width, math.max(room, Layout.px(config.TouchMinWidth, scale)))
 	end
 	local right = screen.width - margin - width
