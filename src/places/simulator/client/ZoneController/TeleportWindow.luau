@@ -67,6 +67,7 @@ function TeleportWindow.build(callbacks: Callbacks): TeleportWindow
 
 	local list = Components.ScrollArea.new("Rows", z)
 	list.Parent = window.content
+	window.content.ClipsDescendants = false -- the list clips itself, a little outside this box
 	local state = Components.StatePanel.new("ListState", z)
 	state.root.Parent = window.content
 
@@ -150,16 +151,27 @@ function TeleportWindow.build(callbacks: Callbacks): TeleportWindow
 		local frame = Layout.window(nextScreen, Ui)
 		local width = math.max(0, frame.rect.width - 2 * frame.padding)
 		local height = math.max(0, frame.rect.height - frame.titleHeight - 2 * frame.padding)
-		placed = ZoneLayout.teleport(#rows, width, height, button, scale, config, Components.ScrollArea.contentWidth)
+		-- The list reaches into the window's padding, so that the ring of a marked row is not cut
+		-- and the rows still stand in line with the title.
+		local edge = config.Edge
+		placed = ZoneLayout.teleport(
+			#rows,
+			width + 2 * edge,
+			height + 2 * edge,
+			button,
+			scale,
+			config,
+			Components.ScrollArea.contentWidth
+		)
 		if not nextScreen.touch then
 			-- A centred window is only as high as its list. A docked one keeps its size, so it does
 			-- not jump while it loads.
-			local wanted = if kind == "List" then placed.canvas else Layout.px(config.StateHeight, scale)
+			local wanted = if kind == "List" then placed.canvas - 2 * edge else Layout.px(config.StateHeight, scale)
 			frame = ZoneLayout.fit(frame, wanted, true)
 			height = math.max(0, frame.rect.height - frame.titleHeight - 2 * frame.padding)
 		end
 		Components.applyWindow(window, frame, scale)
-		Components.place(list, { x = 0, y = 0, width = width, height = height })
+		Components.place(list, { x = -edge, y = -edge, width = width + 2 * edge, height = height + 2 * edge })
 		list.CanvasSize = UDim2.fromOffset(0, placed.canvas)
 		state.layout(0, 0, width, height, scale)
 		for index, row in rows do

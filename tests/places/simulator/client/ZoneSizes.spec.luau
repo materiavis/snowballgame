@@ -47,48 +47,76 @@ local function sizes(): { any }
 end
 
 -- One start, then a resize per screen: the harness is slow to build.
-local function sweep(attributes: any, open: (s: any) -> (), run: (s: any, size: any, where: string) -> ())
+local function sweep(
+	window: string,
+	attributes: any,
+	open: (s: any) -> (),
+	run: (s: any, size: any, where: string) -> ()
+)
 	local touch = ZoneSetup.start({ width = 844, height = 390, touch = true }, attributes)
 	local mouse = ZoneSetup.start(DESKTOP, attributes)
 	open(touch)
 	open(mouse)
 	for _, size in sizes() do
 		local s = if size.touch then touch else mouse
-		s.resize(size.width, size.height)
+		s.resize(size.width, size.height, s[window])
 		run(s, size, name(size))
 	end
 end
 
 return T.suite("Zone window sizes (#198)", function(test)
-	test("unlock: every text, the buttons and the bottom padding, with every message", function()
-		sweep({ ZonesUnlocked = "1,2,3,4,5,6", Coins = 1e24, BallZone = 6 }, function(s)
-			s.openUnlock(LONGEST_NAME, 222.2e15)
-		end, function(s, size, where)
-			local content = s.unlock.Content
-			for _, text in { UiTheme.Text.TimedOut, UiTheme.Text.Failed, Ui.Text.PortalLocked } do
-				content.MessageLine.Message.Text = text
-				atLeast(content.MessageLine.Message, TEXT, where)
-			end
-			atLeast(content.Question, TEXT, where)
-			atLeast(content.ZoneName, TEXT, where)
-			atLeast(content.Price.Value, VALUE, where)
-			for _, item in { content.Badge, content.Price, content.No, content.Yes } do
-				inside(s, item, content, where)
-			end
-			for _, item in { content.No, content.Yes } do
-				local _, y, w, h = s.h.rect(item)
-				T.isTrue(w >= Ui.MinTouchTarget and h >= Ui.MinTouchTarget, `{where} {item.Name} {w}x{h}`)
+	for _, case in { "ready", "no answer", "loading", "load failed" } do
+		test(`unlock: texts, buttons and bottom padding, {case}`, function()
+			sweep("unlock", { ZonesUnlocked = "1,2,3,4,5,6", Coins = 1e24, BallZone = 6 }, function(s)
+				s.openUnlock(LONGEST_NAME, 222.2e15)
+				if case == "no answer" then
+					s.press(s.unlock.Content.Yes)
+					s.wait(UiTheme.Request.TimeoutSeconds)
+				elseif case == "loading" then
+					s.set("DataLoadStatus", "Loading")
+				elseif case == "load failed" then
+					s.set("DataLoadStatus", "Failed")
+				end
+			end, function(s, size, where)
+				local content = s.unlock.Content
+				T.equal(content.MessageLine.Visible, case ~= "ready", where)
+				for _, label in { content.Question, content.ZoneName, content.MessageLine.Message } do
+					if label.Visible and label.Parent.Visible then
+						atLeast(label, TEXT, where)
+					end
+				end
+				atLeast(content.Price.Value, VALUE, where)
+				atLeast(content.Yes.Label, TEXT, where)
+				atLeast(content.No.Label, TEXT, where)
 				local _, by, _, bh = s.h.rect(content)
-				T.near(y + h, by + bh, 1.01, `{where}: the buttons end at the padding`)
 				local _, py, _, ph = s.h.rect(content.Price)
-				T.isTrue(py + ph <= y, `{where}: the price ends above the buttons`)
-			end
-			if size.touch then
-				local _, _, w, h = s.h.rect(s.unlock)
-				T.isTrue(w <= size.width * 2 / 3 and h <= size.height * 2 / 3, `{where} window {w}x{h}`)
-			end
+				for _, item in { content.Badge, content.Price, content.No, content.Yes } do
+					inside(s, item, content, where)
+				end
+				if content.MessageLine.Visible then
+					local label = content.MessageLine.Message
+					local cx, _, cw = s.h.rect(content)
+					local x = s.h.rect(content.MessageLine)
+					local textX = s.h.rect(label)
+					T.isTrue(x >= cx and textX + label.TextBounds.X <= cx + cw, `{where}: the message ends inside`)
+					if content.Badge.Visible then
+						local bx, _, bw = s.h.rect(content.Badge)
+						T.isTrue(x >= bx + bw, `{where}: the message is clear of the badge`)
+					end
+				end
+				for _, item in { content.No, content.Yes } do
+					local _, y, w, h = s.h.rect(item)
+					T.isTrue(w >= Ui.MinTouchTarget and h >= Ui.MinTouchTarget, `{where} {item.Name} {w}x{h}`)
+					T.near(y + h, by + bh, 1.01, `{where}: the buttons end at the padding`)
+					T.isTrue(py + ph <= y, `{where}: the price ends above the buttons`)
+				end
+				if size.touch then
+					local _, _, w, h = s.h.rect(s.unlock)
+					T.isTrue(w <= size.width * 2 / 3 and h <= size.height * 2 / 3, `{where} window {w}x{h}`)
+				end
+			end)
 		end)
-	end)
+	end
 
 	test("unlock: on a smaller phone the buttons still end inside the window", function()
 		local s = ZoneSetup.start({ width = 568, height = 262, touch = true })
@@ -100,16 +128,18 @@ return T.suite("Zone window sizes (#198)", function(test)
 	end)
 
 	test("teleport: every text in every row, also with a message", function()
-		sweep({ ZonesUnlocked = ALL_ZONES, BallZone = LONGEST_NAME }, function(s)
+		sweep("teleport", { ZonesUnlocked = ALL_ZONES, BallZone = LONGEST_NAME }, function(s)
 			s.openTeleport()
+			s.press(s.teleport.Content.Rows.Zone6)
+			s.wait(UiTheme.Request.TimeoutSeconds)
 		end, function(s, _, where)
 			local rows = s.teleport.Content.Rows
+			T.equal(rows.Zone6.MessageLine.Visible, true)
+			atLeast(rows.Zone6.MessageLine.Message, TEXT, where)
 			for zone = 1, 10 do
 				local row = rows[`Zone{zone}`]
 				atLeast(row.ZoneName, TEXT, where)
 				atLeast(row.Badge.Number, TEXT, where)
-				row.MessageLine.Message.Text = UiTheme.Text.TimedOut
-				atLeast(row.MessageLine.Message, TEXT, where)
 				local _, _, w, h = s.h.rect(row)
 				T.isTrue(w >= Ui.MinTouchTarget and h >= Ui.MinTouchTarget, `{where} row {w}x{h}`)
 				for _, item in { row.Badge, row.ZoneName, row.Here, row.MessageLine, row.Pin } do
@@ -129,11 +159,12 @@ return T.suite("Zone window sizes (#198)", function(test)
 		local scrolls = 0
 		for _, size in sizes() do
 			local frame = Layout.window(size, Ui)
-			local height = frame.rect.height - frame.titleHeight - 2 * frame.padding
+			local edge = ZoneUi.TeleportWindow.Edge
+			local height = frame.rect.height - frame.titleHeight - 2 * frame.padding + 2 * edge
 			for count = 2, 10 do
 				local placed = ZoneLayout.teleport(
 					count,
-					frame.rect.width - 2 * frame.padding,
+					frame.rect.width - 2 * frame.padding + 2 * edge,
 					height,
 					Layout.button(size, Ui),
 					Layout.scale(size, Ui),
@@ -146,15 +177,15 @@ return T.suite("Zone window sizes (#198)", function(test)
 				scrolls += 1
 				for index = 0, count do
 					local top = if index == 0 then 0 else ZoneLayout.scrollTo(placed, index, height)
-					local cut = 0
+					local cut, missing = 0, 0
 					for _, row in placed.rows do
 						local y = row.y - top
 						if y < height and y + row.height > height then
-							cut = height - y
+							cut, missing = height - y, y + row.height - height
 						end
 					end
 					T.isTrue(
-						top >= placed.canvas - height or cut >= seen,
+						top >= placed.canvas - height or (cut >= seen and missing >= seen),
 						`{name(size)}, {count} zones, opened at {index}: {cut} px of the next row`
 					)
 				end
@@ -164,7 +195,7 @@ return T.suite("Zone window sizes (#198)", function(test)
 	end)
 
 	test("states: loading, failed and empty are readable", function()
-		sweep({ DataLoadStatus = "Loading" }, function(s)
+		sweep("teleport", { DataLoadStatus = "Loading" }, function(s)
 			s.openTeleport()
 		end, function(s, _, where)
 			local state = s.teleport.Content.ListState
@@ -187,6 +218,7 @@ return T.suite("Zone window sizes (#198)", function(test)
 				local screen = h.screen(config.WidthStuds * stud, config.HeightStuds * stud)
 				local root = roblox.Instance.new("Frame")
 				root.Size = roblox.UDim2.fromScale(1, 1)
+				root.AbsoluteSize = roblox.Vector2.zero
 				root.Parent = screen
 				for _, child in sign.gui:GetChildren() do
 					child.Parent = root

@@ -62,6 +62,7 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 	local player = Players.LocalPlayer
 	local window = Components.window("ZoneUnlockWindow", Ui.Text.ZoneUnlockTitle)
 	local content = window.content
+	content.ClipsDescendants = false -- the buttons' outline stands a little outside this box
 	local z = Ui.ZIndex.Window + 4
 
 	local badge = ZoneBadge.new(Ui.TextSize.Title, z)
@@ -74,6 +75,7 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 	name.Parent = content
 	local line = Components.MessageLine.new("MessageLine", z)
 	line.root.Parent = content
+	local messageLabel = line.root:WaitForChild("Message") :: TextLabel
 
 	local pill = Style.frame("Price", Theme.Colours.ProgressTrack, z)
 	Style.corner(pill, Style.Round)
@@ -105,24 +107,39 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 	local isOpen = false
 	local unknown = false -- the line says that the values are not loaded
 
-	-- The message takes the place of the zone's name (of the question in a tight window), so the
-	-- price and the buttons never move.
+	-- "No answer" takes the place of the zone's name, or of more where that is too narrow. "Still
+	-- loading" takes everything above the buttons. So the price and the buttons never move.
 	local function arrange()
 		if spots == nil then
 			return
 		end
 		local talking = line.root.Visible
-		local tight = spots.tight
-		badge.root.Visible = not tight
-		name.Visible = not tight and not talking
-		question.Visible = not (tight and talking)
+		local full = spots.mode == "Full"
+		local covered = unknown or (talking and spots.messageAlone)
+		badge.root.Visible = full and not covered
+		name.Visible = full and not talking
+		question.Visible = not covered
+		pill.Visible = not unknown
 
 		-- Badge and texts as one group in the middle. The texts' boxes keep their width.
 		local free = 0
-		if not tight then
-			local widest = math.max(question.TextBounds.X, name.TextBounds.X)
+		if spots.mode ~= "Split" then
+			local widest = math.max(question.TextBounds.X, if full then name.TextBounds.X else 0)
 			free = if widest > 0 then math.max(0, math.floor((spots.question.width - widest) / 2)) else 0
 		end
+		if not spots.messageAlone then
+			-- Never so far that a message under the question has no room: nothing moves when it comes.
+			free = math.min(free, math.max(0, spots.name.width - Layout.px(ZoneUi.MessageWidth, scale)))
+		end
+		local message = if unknown then spots.notice else spots.message
+		local shift, boxWidth = free, message.width - free
+		if covered then
+			local sign = Layout.px(Tokens.Message.Icon, scale) + Layout.px(Tokens.Message.Gap, scale)
+			local used = sign + messageLabel.TextBounds.X
+			shift = math.max(0, math.floor((message.width - used) / 2))
+			boxWidth = message.width -- not less by the shift: the text would wrap differently
+		end
+		line.layout(message.x + shift, message.y, boxWidth, message.height, scale)
 		badge.root.Position = UDim2.fromOffset(spots.badge.x + free, spots.badge.y)
 		question.Position = UDim2.fromOffset(spots.question.x + free, spots.question.y)
 		name.Position = UDim2.fromOffset(spots.name.x + free, spots.name.y)
@@ -135,7 +152,7 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 		local shown = if priceLabel.TextBounds.X > 0 then math.ceil(priceLabel.TextBounds.X) else textWidth
 		local width = inset + icon + gap + math.min(shown, textWidth) + padding
 		Style.place(pill, {
-			x = box.x + math.floor((box.width - width) / (if tight then 1 else 2)),
+			x = box.x + math.floor((box.width - width) / (if spots.mode == "Split" then 1 else 2)),
 			y = box.y,
 			width = width,
 			height = box.height,
@@ -200,8 +217,8 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 		local status = LoadStatus.hint(player:GetAttribute(STATUS_ATTRIBUTE), Ui)
 		if state == "Unknown" then
 			-- The one sentence for "still loading", or that loading failed.
-			line.show(if status then "Warning" else "Waiting", status or Ui.Text.PortalLocked)
 			unknown = true
+			line.show(if status then "Warning" else "Waiting", status or Ui.Text.PortalLocked)
 			arrange()
 		elseif unknown then
 			unknown = false
@@ -235,7 +252,7 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 	end)
 	no.onActivated(callbacks.close)
 	window.close.Activated:Connect(callbacks.close)
-	for _, label in { question, name, priceLabel } do
+	for _, label in { question, name, priceLabel, messageLabel } do
 		label:GetPropertyChangedSignal("TextBounds"):Connect(arrange)
 	end
 	for _, attribute in { COINS_ATTRIBUTE, STATUS_ATTRIBUTE, ZoneAttributes.UNLOCKED } do
@@ -278,7 +295,6 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 			Style.place(name, placed.name)
 			Style.place(no.root, placed.no)
 			Style.place(yes.root, placed.yes)
-			line.layout(placed.name.x, placed.name.y, placed.name.width, placed.name.height, scale)
 			arrange()
 		end,
 		answered = function(key: string)

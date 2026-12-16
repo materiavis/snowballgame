@@ -160,11 +160,12 @@ function ZoneSetup.start(screen: Screen, attributes: { [string]: any }?): any
 		h.finishTweens()
 		h.layout(gui)
 	end
-	function self.resize(width: number, height: number)
+	-- Lays out only `window`, so a sweep stays quick.
+	function self.resize(width: number, height: number, window: any)
 		-- Windows are placed in pixels, so only the controller has to see the new size.
 		gui.AbsoluteSize = roblox.Vector2.new(width, height)
 		h.fire(gui, "prop:AbsoluteSize")
-		h.layout(gui)
+		h.layout(window)
 	end
 	return self
 end

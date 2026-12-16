@@ -4,18 +4,32 @@
 
 export type Rect = { x: number, y: number, width: number, height: number }
 export type Unlock = {
-	-- Too little height for the badge and the zone's name: question and price share one line.
-	tight: boolean,
+	-- Full: badge, question, name, price. Short: no room for badge and name. Split: question and
+	-- price share one line as well (screens below the supported phones).
+	mode: "Full" | "Short" | "Split",
 	badge: Rect,
 	question: Rect,
-	name: Rect, -- also the place of a message; the question's in a tight window
+	name: Rect,
 	price: Rect, -- the pill at its widest; the window centres it round its text
+	message: Rect, -- where "No answer" goes
+	messageAlone: boolean, -- it needs the place of badge and question too
+	notice: Rect, -- everything above the buttons, for "still loading"
 	no: Rect,
 	yes: Rect,
 	height: number, -- of everything
 }
 export type Teleport = { rows: { Rect }, canvas: number }
-export type Row = { badge: Rect, name: Rect, nameAlone: Rect, below: Rect, message: Rect, pin: Rect }
+export type Row = {
+	badge: Rect,
+	name: Rect,
+	nameAlone: Rect,
+	below: Rect,
+	message: Rect,
+	nameAbove: Rect, -- the name while a message shows
+	messageAlone: boolean, -- the message needs the badge's place too
+	pin: Rect,
+	pinOnBadge: boolean, -- no room for a pin: only the spinner shows, in the badge's place
+}
 type Window = { rect: Rect, titleHeight: number, closeSize: number, padding: number, coversBall: boolean }
 
 local ZoneLayout = {}
@@ -60,19 +74,47 @@ function ZoneLayout.unlock(
 	local wanted = 2 * px(config.Gap, scale) + 2 * px(config.PillPadding, scale)
 	local half = math.floor((width - px(config.ButtonGap, scale)) / 2)
 
-	if spare < 2 then
-		local line = math.max(0, math.min(questionHeight, available - button))
-		local y = available - button
+	local y = available - button
+	local no, yes = rect(0, y, half, button), rect(width - half, y, half, button)
+	if spare < px(config.MinSpare, scale) then
+		local none = rect(0, 0, 0, 0)
+		local free = y - questionHeight - priceHeight
+		if free >= 2 then
+			local most = px(config.Gap, scale)
+			local pad = math.min(px(config.PillPadding, scale), math.floor(free / 8))
+			local rest = free - 2 * pad
+			local gap = math.min(most, math.floor(rest / 4))
+			local below = math.min(most, rest - gap) -- more here, for the buttons' outline
+			local pillBottom = questionHeight + gap + priceHeight + 2 * pad
+			no.y, yes.y = pillBottom + below, pillBottom + below
+			local question = rect(0, 0, width, questionHeight)
+			return {
+				mode = "Short",
+				badge = none,
+				question = question,
+				name = none,
+				price = rect(0, questionHeight + gap, width, priceHeight + 2 * pad),
+				message = question,
+				messageAlone = true,
+				notice = rect(0, 0, width, pillBottom),
+				no = no,
+				yes = yes,
+				height = no.y + button,
+			}
+		end
+		local line = math.max(0, math.min(questionHeight, y))
 		local split = math.floor(width / 2)
-		local question = rect(0, 0, split, line)
 		return {
-			tight = true,
-			badge = rect(0, 0, 0, 0),
-			question = question,
-			name = question,
+			mode = "Split",
+			badge = none,
+			question = rect(0, 0, split, line),
+			name = none,
 			price = rect(split, 0, width - split, line),
-			no = rect(0, y, half, button),
-			yes = rect(width - half, y, half, button),
+			message = rect(0, 0, split, line),
+			messageAlone = true,
+			notice = rect(0, 0, width, line),
+			no = no,
+			yes = yes,
 			height = available,
 		}
 	end
@@ -85,42 +127,47 @@ function ZoneLayout.unlock(
 	local pillY = hero + gap
 	local pillHeight = priceHeight + 2 * padding
 	local buttonY = pillY + pillHeight + gap
+	local name = rect(textX, textY + textHeight - nameHeight, width - textX, nameHeight)
+	local alone = name.width < px(zoneUi.MessageWidth, scale)
 	return {
-		tight = false,
+		mode = "Full",
 		badge = rect(0, math.floor((hero - badge) / 2), badge, badge),
 		question = rect(textX, textY, width - textX, questionHeight),
-		name = rect(textX, textY + textHeight - nameHeight, width - textX, nameHeight),
+		name = name,
 		price = rect(0, pillY, width, pillHeight),
+		message = if alone then rect(0, 0, width, hero) else name,
+		messageAlone = alone,
+		notice = rect(0, 0, width, pillY + pillHeight),
 		no = rect(0, buttonY, half, button),
 		yes = rect(width - half, buttonY, half, button),
 		height = buttonY + button,
 	}
 end
 
--- How many pixels of the row after the last whole one show at the bottom of a list.
-local function pieceOf(height: number, edge: number, row: number, gap: number): number
+-- Whether a list of `height` ends inside a row, with `enough` of it shown and `enough` missing.
+local function endsInRow(height: number, edge: number, row: number, gap: number, enough: number): boolean
 	local whole = math.floor((height - edge + gap) / (row + gap))
-	return math.max(0, height - edge - whole * (row + gap))
+	local shown = height - edge - whole * (row + gap)
+	return shown >= enough and row - shown >= enough
 end
 
--- A list that scrolls has to look like it: a cut row shows at its end. The usual sizes do that on
--- most screens. Else the rows first move together, then they grow.
-local function spacing(height: number, button: number, scale: number, config: any): (number, number, number)
+-- A list that scrolls has to look like it: it ends inside a row. The usual sizes do that on most
+-- screens. Else the rows first move together, then they grow.
+local function spacing(height: number, button: number, scale: number, config: any): (number, number)
 	local enough = px(config.Peek, scale)
-	local smallest = px(config.MinGap, scale)
-	for gap = px(config.Gap, scale), smallest, -1 do
-		if pieceOf(height, config.Edge, button, gap) >= enough then
-			return config.Edge, gap, button
+	for gap = math.max(config.MinGap, px(config.Gap, scale)), config.MinGap, -1 do
+		if endsInRow(height, config.Edge, button, gap, enough) then
+			return gap, button
 		end
 	end
 	local row = button
-	while pieceOf(height, config.TightEdge, row, smallest) < enough and row < height do
+	while not endsInRow(height, config.Edge, row, config.MinGap, enough) and row < height do
 		row += 1
 	end
-	return config.TightEdge, smallest, row
+	return config.MinGap, row
 end
 
--- The rows of the teleport list, in one or two columns. `contentWidth` is ScrollArea.contentWidth.
+-- The rows of the teleport list, in one or two columns, `Edge` px inside the list. `contentWidth` is ScrollArea.contentWidth.
 function ZoneLayout.teleport(
 	count: number,
 	width: number,
@@ -132,26 +179,26 @@ function ZoneLayout.teleport(
 ): Teleport
 	local columns = if width >= config.TwoColumnsFrom then 2 else 1
 	local lines = math.ceil(count / columns)
-	local edge, gap, rowHeight = config.Edge, px(config.Gap, scale), button
+	local edge = config.Edge
+	local gap, rowHeight = math.max(config.MinGap, px(config.Gap, scale)), button
 	local function canvasOf(): number
 		return if count > 0 then 2 * edge + lines * rowHeight + (lines - 1) * gap else 0
 	end
 	if canvasOf() > height then
-		edge, gap, rowHeight = spacing(height, button, scale, config)
+		gap, rowHeight = spacing(height, button, scale, config)
 	end
 	local canvas = canvasOf()
 	-- With a scrollbar, the gap before it already leaves room for the ring.
-	local side = config.Edge
-	local right = if canvas > height then 0 else side
-	local free = contentWidth(width, height, canvas) - side - right
-	local columnGap = math.max(px(config.Gap, scale), 2 * side)
+	local right = if canvas > height then 0 else edge
+	local free = contentWidth(width, height, canvas) - edge - right
+	local columnGap = math.max(px(config.Gap, scale), 2 * edge)
 	local rowWidth = math.floor((free - (columns - 1) * columnGap) / columns)
 	local rows = {}
 	for index = 1, count do
 		local column, line = (index - 1) % columns, (index - 1) // columns
 		table.insert(
 			rows,
-			rect(side + column * (rowWidth + columnGap), edge + line * (rowHeight + gap), rowWidth, rowHeight)
+			rect(edge + column * (rowWidth + columnGap), edge + line * (rowHeight + gap), rowWidth, rowHeight)
 		)
 	end
 	return { rows = rows, canvas = canvas }
@@ -190,13 +237,24 @@ function ZoneLayout.row(width: number, height: number, lip: number, scale: numbe
 	-- Placed for the higher of the two lines, so the name stays where it is when a message comes.
 	local top = math.max(0, math.floor((usable - nameHeight - messageHeight) / 2))
 	local belowY = top + nameHeight
+	local badgeSpot = rect(padding, math.floor((usable - badge) / 2), badge, badge)
+	local pinOnBadge = textWidth - pin - gap < config.NameWidth
+	local nameWidth = if pinOnBadge then textWidth else textWidth - pin - gap
+	local alone = textWidth < px(zoneUi.MessageWidth, scale)
+	local messageX = if alone then padding else x
+	local messageWidth = width - messageX - padding
 	return {
-		badge = rect(padding, math.floor((usable - badge) / 2), badge, badge),
-		name = rect(x, top, textWidth - pin - gap, nameHeight),
-		nameAlone = rect(x, math.floor((usable - nameHeight) / 2), textWidth - pin - gap, nameHeight),
-		below = rect(x, belowY, textWidth - pin - gap, belowHeight),
-		message = rect(x, belowY, textWidth, messageHeight),
-		pin = rect(width - padding - pin, math.floor((usable - pin) / 2), pin, pin),
+		badge = badgeSpot,
+		name = rect(x, top, nameWidth, nameHeight),
+		nameAlone = rect(x, math.floor((usable - nameHeight) / 2), nameWidth, nameHeight),
+		below = rect(x, belowY, nameWidth, belowHeight),
+		message = rect(messageX, belowY, messageWidth, messageHeight),
+		nameAbove = rect(messageX, top, messageWidth, nameHeight),
+		messageAlone = alone,
+		pin = if pinOnBadge
+			then rect(badgeSpot.x + (badge - pin) / 2, badgeSpot.y + (badge - pin) / 2, pin, pin)
+			else rect(width - padding - pin, math.floor((usable - pin) / 2), pin, pin),
+		pinOnBadge = pinOnBadge,
 	}
 end
 

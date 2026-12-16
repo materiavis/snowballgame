@@ -21,9 +21,9 @@ Concept: 7.6 (barriers, zone teleport), 8 (look).
 
 Both windows stay open until then, and close by themselves. A confirmation after the timeout still counts: it takes the timeout text away and closes the window.
 
-**Teleport window.** One row per unlocked zone, built once; a change of state never moves a row or the scroll position. The list scrolls to the player's zone only when the window opens. A list that scrolls always shows a cut row at its end (`ZoneLayout.teleport`). All rows are greyed while the server's wait after a teleport runs; a press then repeats the pop-up with the seconds left.
+**Teleport window.** One row per unlocked zone, built once; a change of state never moves a row or the scroll position. The list scrolls to the player's zone only when the window opens. A list that scrolls always ends inside a row, so it is visible that there is more (`ZoneLayout.teleport`). All rows are greyed while the server's wait after a teleport runs; a press then repeats the pop-up with the seconds left.
 
-**Unlock window.** Zone, name and price are separate labels, so words translate and values do not. "Yes" is greyed with a warning sign when the coins drop while the window is open; a press repeats the pop-up with the missing amount.
+**Unlock window.** Zone, name and price are separate labels, so words translate and values do not. "Yes" is greyed with a warning sign when the coins drop while the window is open; a press repeats the pop-up with the missing amount. On low phone screens the number badge and the zone's name go, so that question, price and both buttons stay whole.
 
 **Barrier sign.** The BillboardGui keeps its name, parent, offset and centre (#186 may change them). It is sized in studs, scales with the world between 25 and 33 studs and keeps its size on screen beyond that, and is drawn on top (`AlwaysOnTop`), because its middle is level with the top of the barrier.
 

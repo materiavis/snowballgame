@@ -46,6 +46,10 @@ local ZoneUi = {
 	DisplayLine = 1.21,
 	TextLine = 1.26,
 
+	-- Room that "No answer. Try again." needs with its sign. With less, the message also takes the
+	-- place of the number badge beside it.
+	MessageWidth = 196,
+
 	UnlockWindow = table.freeze({
 		Badge = 46,
 		BadgeGap = 12,
@@ -53,6 +57,8 @@ local ZoneUi = {
 		-- Between the parts, and above and below the price in its pill. Both shrink together on short
 		-- screens, so "Yes" and "No" always end inside the window.
 		Gap = 10,
+		-- With less than this for all gaps, badge and zone name go.
+		MinSpare = 12,
 		PillPadding = 4,
 		PillPaddingX = 12,
 		PriceIcon = 26,
@@ -62,19 +68,22 @@ local ZoneUi = {
 	TeleportWindow = table.freeze({
 		-- Not scaled: room for a row's gamepad ring, which the list would cut off.
 		Edge = 6,
-		Gap = 8,
-		-- A list that scrolls shows at least Peek of the next row. Where it would not, the gap
-		-- goes down to MinGap and the edge to TightEdge (not scaled); then the rows get higher.
-		Peek = 14,
-		MinGap = 4,
-		TightEdge = 3,
+		Gap = 10,
+		-- A list that scrolls ends inside a row: at least Peek of it shows and Peek is missing.
+		-- Where it would not, the gap goes down to MinGap (not scaled: the ring of the marked row
+		-- and the edge of the next one need it), then the rows get higher.
+		Peek = 12,
+		MinGap = 8,
 		TwoColumnsFrom = 420, -- width of the list in pixels
 		StateHeight = 130, -- loading, empty and error on screens where the window follows its content
 
-		PaddingX = 8,
+		PaddingX = 7,
 		Badge = 32,
-		PartGap = 8,
+		PartGap = 6,
 		Pin = 22,
+		-- Pixels (not scaled) the longest zone name needs. With less beside the pin, the row has no
+		-- pin, and the spinner stands on the number badge.
+		NameWidth = 116,
 		HereIcon = 16,
 		HereGap = 3,
 	}),

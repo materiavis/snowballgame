@@ -63,6 +63,10 @@ function TeleportRow.new(zone: number, zIndex: number): TeleportRow
 	hereText.Parent = here
 
 	local line = Components.MessageLine.new("MessageLine", zIndex + 1)
+	-- A plate, because orange on the row's face is too weak once the mouse brightens it.
+	line.root.BackgroundColor3 = Theme.Surface
+	line.root.BackgroundTransparency = 0
+	Style.corner(line.root, UDim.new(0, Tokens.Radius.Small))
 	line.root.Parent = root
 
 	local pin = Style.frame("Pin", nil, zIndex + 1)
@@ -88,7 +92,8 @@ function TeleportRow.new(zone: number, zIndex: number): TeleportRow
 		here.Visible = look.here and not talking
 		line.root.Visible = talking
 		-- The message may use the pin's place; the spinner never shows together with a message.
-		pin.Visible = look.waiting or not (look.here or talking)
+		local noPin = spots ~= nil and spots.pinOnBadge
+		pin.Visible = look.waiting or not (look.here or talking or noPin)
 		pinIcon.set(if look.waiting then "Waiting" else "ZoneTeleport")
 		pinIcon.setTransparency(if look.off then Tokens.IconButton.DisabledIconTransparency else 0)
 		if look.waiting and stopSpin == nil then
@@ -98,7 +103,8 @@ function TeleportRow.new(zone: number, zIndex: number): TeleportRow
 			stopSpin = nil
 		end
 		if spots then
-			Style.place(name, if look.here or talking then spots.name else spots.nameAlone)
+			Style.place(name, if talking then spots.nameAbove elseif look.here then spots.name else spots.nameAlone)
+			badge.root.Visible = not (talking and spots.messageAlone) and not (look.waiting and noPin)
 		end
 	end
 
