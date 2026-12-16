@@ -50,6 +50,8 @@ local Ui = {
 			RebirthWidth = 220,
 			LobbyButtons = 3,
 		}),
+		-- Caption share of a Components.valuePanel's height; the value takes the rest.
+		CaptionFraction = 0.35,
 	},
 
 	-- Left-edge menu buttons (concept 10.2, #90), top to bottom. A button other than Upgrades is
