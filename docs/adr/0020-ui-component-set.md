@@ -20,7 +20,7 @@ The screens so far share one small builder file. It has no waiting, disabled or 
 | `Tooltip` | Name and key on mouse hover and gamepad selection, never on touch. |
 | `Badge`, `Toggle`, `Tabs`, `Card`, `CurrencyDisplay`, `ScrollArea`, `StatePanel` | Marker, switch, tab row, item cell with rarity and mark, balance with count-up, themed list, loading/empty/error. |
 | `Popup` | The centre pop-up: panel, icon per kind, rarity banner. Screens use `PopupController` (decision 8). |
-| `window`, `applyWindow`, `progressBar`, `panel`, `label`, `button`, `place`, `scaleText` | The builders from before, same signatures, new look. `button` leaves text and colours to its caller; new screens use `Button`. |
+| `window`, `applyWindow`, `progressBar`, `panel`, `label`, `button`, `valuePanel`, `place`, `scaleText` | The builders from before, same signatures, new look. `button` leaves text and colours to its caller; new screens use `Button`. |
 
 Rules the parts share:
 - State is never colour alone: a selected button has a check mark, a selected tab a bar, a card mark its word.
@@ -65,6 +65,12 @@ Rules the parts share:
 - **"+X"** stands right of Coins where there is room (`Layout.hud().gain`). A sale shows none, because the flying amount was it.
 - **Load hint** is a `Components.Hint`: a panel with a warning sign in the orange of every failure. Where a window covers its place, it hides while one is open, because the window shows its own error.
 - **Room for later.** `Layout.hud().reserved` names the places of the event rows (those of #46) and the Rebirth button. Tests keep them free. Nothing is drawn there.
+
+**11. Lobby HUD** (PR #212). Replaces ADR 0008 "Lobby HUD" where the two differ. The attributes, the names `LobbyHud.Coins`, `SnowCoins` and `LoadHint`, and the places at the top stay. This replaces "the Lobby HUD is unchanged" in point 10.
+- **Balances** are two `CurrencyDisplay`s with their own icon, count-up and "+X". The captions are gone, so the value has the whole height, as in the Simulator. Coins stands in the same place in both. No HUD here uses `valuePanel` any more. It stays for the event rows of #46 (PR #165) and can go once those use the new components.
+- **Load hint** is the `Components.Hint` of point 10, at the top centre.
+- **Room for Shop, Trade and Settings.** `Layout.lobbyHud().reserved.menuButtons` keeps it under the balances, placed like the Simulator's buttons. Nothing is drawn there until a feature works.
+- **Short screens.** Where that row would reach the joystick (under 317 px high), Snow Coins stands beside Coins instead of under it. Coins then has no "+X", because Snow Coins stands in its place.
 
 ## Reason
 
