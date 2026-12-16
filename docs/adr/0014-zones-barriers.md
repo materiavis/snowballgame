@@ -14,7 +14,7 @@ Concept 7.6 fixes a maximum size, a scale and a barrier per zone, the barrier pr
 
 | Module | Kind | Role |
 |---|---|---|
-| `src/places/simulator/server/ZoneService/ZoneCore` | pure | Unlock purchase, barrier state (cap and map), zone teleport with wait, current and last zone, start zone, Studio reset, events. Config, formulas, map view, profile, coin spend and clock are injected. |
+| `src/places/simulator/server/ZoneService/ZoneCore` | pure | Unlock purchase, barrier state (cap and map), zone teleport with wait, current and last zone, start zone, Studio reset and grant, events. Config, formulas, map view, profile, coin spend and clock are injected. |
 | `…/ZoneService/ZoneAreas` | pure | The shared zone-area resolver ADR 0009 asked for: which zones exist, which have exactly one `ZoneStart`, which zone a position is in (area boxes), part boxes. |
 | `…/ZoneService/ZoneMap` | Roblox | Reads `Workspace.Map` into ZoneAreas records, binds `ZoneStart` and `Barrier` through CollectionService, warns once, writes the barrier attributes. Uses `UpgradeService/StationRules` for the ZoneIndex and Station rules (no copy). |
 | `…/ZoneService/ZoneTestGeometry`, `ZoneStudio` | Roblox | Studio-only test zones and switches (below). |
@@ -72,6 +72,7 @@ Barrier Models carry `BarrierZone` and `BarrierCanOpen` (every server) and `Barr
 | `ZonePurchase` | number, `0` | Runs the unlock of that zone for the targets through the remote's path (without the Net guard): every refusal, the spend, the immediate save, the pop-ups. | itself to `0` |
 | `ZoneTeleportTo` | number, `0` | Runs a zone teleport for the targets through the remote's path, including the 3 s wait. | itself to `0` |
 | `ZoneResetUnlocks` | bool, `false` | Resets the targets to zone 1 only (`unlockedZones`, `highestZone`, `lastZone`), in memory; the next save stores it. The position check then returns a player standing in a higher zone to zone 1. | itself to `false` |
+| `ZoneGrantUnlocks` | number, `0` | For the targets (`ZoneTargetUserId`), marks every zone 1..N of this world unlocked (`unlockedZones`, `highestZone = N`), in memory; the next save stores it, as with `ZoneResetUnlocks`. No coins are spent and no barrier, cap or map is checked. N outside 1..`Config.Zones.ZoneCount` or outside this world: refused with a log line, nothing changes. Emits an event (`[ZoneService] …`, `ZoneLastEvent`, e.g. `Grant zones 1-7 StudioSwitch`) and updates `ZonesUnlocked`. | itself to `0` |
 
 - With `CurrencyAddCoins` (ADR 0007), `DataFailSave`, `DataAutosaveNow`, `DataSimulateRejoin` (ADR 0006) and `BallSetSizeFraction` / `BallGrowthPaused` (ADR 0002) a playtest can buy, fail the immediate save, save again, rejoin and check the ball size across a barrier.
 

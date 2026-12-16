@@ -266,7 +266,12 @@ local function build(kitName: string, templates: { Template }, problems: { strin
 			end
 			mesh.InitialSize = meshSize
 			mesh.Size = meshSize
-			mesh.CFrame = CFrame.new(vec3(entry.meshCentre, `{name}.meshCentre`))
+			-- Generators build front +Z, but Roblox's mesh importer turns a glTF 180° about Y (its
+			-- front becomes −Z). Turning the MeshPart back by 180° about its own centre makes mesh
+			-- and boxes agree without a new upload. The matrix is written out so the file holds an
+			-- exact −1/0/1 rotation, not the 1e-16 noise of CFrame.Angles(0, math.pi, 0).
+			local centre = vec3(entry.meshCentre, `{name}.meshCentre`)
+			mesh.CFrame = CFrame.new(centre.X, centre.Y, centre.Z, -1, 0, 0, 0, 1, 0, 0, 0, -1)
 			mesh.Anchored = true
 			mesh.CanCollide = false
 			mesh.CanQuery = false

@@ -1,0 +1,42 @@
+{
+  "AvalancheSnowball_Z07_1": {
+    "meshId": 118564651300299,
+    "textureId": 100698422265621
+  },
+  "AvalancheSnowball_Z07_2": {
+    "meshId": 111381917598958,
+    "textureId": 100698422265621
+  },
+  "AvalancheSign_1": {
+    "meshId": 116190692562424,
+    "textureId": 100698422265621
+  },
+  "AvalancheSign_2": {
+    "meshId": 91302388930414,
+    "textureId": 100698422265621
+  },
+  "SnappedFir_Z07_1": {
+    "meshId": 78161447852374,
+    "textureId": 100698422265621
+  },
+  "SnappedFir_Z07_2": {
+    "meshId": 122804303853664,
+    "textureId": 100698422265621
+  },
+  "AvalancheBarrier_1": {
+    "meshId": 117639087407155,
+    "textureId": 100698422265621
+  },
+  "AvalancheBarrier_2": {
+    "meshId": 75648412685845,
+    "textureId": 100698422265621
+  },
+  "AvalancheDebris_1": {
+    "meshId": 78442959503915,
+    "textureId": 100698422265621
+  },
+  "AvalancheDebris_2": {
+    "meshId": 94564270370550,
+    "textureId": 100698422265621
+  }
+}
