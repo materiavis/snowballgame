@@ -42,7 +42,7 @@ local Ui = {
 		ZoneNameInset = 10,
 		MenuRowMax = 3, -- where only one row fits (phones up to 315 px high); the next one stands beside Coins
 		HintWidth = 300, -- load hint, top row
-		-- Free for later features: event rows top right (as #46), Rebirth bottom centre.
+		-- Free room for later features: event rows top right (as #46), Rebirth bottom centre.
 		Reserved = table.freeze({ EventWidth = 170, EventRowGap = 6, EventRows = 3, RebirthWidth = 220 }),
 		-- Caption ("Coins") share of a HUD panel's height; the value takes the rest.
 		CaptionFraction = 0.35,
