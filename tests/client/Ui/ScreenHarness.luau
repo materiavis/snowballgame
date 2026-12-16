@@ -24,7 +24,8 @@ function ScreenHarness.start(
 	place: Place,
 	size: { width: number, height: number, touch: boolean },
 	attributes: { [string]: any },
-	remotes: { [string]: any }? -- stand-ins for Net.waitForRemote; every other remote stays nil
+	remotes: { [string]: any }?, -- stand-ins for Net.waitForRemote; every other remote stays nil
+	stubs: { [string]: any }? -- more modules to replace, by source path
 ): Screens
 	local h = RobloxHarness.new()
 	local player = roblox.Instance.new("Folder")
@@ -73,6 +74,9 @@ function ScreenHarness.start(
 	h.stubs[`{SIMULATOR}/ZoneController/Barriers.luau`] = { start = function() end }
 	h.stubs[`{SIMULATOR}/ZoneController/ZoneRequests.luau`] = {}
 	h.stubs["src/shared/PlaceInfo.luau"] = { WorldIndex = 1, Mode = "World1" }
+	for path, stub in stubs or {} do
+		h.stubs[path] = stub
+	end
 	h.screenSize.width, h.screenSize.height = size.width, size.height
 
 	if place == "simulator" then

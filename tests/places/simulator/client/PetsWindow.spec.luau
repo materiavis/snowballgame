@@ -358,6 +358,8 @@ return T.suite("Pets window (ADR 0013, ADR 0020)", function(test)
 			T.isTrue(full <= 800, `{size.width}x{size.height}: {full} instances`)
 			s.set("PetInventory", (string.gsub(pets, "p1:SnowHare:1", "p1:SnowHare:0")))
 			T.equal(instances(window), full, "an unequip makes none")
+			s.set("PetInventory", pets)
+			T.equal(instances(window), full, "nor does an equip on a cell that had a check mark before")
 
 			local _, more = start(size, attributes(inventory(250, 3), 3))
 			local _, some = start(size, attributes(inventory(50, 3), 3))
@@ -390,6 +392,54 @@ return T.suite("Pets window (ADR 0013, ADR 0020)", function(test)
 					end
 				end
 			end
+		end
+	end)
+
+	test("the Secret rarity shows the crown in place of stars", function()
+		-- No egg of today has a Secret pet, so the test makes one of the Snow Hare.
+		local catalogue = table.clone(P.Catalogue)
+		catalogue.get = function(kind: string): any
+			local info = P.Catalogue.get(kind)
+			return if info and kind == "SnowHare"
+				then { id = kind, name = info.name, egg = 1, rarity = "Secret" }
+				else info
+		end
+		for _, size in SIZES do
+			local values = attributes("s1:SnowHare:0;m1:Marmot:0", 3)
+			local s = ScreenHarness.start("simulator", size, values, nil, {
+				["src/shared/PetCatalogue/init.luau"] = catalogue,
+			})
+			s.menu.open("Pets")
+			s.h.layout(s.gui("PetsHud"))
+			local content = (s.gui("PetsHud") :: any).PetsWindow.Content
+			local cell, line = content.Grid.s1, content.Detail.Rarity
+			T.equal(content.Detail:GetAttribute("Uid"), "s1", "the rarest is chosen")
+			T.equal(cell.Crown.Visible, true)
+			T.equal(cell.Crown:GetAttribute("Icon"), "Crown")
+			T.equal(cell.Stars.Text, "")
+			T.isTrue(cell.Crown.AbsoluteSize.X >= 12, `crown {cell.Crown.AbsoluteSize.X} px`)
+			T.equal(content.Grid.m1:FindFirstChild("Crown"), nil, "only where it is needed")
+			T.equal(line.Crown.Visible, true)
+			T.equal(line.Stars.Visible, false)
+			T.isTrue(line.Bonus.Position.X.Offset >= line.Crown.AbsoluteSize.X, "the bonus stands after the crown")
+			s.h.fire(content.Grid.m1, "Activated")
+			T.equal(line.Crown.Visible, false)
+			T.equal(line.Stars.Visible, true)
+		end
+	end)
+
+	test("an equipped pet's bonus keeps 12 px and stays clear of the check mark", function()
+		for _, size in SIZES do
+			local pets = "p1:SnowHare:1;p2:AlpineChough:1;p3:Marmot:1;p4:RedFox:1;p5:SnowyOwl:1"
+			local _, window = start(size, attributes(pets, 5))
+			local seen = 0
+			for _, cell in shownCells(window) do
+				seen += 1
+				local bonus = cell.Bonus
+				T.isTrue(bonus.TextBounds.Y >= 12, `{size.width}: {bonus.Text} at {bonus.TextBounds.Y} px`)
+				T.isTrue(bonus.Position.X.Offset + bonus.AbsoluteSize.X <= cell.EquippedMark.Position.X.Offset)
+			end
+			T.equal(seen, 5)
 		end
 	end)
 
