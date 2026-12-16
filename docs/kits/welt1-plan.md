@@ -182,7 +182,7 @@ ohne dass er schrumpft.
 | Liftmast | 1'200 | 1 Box ohne Tag | — | 1 | 6 | am Rand, Kollision ohne Grössenverlust (F7) |
 | Alphütte | 3'000 | 1–2 Boxen ohne Tag | — | 1 | 3 | — |
 | Gipfelkreuz | 1'200 | 1 Box ohne Tag | — | 1 | 10 | — |
-| Platzboden (rund, 100 × 0.2) | 1'200 | keine (`Foot` ohne Kollision, der Ball rollt auf dem Schneeboden darunter) | — | 1 | 1 (Dorfplatz) | #193, F19 |
+| Platzboden (rund, Mesh 100 × 0.2, Skalierung 0.74–1; Zone 1 mit 0.74 = 74 × 0.148, endet an den äusseren Ecken der Waage) | 1'200 | keine (`Foot` ohne Kollision, der Ball rollt auf dem Schneeboden darunter) | — | 1 | 1 (Dorfplatz) | #193, F19, #245 |
 
 Die Tiefschnee-Felder (6.2: 2–3 pro Zone) und der normale Schneeboden entstehen als Boden-Blöcke
 des world-builders mit `DeepSnow`/`Snow`. Für sie braucht es keine Kit-Teile, solange F1 offen ist.

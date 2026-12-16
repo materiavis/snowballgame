@@ -73,7 +73,7 @@
     { "template": "FindPointMarker_1", "position": [-1334, 0, -100], "rotation": 0, "scale": 1 },
     { "template": "FindPointMarker_1", "position": [-1256, 0, -125], "rotation": 0, "scale": 1 },
 
-    { "template": "SquareFloor_1", "position": [-1300, 0, 0], "rotation": 0, "scale": 1 },
+    { "template": "SquareFloor_1", "position": [-1300, 0, 0], "rotation": 0, "scale": 0.74 },
 
     { "template": "DecoTaennchen_1", "position": [-1356, 0, 20], "rotation": 15, "scale": 1.2 },
     { "template": "DecoTaennchen_2", "position": [-1244, 0, 22], "rotation": 30, "scale": 1.15 },

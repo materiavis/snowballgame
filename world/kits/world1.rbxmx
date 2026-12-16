@@ -6098,6 +6098,7 @@
     <Item class="Model" referent="242">
       <Properties>
         <string name="Name">SquareFloor_1</string>
+        <BinaryString name="AttributesSerialize">AgAAAAgAAABTY2FsZU1heAUAAIA/CAAAAFNjYWxlTWluBq5H4XoUruc/</BinaryString>
         <Ref name="PrimaryPart">243</Ref>
       </Properties>
       <Item class="MeshPart" referent="244">

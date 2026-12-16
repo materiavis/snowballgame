@@ -3782,6 +3782,7 @@
       <Item class="Model" referent="157">
         <Properties>
           <string name="Name">SquareFloor_1_40</string>
+          <BinaryString name="AttributesSerialize">AgAAAAgAAABTY2FsZU1heAUAAIA/CAAAAFNjYWxlTWluBq5H4XoUruc/</BinaryString>
           <Ref name="PrimaryPart">158</Ref>
         </Properties>
         <Item class="MeshPart" referent="159">
@@ -3790,7 +3791,7 @@
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
               <X>-1300</X>
-              <Y>0.1000061</Y>
+              <Y>0.07400513</Y>
               <Z>0</Z>
               <R00>-1</R00>
               <R01>0</R01>
@@ -3814,9 +3815,9 @@
               <uri>rbxassetid://98296930046096</uri>
             </Content>
             <Vector3 name="size">
-              <X>100</X>
-              <Y>0.19999695</Y>
-              <Z>100</Z>
+              <X>74</X>
+              <Y>0.147995</Y>
+              <Z>74</Z>
             </Vector3>
             <Content name="TextureContent">
               <uri>rbxassetid://100698422265621</uri>
@@ -3829,7 +3830,7 @@
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
               <X>-1300</X>
-              <Y>0.1000061</Y>
+              <Y>0.07400513</Y>
               <Z>0</Z>
               <R00>1</R00>
               <R01>0</R01>
@@ -3846,9 +3847,9 @@
             <bool name="CanTouch">false</bool>
             <bool name="CastShadow">false</bool>
             <Vector3 name="size">
-              <X>100</X>
-              <Y>0.19999695</Y>
-              <Z>100</Z>
+              <X>74</X>
+              <Y>0.147995</Y>
+              <Z>74</Z>
             </Vector3>
             <float name="Transparency">1</float>
           </Properties>
