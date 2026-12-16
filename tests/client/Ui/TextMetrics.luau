@@ -30,8 +30,9 @@ local ADVANCE: { [string]: { number } } = {
 		588, 592, 392, 471, 373, 582, 535, 750, 498, 535, 456, 437, 275, 437, 581,
 	},
 }
--- Everything else ("…", "★", "×") counts as a wide character.
+-- Everything else ("…", "×") counts as a wide character.
 local OTHER = 1000
+local STAR_CODE, STAR = 0x2605, 833 -- Builder Sans Bold
 
 local TextMetrics = {}
 
@@ -39,7 +40,7 @@ function TextMetrics.width(font: string, text: string, size: number): number
 	local widths = assert(ADVANCE[font], `TextMetrics: no widths for {font}`)
 	local total = 0
 	for _, code in utf8.codes(text) do
-		total += widths[code - 31] or OTHER
+		total += if code == STAR_CODE then STAR else widths[code - 31] or OTHER
 	end
 	return total * size / 1000
 end
@@ -60,15 +61,22 @@ local function wrap(font: string, text: string, size: number, width: number): (n
 	return widest, lines
 end
 
--- The size TextScaled picks in a box (whole pixels, at most `maximum`) and the width it draws.
-function TextMetrics.fit(font: string, text: string, maximum: number, width: number, height: number): (number, number)
+-- The size TextScaled picks in a box (whole pixels, at most `maximum`), and the width and height it
+-- draws.
+function TextMetrics.fit(
+	font: string,
+	text: string,
+	maximum: number,
+	width: number,
+	height: number
+): (number, number, number)
 	for size = maximum, 1, -1 do
 		local widest, lines = wrap(font, text, size, width)
 		if widest <= width and lines * (LINE :: any)[font] * size <= height then
-			return size, widest
+			return size, widest, lines * (LINE :: any)[font] * size
 		end
 	end
-	return 0, 0
+	return 0, 0, 0
 end
 
 return table.freeze(TextMetrics)

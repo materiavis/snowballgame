@@ -24,6 +24,9 @@ export type CurrencyDisplay = {
 	root: Frame,
 	value: TextLabel,
 	set: (balance: number?) -> (),
+	-- While held, a gain waits: the balance before it stays until release, then it counts up. For
+	-- an amount that is still flying here. Less, or no balance, always shows at once.
+	hold: (held: boolean) -> (),
 }
 
 local CurrencyDisplay = {}
@@ -76,6 +79,8 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 	local from = 0
 	local counting: Tween? = nil
 	local gainToken = 0
+	local held = false
+	local waiting: number? = nil -- the balance that came while held
 
 	counter.Changed:Connect(function(current: number)
 		if counting and balance then
@@ -122,6 +127,11 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 	end
 
 	local function set(nextBalance: number?)
+		if held and nextBalance and balance and nextBalance > balance then
+			waiting = nextBalance
+			return
+		end
+		waiting = nil
 		local previous = balance
 		if nextBalance == previous then
 			return
@@ -142,8 +152,27 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 		end
 	end
 
+	local function hold(nextHeld: boolean)
+		if nextHeld == held then
+			return
+		end
+		held = nextHeld
+		if held then
+			-- The balance may have arrived just before the sale was announced: back to its start.
+			if counting and balance and balance > from then
+				waiting = balance
+				balance = from
+				stop()
+				gain.Visible = false
+				value.Text = spec.format(from)
+			end
+		elseif waiting then
+			set(waiting)
+		end
+	end
+
 	root.Destroying:Connect(stop)
-	return table.freeze({ root = root, value = value, set = set })
+	return table.freeze({ root = root, value = value, set = set, hold = hold })
 end
 
 return table.freeze(CurrencyDisplay)

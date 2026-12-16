@@ -30,7 +30,7 @@ local Ui = {
 	StrokeThickness = 2,
 
 	Hud = {
-		CoinsWidth = 150,
+		CoinsWidth = 168, -- "999.9Qa" beside the icon at 18 px or more
 		BallSizeWidth = 130,
 		MenuButtonWidth = 120,
 		-- The load hint sits in the top row (#90: under the ball size is now the progress bar),
@@ -54,10 +54,12 @@ local Ui = {
 
 	-- Short centre pop-ups (concept 10.2, #90). A pop-up shows for DurationSeconds; pop-ups that
 	-- arrive meanwhile wait, at most MaxQueued of them (the oldest waiting one is dropped).
-	-- Width and height shrink (down to the minimums) to stay off the joystick and the HUD.
+	-- The most a pop-up may take; it is as large as its text (ADR 0020). Less (down to the minimums)
+	-- beside the joystick, the HUD or a window. Height: two lines, or three at the 14 px floor.
 	Popup = {
-		Width = 260,
-		Height = 48,
+		Width = 420,
+		Height = 72,
+		LineHeight = 40, -- a pop-up with one line (PopupUi.Shape.MinHeight)
 		MinWidth = 90,
 		MinHeight = 28,
 		DurationSeconds = 1.5,
@@ -167,7 +169,7 @@ local Ui = {
 		Title = 24,
 		Body = 18,
 		Hint = 16,
-		Popup = 28,
+		Popup = 22,
 	},
 
 	-- Enum.Font names. Display is for titles, numbers and the buttons of the component set;

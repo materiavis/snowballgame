@@ -148,8 +148,8 @@ local function measure(item: any, w: number, h: number)
 	if constraint == nil or item.Text == "" then
 		return
 	end
-	local size, width = TextMetrics.fit(item.Font.Name, item.Text, constraint.MaxTextSize, w, h)
-	local bounds = roblox.Vector2.new(width, size)
+	local _, width, height = TextMetrics.fit(item.Font.Name, item.Text, constraint.MaxTextSize, w, h)
+	local bounds = roblox.Vector2.new(width, height)
 	if item.TextBounds ~= bounds then
 		item.TextBounds = bounds
 		signalOf(item, "prop:TextBounds").fire()
@@ -279,6 +279,11 @@ function Harness.new(): Harness
 				end,
 			},
 			require = requireNode,
+			os = {
+				clock = function(): number
+					return now
+				end,
+			},
 			Instance = {
 				new = function(class: string): any
 					return create(class, screenSize)
