@@ -243,6 +243,40 @@ return T.suite("tests/kit/KitSets", function(test)
 		fs.removeDir(TMP)
 	end)
 
+	-- Roblox's importer turns a glTF 180° about Y, so the join turns each Mesh back (#192). Pinned
+	-- on the committed file, so a later change cannot drop the turn and show meshes backwards.
+	test("every world1 Mesh sits at its meshCentre, turned exactly 180° about Y against its foot", function()
+		local kitDir = "tools/kit/world1"
+		local centres: { [string]: { number } } = {}
+		for _, set in KitSets.setNames(kitDir) do
+			for _, entry in serde.decode("json", fs.readFile(`{kitDir}/{set}/parts.json`)).templates do
+				centres[entry.template] = entry.meshCentre
+			end
+		end
+		local meshes = 0
+		for _, kitTemplate in roblox.deserializeModel(fs.readFile("world/kits/world1.rbxmx"))[1]:GetChildren() do
+			local mesh = kitTemplate:FindFirstChild("Mesh")
+			if mesh == nil then
+				continue
+			end
+			meshes += 1
+			local centre = centres[kitTemplate.Name]
+			T.isTrue(centre ~= nil, `{kitTemplate.Name} has a Mesh but no meshCentre in its parts.json`)
+			local relative = { (kitTemplate.PrimaryPart.CFrame:Inverse() * mesh.CFrame):GetComponents() }
+			T.equal(
+				table.concat({ table.unpack(relative, 4, 12) }, ","),
+				"-1,0,0,0,1,0,0,0,-1",
+				`{kitTemplate.Name}.Mesh rotation against its foot`
+			)
+			-- The file stores float32, so 1.1 comes back as 1.100006...
+			local p = mesh.CFrame.Position
+			T.near(p.X, centre[1], 1e-4, `{kitTemplate.Name}.Mesh X against meshCentre`)
+			T.near(p.Y, centre[2], 1e-4, `{kitTemplate.Name}.Mesh Y against meshCentre`)
+			T.near(p.Z, centre[3], 1e-4, `{kitTemplate.Name}.Mesh Z against meshCentre`)
+		end
+		T.isTrue(meshes > 0, "world/kits/world1.rbxmx holds no Mesh")
+	end)
+
 	test("every committed kit file is what buildkit builds from its sets", function()
 		local dir = "world/kits"
 		if not fs.isDir(dir) then

@@ -1,9 +1,9 @@
-"""Mesh check of the eggs kit (issue #174).
+"""Mesh check of the eggs kit (issues #174 Egg1 and #177 Egg2).
 
     python tools/kit/eggs/check.py --out <folder written by generate.py>
 
 Reads every exported .glb with trimesh (an independent reader, not the writer of this kit) and
-checks it against tools/kit/eggs/parts.json and the issue: triangle budget, origin at the bottom
+checks it against tools/kit/eggs/parts.json and its issue: triangle budget, origin at the bottom
 centre, size, egg shape, front +Z, UVs, texture, normals and winding, that the template
 carries no scale range, tag or attribute, and that its only invisible part is the foot. Exits with 1 and lists every problem if one fails.
 """
@@ -25,9 +25,13 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 TOL = 1e-3
 TEX_W, TEX_H, BAND_ROWS, BAND_PAD = 256, 128, 16, 2
-RED = 2  # band index of the dots in the palette ("dot")
-# Issue #174, section Parts: template -> (size w x h x d, triangle budget).
-SPEC = {"Egg1_1": ((2.5, 3.5, 2.5), 1200)}
+# Section Parts of the issues: template -> (size w x h x d, triangle budget, palette band of
+# the front mark, its name). Egg1 (#174): a red dot, band 2 ("dot"). Egg2 (#177): a white
+# flake, band 0 ("shell", of which Egg2 only uses the white end, for its flakes).
+SPEC = {
+    "Egg1_1": ((2.5, 3.5, 2.5), 1200, 2, "red front dot"),
+    "Egg2_1": ((2.5, 3.5, 2.5), 1200, 0, "white front flake"),
+}
 
 
 def embedded_png(data: bytes) -> bytes:
@@ -67,7 +71,7 @@ def check(parts: dict, out: Path) -> tuple[list[str], list[str]]:
 
         if name not in SPEC:
             continue
-        size, budget = SPEC[name]
+        size, budget, front_band, front_name = SPEC[name]
         if not isinstance(entry.get("seed"), int):
             problem("no fixed integer seed in parts.json")
         if entry.get("scaleMin") is not None or entry.get("scaleMax") is not None:
@@ -177,15 +181,15 @@ def check(parts: dict, out: Path) -> tuple[list[str], list[str]]:
         if volume <= 0.0:
             problem(f"signed volume {volume:.3f}: faces point inwards")
 
-        # Front +Z: a red dot centred on +Z (x = 0), the front mark of the issue.
-        red = np.unique(faces[face_bands[:, 0] == RED])
-        front = red[(positions[red, 2] > 0.5) & (np.abs(positions[red, 0]) < 0.4)]
+        # Front +Z: the front mark of the template (a dot or a flake) centred on +Z (x = 0).
+        marks = np.unique(faces[face_bands[:, 0] == front_band])
+        front = marks[(positions[marks, 2] > 0.5) & (np.abs(positions[marks, 0]) < 0.4)]
         if len(front) == 0:
-            problem("no red front dot on +Z")
+            problem(f"no {front_name} on +Z")
         else:
             dot_centre = positions[front].mean(axis=0)
             if abs(dot_centre[0]) > 0.02 or dot_centre[2] <= 0.0:
-                problem(f"front dot not centred on +Z: x {dot_centre[0]:.3f}, z {dot_centre[2]:.3f}")
+                problem(f"{front_name} not centred on +Z: x {dot_centre[0]:.3f}, z {dot_centre[2]:.3f}")
 
         rows.append(
             f"{name}: seed {entry['seed']}, {triangles} / {budget} triangles, "
