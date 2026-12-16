@@ -94,23 +94,25 @@ local Finds = {
 	SpawnCheckInterval = 0.25,
 	PickupCheckInterval = 0.1,
 
-	-- How a find looks on the client (Spielraum 7.7: models and the spawn effect). Placeholders:
-	-- a disc in the rarity colour with its stars (or crown) under it, never colour alone (8.5).
-	-- Sizes in studs; a find further away than MaxDistance is not drawn (mobile, ADR 0003 R2).
+	-- How a find looks on the client (Spielraum 7.7: models and the spawn effect): a token in the
+	-- rarity colour and a badge with its stars or the crown, never colour alone (8.5). Sizes in
+	-- studs; a find further away than MaxDistance is not drawn (mobile, ADR 0003 R2). Pixels and
+	-- the parts of the marker are in Config.PetUi.FindMarker.
 	Visual = table.freeze({
-		SizeStuds = 2.5,
-		StrokeThickness = 2, -- px, white ring round the disc
-		CornerShare = 0.5, -- UICorner radius as a share of the side: 0.5 draws a circle
-		SymbolHeightShare = 0.4, -- of the billboard height, under the disc
-		HeightAboveGround = 1.5, -- billboard centre above the point
+		SizeStuds = 2.5, -- the token; the badge over it keeps one pixel size at every distance
+		HeightAboveGround = 0.5, -- lower edge of the token above the point, so snow never cuts it
 		MaxDistance = 150,
 		-- Finds stuck in the own ball (7.7 "Man sieht die Funde im Ball stecken"), up to
 		-- MaxInBall of them; every find still counts for the sale. Size as a share of the ball's
-		-- diameter, clamped to the stud limits.
+		-- diameter, clamped to the stud limits. The smallest ball is 1.6 studs: with a higher
+		-- minimum 24 finds would hide it.
 		MaxInBall = 24,
-		InBallShare = 0.22,
-		InBallMinStuds = 0.6,
+		InBallShare = 0.16,
+		InBallMinStuds = 0.3,
 		InBallMaxStuds = 3,
+		-- Moved towards the camera by this share of its size, so the ball's curve cuts less of the
+		-- marker. At the largest size that is 1 stud: the character holds the ball at 1.5.
+		InBallLift = 0.33,
 		-- Ball effect of the secret find: Roblox's built-in Sparkles (no asset), in the Secret
 		-- rarity colour. Other players' balls show it too.
 		EffectName = "FindBallEffect",

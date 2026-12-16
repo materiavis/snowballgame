@@ -3,18 +3,20 @@
 -- Display only: the server spawns, rolls and picks up, and tells this client on FindUpdate.
 -- Nothing here is sent back.
 --
--- * Spawned finds: a placeholder at the point (a disc in the rarity colour with its stars or
---   crown under it, never colour alone), drawn as a BillboardGui on an Attachment in Terrain.
+-- * Spawned finds: a marker at the point (FindMarker: a token in the rarity colour under a badge
+--   with its stars or crown, never colour alone), one BillboardGui on an Attachment in Terrain.
 --   No part is created, so nothing local can collide with a character or a ball.
--- * Finds in the own ball: the same placeholder on Attachments inside the ball part, spread over
---   its surface and resized with the ball, until the server says the ball was sold.
+-- * Finds in the own ball: the same marker on Attachments inside the ball part, spread over its
+--   surface and resized with the ball, until the server says the ball was sold.
 -- * Secret find ball effect: Sparkles (built in, no asset) on every ball whose owner has the
 --   server-written Config.Finds.BallEffectAttribute.
 -- Other players' finds stuck in their balls are not drawn (ADR 0003 R2).
+-- Work happens on server messages, ball sizes and screen sizes only, never per frame.
 -- Read-only playtest handles on the LocalPlayer: FindClientVisible, FindClientInBall.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -23,10 +25,12 @@ local BallConfig = require(Config:WaitForChild("Ball")) :: any
 local FindsConfig = require(Config:WaitForChild("Finds")) :: any
 local NetConfig = require(Config:WaitForChild("Net")) :: any
 local Net = require(Shared:WaitForChild("Net")) :: any
-local Rarity = require(Shared:WaitForChild("Rarity")) :: any
 
+local FindMarker = require(script:WaitForChild("FindMarker"))
 local FindView = require(script:WaitForChild("FindView"))
-local Theme = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Theme"))
+local UiFolder = script.Parent.Parent:WaitForChild("Ui")
+local Layout = require(UiFolder:WaitForChild("Layout"))
+local Theme = require(UiFolder:WaitForChild("Theme"))
 
 local REMOTE = "FindUpdate"
 local SECRET = "Secret"
@@ -39,10 +43,12 @@ local FindController = {}
 local started = false
 local player = Players.LocalPlayer
 
-type Shown = { attachment: Attachment, findId: string }
+type Shown = { attachment: Attachment, marker: FindMarker.WorldMarker }
+type InBall = { attachment: Attachment, marker: FindMarker.BallMarker }
 local spawned: { [number]: Shown } = {}
 local ballFinds: { string } = {}
-local inBall: { Attachment } = {}
+local inBall: { InBall } = {}
+local scale = 1 -- of the badges, as for the rest of the UI
 local ownBall: BasePart? = nil
 local ballSizeConnection: RBXScriptConnection? = nil
 
@@ -53,52 +59,6 @@ local function publish()
 	end
 	player:SetAttribute(names.ClientVisible, count)
 	player:SetAttribute(names.ClientInBall, #inBall)
-end
-
-local function billboard(findId: string, size: number, parent: Instance, slot: number?): BillboardGui
-	local item = FindsConfig.Items[findId]
-	local info = Rarity.get(item.Rarity)
-	local colour = Rarity.color3(item.Rarity)
-	local height = FindView.billboardHeight(Visual, size)
-
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "FindBillboard"
-	gui.Size = UDim2.fromScale(size, height)
-	gui.LightInfluence = 0
-	gui.AlwaysOnTop = false
-	gui.MaxDistance = Visual.MaxDistance
-	gui:SetAttribute("FindId", findId)
-	gui:SetAttribute("Rarity", item.Rarity)
-	gui:SetAttribute("Slot", slot)
-
-	local disc = Instance.new("Frame")
-	disc.Name = "Disc"
-	disc.Size = UDim2.fromScale(1, 1 - Visual.SymbolHeightShare)
-	disc.BackgroundColor3 = Theme.RarityFill[item.Rarity]
-	disc.BorderSizePixel = 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(Visual.CornerShare, 0)
-	corner.Parent = disc
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.new(1, 1, 1)
-	stroke.Thickness = Visual.StrokeThickness
-	stroke.Parent = disc
-	disc.Parent = gui
-
-	local symbol = Instance.new("TextLabel")
-	symbol.Name = "Symbol"
-	symbol.AutoLocalize = false
-	symbol.BackgroundTransparency = 1
-	symbol.Position = UDim2.fromScale(0, 1 - Visual.SymbolHeightShare)
-	symbol.Size = UDim2.fromScale(1, Visual.SymbolHeightShare)
-	symbol.Text = info.symbol
-	symbol.TextScaled = true
-	symbol.TextColor3 = colour
-	symbol.TextStrokeTransparency = 0
-	symbol.Parent = gui
-
-	gui.Parent = parent
-	return gui
 end
 
 local function removeSpawned(slot: number)
@@ -117,8 +77,9 @@ local function showSpawned(slot: number, findId: string, position: Vector3)
 	attachment.WorldPosition = position + Vector3.new(0, Visual.HeightAboveGround, 0)
 	attachment:SetAttribute("FindId", findId)
 	attachment:SetAttribute("Point", position)
-	billboard(findId, Visual.SizeStuds, attachment, slot)
-	spawned[slot] = { attachment = attachment, findId = findId }
+	local marker = FindMarker.world(findId, slot, scale)
+	marker.gui.Parent = attachment
+	spawned[slot] = { attachment = attachment, marker = marker }
 end
 
 local function placeInBall()
@@ -128,35 +89,36 @@ local function placeInBall()
 	end
 	local diameter = ball.Size.X
 	local size = FindView.inBallSize(Visual, diameter)
-	for index, attachment in inBall do
+	for index, shown in inBall do
 		local direction = FindView.inBallDirection(index, Visual.MaxInBall)
-		attachment.Position = Vector3.new(direction.x, direction.y, direction.z) * (diameter / 2)
-		local gui = attachment:FindFirstChildOfClass("BillboardGui")
-		if gui then
-			gui.Size = UDim2.fromScale(size, FindView.billboardHeight(Visual, size))
-		end
+		shown.attachment.Position = Vector3.new(direction.x, direction.y, direction.z) * (diameter / 2)
+		shown.marker.resize(size)
 	end
 end
 
-local function rebuildBall()
-	for _, attachment in inBall do
-		attachment:Destroy()
-	end
-	inBall = {}
+-- Draws the finds that are in the ball but not drawn yet. A pickup adds one marker and leaves the
+-- others alone; past MaxInBall it adds none.
+local function fillBall()
 	local ball = ownBall
 	if ball and ball.Parent then
-		local size = FindView.inBallSize(Visual, ball.Size.X)
-		for index = 1, FindView.shownInBall(Visual, #ballFinds) do
+		for index = #inBall + 1, FindView.shownInBall(Visual, #ballFinds) do
 			local attachment = Instance.new("Attachment")
 			attachment.Name = `FindInBall_{index}`
 			attachment:SetAttribute("FindId", ballFinds[index])
-			billboard(ballFinds[index], size, attachment, nil)
+			local marker = FindMarker.inBall(ballFinds[index])
+			marker.gui.Parent = attachment
 			attachment.Parent = ball
-			table.insert(inBall, attachment)
+			inBall[index] = { attachment = attachment, marker = marker }
 		end
 		placeInBall()
 	end
-	publish()
+end
+
+local function emptyBall()
+	for _, shown in inBall do
+		shown.attachment:Destroy()
+	end
+	inBall = {}
 end
 
 local function setOwnBall(part: BasePart?)
@@ -171,7 +133,9 @@ local function setOwnBall(part: BasePart?)
 	if part then
 		ballSizeConnection = part:GetPropertyChangedSignal("Size"):Connect(placeInBall)
 	end
-	rebuildBall()
+	emptyBall()
+	fillBall()
+	publish()
 end
 
 local function ownerOf(part: Instance): Player?
@@ -245,11 +209,11 @@ local function onUpdate(action: any, slot: any, findId: any, position: any)
 		end
 		if FindView.isFind(FindsConfig, findId) then
 			table.insert(ballFinds, findId)
-			rebuildBall()
+			fillBall()
 		end
 	elseif action == "ClearBall" then
 		ballFinds = {}
-		rebuildBall()
+		emptyBall()
 	elseif action == "Reset" then
 		for shownSlot in spawned do
 			removeSpawned(shownSlot)
@@ -258,12 +222,39 @@ local function onUpdate(action: any, slot: any, findId: any, position: any)
 	publish()
 end
 
+-- The badges follow the UI scale. An empty ScreenGui gives the same screen size as every other
+-- screen uses.
+local function watchScreen()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "FindMarkerScale"
+	gui.ResetOnSpawn = false
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	local function measure()
+		local size = gui.AbsoluteSize
+		if size.X <= 0 or size.Y <= 0 then
+			return
+		end
+		local screen = { width = size.X, height = size.Y, touch = UserInputService.TouchEnabled }
+		local nextScale = Layout.scale(screen, Theme.Config)
+		if nextScale ~= scale then
+			scale = nextScale
+			for _, shown in spawned do
+				shown.marker.rescale(scale)
+			end
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(measure)
+	gui.Parent = player:WaitForChild("PlayerGui")
+	measure()
+end
+
 function FindController.Start()
 	if started then
 		return
 	end
 	started = true
 	publish()
+	watchScreen()
 	local remote = Net.waitForRemote(REMOTE) :: any
 	remote.OnClientEvent:Connect(onUpdate)
 	task.spawn(watchBalls)

@@ -247,6 +247,35 @@ local PetUi = {
 		BannerWidth = 250,
 		BannerHeight = 48,
 	}),
+
+	-- Find markers (#40, #197; concept 7.7, 8.5). Stud sizes and distances are in Config.Finds.Visual.
+	-- The Secret find takes the rainbow of EggReveal.
+	FindMarker = table.freeze({
+		-- Shares of the token's diameter.
+		Ring = 0.09, -- white, round the disc
+		TokenPixels = 6, -- on top of its studs, so it stays a coloured dot at the last stud
+		Gem = 0.36, -- side of the neutral shape on the disc, until there are find pictures
+		-- The badge over a find in the world, base pixels: the same size at every distance.
+		Badge = table.freeze({
+			Height = 15, -- inside the two frames
+			PaddingX = 5,
+			StarSize = 14, -- 12 px on the smallest phones, the floor for captions
+			StarEms = 0.84, -- width of one star in text sizes
+			LabelSlack = 4, -- real pixels the text box is higher than the badge, per side
+			Crown = 15,
+			Gap = 2, -- to the token
+		}),
+		-- In the ball everything shrinks and grows with the ball: shares of the find's size.
+		InBall = table.freeze({
+			Token = 0.84, -- the rest is room for the dark edge
+			StripTop = 0.82,
+			StripHeight = 0.36,
+			StripPadding = 0.2,
+			StarWidth = 0.24,
+			Crown = 0.46,
+			MaxStarSize = 28, -- pixels, next to a very near ball
+		}),
+	}),
 }
 
 return table.freeze(PetUi)

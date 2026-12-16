@@ -11,6 +11,8 @@ local GOLDEN_ANGLE = math.pi * (3 - math.sqrt(5))
 local STRIDE = 7
 
 export type Vector = { x: number, y: number, z: number }
+export type Badge = { width: number, height: number, crown: number, gap: number }
+export type InBallShape = { width: number, height: number, strip: number, offset: number }
 
 -- True for a find id of the catalogue.
 function FindView.isFind(findsConfig: any, findId: any): boolean
@@ -42,9 +44,27 @@ function FindView.inBallSize(visual: any, diameter: number): number
 	return math.clamp(diameter * visual.InBallShare, visual.InBallMinStuds, visual.InBallMaxStuds)
 end
 
--- Billboard height for a disc of `size` with the stars or crown under it.
-function FindView.billboardHeight(visual: any, size: number): number
-	return size / (1 - visual.SymbolHeightShare)
+-- The badge of a find in the world with `stars` stars (0: the crown), in pixels without its frames.
+-- `px` scales base pixels (Layout.px).
+function FindView.badge(config: any, px: (base: number) -> number, stars: number): Badge
+	local starSize = px(config.StarSize)
+	local content = if stars > 0 then math.ceil(stars * config.StarEms * starSize) else px(config.Crown)
+	return {
+		width = content + 2 * px(config.PaddingX),
+		height = px(config.Height),
+		crown = px(config.Crown),
+		gap = px(config.Gap),
+	}
+end
+
+-- A find in the ball as shares of its size: the whole marker, and the strip with the stars or the
+-- crown. `offset` keeps the token's centre, not the marker's, on the ball's surface.
+function FindView.inBallShape(config: any, stars: number): InBallShape
+	local content = if stars > 0 then stars * config.StarWidth else config.Crown
+	local strip = content + config.StripPadding
+	local width = math.max(1, strip)
+	local height = config.StripTop + config.StripHeight
+	return { width = width, height = height, strip = strip, offset = (0.5 - height / 2) / height }
 end
 
 return table.freeze(FindView)
