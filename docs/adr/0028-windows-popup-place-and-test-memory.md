@@ -1,6 +1,6 @@
 # 0028: Only the top window is drawn, where pop-ups stand, and what a headless UI test frees
 
-**Status:** Accepted with merge of the last polish PR of #196.
+**Status:** Accepted with merge of PR #258.
 
 Replaces the place rules of [ADR 0020](0020-ui-component-set.md): point 8 "Place" and point 11 "Pop-ups beside the middle". Adds to the window stack of [ADR 0008](0008-hud-and-windows.md). The rest of both stays. Source: #196 and the [cross-lane review on #195](https://github.com/materiavis/snowballgame/issues/195#issuecomment-7804840030), part of #195.
 
