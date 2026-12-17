@@ -361,6 +361,10 @@ return T.suite("Upgrades window (7.8, #198)", function(test)
 				{ 812, 317 },
 				{ 844, 332 },
 				{ 844, 390 },
+				-- "MAX" was wider than the button here and took room from the unit.
+				{ 667, 375 },
+				{ 750, 600 },
+				{ 800, 542 },
 			}
 		do
 			table.insert(screens, { width = real[1], height = real[2], touch = true })

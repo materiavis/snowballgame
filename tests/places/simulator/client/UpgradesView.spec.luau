@@ -443,6 +443,21 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 		end
 	end)
 
+	test("compact cards with room to spare set the message 2 px or more below the effect's line", function()
+		for name, screen in SCREENS do
+			local r = list(screen)
+			if r.mode ~= "Compact" then
+				continue
+			end
+			local drop = r.message.y - r.effect.y
+			-- The card of a phone is exactly as high as its lines: nothing moves there.
+			local least = if name == "tablet" then 2 else 0
+			T.isTrue(drop >= least, `{name}: {drop} px`)
+			T.isTrue(r.message.y + r.message.height <= r.height, `{name}: the message ends on the card`)
+		end
+		T.equal(list(SCREENS.tablet).mode, "Compact")
+	end)
+
 	test("no line is lower than its letters need", function()
 		for name, screen in SCREENS do
 			local r, _, scale = list(screen)
