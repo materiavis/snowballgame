@@ -18,7 +18,10 @@ export type WalkInFacts = {
 	price: number, -- Formulas.Zones.barrierPrice(barrierZone)
 }
 
-export type Row = { zone: number, text: string }
+export type Row = { zone: number, name: string, here: boolean }
+export type TeleportKind = "Loading" | "Error" | "Empty" | "List"
+export type SignState = "Locked" | "Affordable" | "ComingSoon"
+export type UnlockKind = "Open" | "Ready" | "Poor" | "Unknown"
 
 local ZoneView = {}
 
@@ -53,14 +56,22 @@ function ZoneView.canBuy(facts: WalkInFacts): boolean
 	return unlocked[facts.barrierZone] == true and unlocked[facts.barrierZone + 1] ~= true
 end
 
+-- The coins as a number the server can have written, else nil.
+function ZoneView.balance(coins: any): number?
+	if type(coins) ~= "number" or coins ~= coins or coins < 0 or coins == math.huge then
+		return nil
+	end
+	return coins
+end
+
 -- Walking into a barrier (or its prompt): the unlock window with enough coins, the missing
 -- amount with too few, nothing for a closed, foreign or already open barrier (#39 AC2, AC7).
 function ZoneView.walkIn(facts: WalkInFacts): ("Window" | "NeedMore" | "None", number?)
 	if not ZoneView.canBuy(facts) then
 		return "None", nil
 	end
-	local coins = facts.coins
-	if type(coins) ~= "number" or coins ~= coins or coins < 0 or coins == math.huge then
+	local coins = ZoneView.balance(facts.coins)
+	if coins == nil then
 		return "None", nil
 	end
 	if coins >= facts.price then
@@ -69,58 +80,75 @@ function ZoneView.walkIn(facts: WalkInFacts): ("Window" | "NeedMore" | "None", n
 	return "NeedMore", facts.price - coins
 end
 
--- The label above a barrier, or nil once this player has opened it. `priceText` is the price
--- formatted with NumberFormat.price.
-function ZoneView.barrierLabel(
-	barrierZone: number,
-	canOpen: boolean,
-	unlocked: Set?,
-	text: any,
-	priceText: string
-): string?
-	local nextZone = barrierZone + 1
-	if unlocked ~= nil and unlocked[nextZone] then
+-- The sign above a barrier, or nil once this player has opened it. Only a barrier this player can
+-- buy right now is "Affordable", so the sign never promises more than walking in does.
+function ZoneView.barrierSign(facts: WalkInFacts): SignState?
+	local unlocked = facts.unlocked
+	if unlocked ~= nil and unlocked[facts.barrierZone + 1] then
 		return nil
 	end
-	if not canOpen then
-		return ZoneView.fill(text.BarrierClosed, { zone = nextZone })
+	if not facts.canOpen then
+		return "ComingSoon"
 	end
-	return ZoneView.fill(text.BarrierLabel, { zone = nextZone, price = priceText })
+	return if ZoneView.walkIn(facts) == "Window" then "Affordable" else "Locked"
 end
 
-function ZoneView.question(zone: number, priceText: string, text: any): string
-	return ZoneView.fill(text.ZoneUnlockQuestion, { zone = zone, price = priceText })
+-- The unlock window for `zone` while it is open: "Open" once the server has unlocked the zone,
+-- "Poor" with the missing coins if they dropped, "Unknown" while there is nothing loaded.
+function ZoneView.unlockState(
+	loaded: boolean,
+	unlocked: Set?,
+	zone: number,
+	coins: any,
+	price: number
+): (UnlockKind, number?)
+	if not loaded or unlocked == nil then
+		return "Unknown", nil
+	end
+	if unlocked[zone] then
+		return "Open", nil
+	end
+	local balance = ZoneView.balance(coins)
+	if balance == nil then
+		return "Unknown", nil
+	end
+	if balance < price then
+		return "Poor", price - balance
+	end
+	return "Ready", nil
 end
 
--- Rows of the zone teleport window: one per unlocked zone of this world, ascending (#39 AC4).
--- nil while the profile is not loaded or the attribute is not a valid list.
-function ZoneView.teleportRows(
+-- The zone teleport window: one row per unlocked zone of this world, ascending (#39 AC4), or why
+-- there is none. `failed` is true when the profile could not be loaded. `currentZone` is the
+-- server's zone of the player.
+function ZoneView.teleport(
 	status: any,
+	failed: boolean,
 	unlockedValue: any,
+	currentZone: any,
 	decode: (value: any) -> { number }?,
 	worldOf: (zone: number) -> number,
 	worldIndex: number,
 	names: { string },
 	text: any
-): { Row }?
-	if status ~= "Loaded" then
-		return nil
+): (TeleportKind, { Row })
+	if failed then
+		return "Error", {}
 	end
-	local zones = decode(unlockedValue)
-	if zones == nil then
-		return nil
+	if status ~= "Loaded" or unlockedValue == nil then
+		return "Loading", {}
 	end
 	local rows: { Row } = {}
-	for _, zone in zones do
+	for _, zone in decode(unlockedValue) or {} do
 		if worldOf(zone) == worldIndex then
-			local name = names[zone] or text.ZoneNamePlaceholder
-			table.insert(
-				rows,
-				{ zone = zone, text = ZoneView.fill(text.ZoneTeleportRow, { zone = zone, name = name }) }
-			)
+			table.insert(rows, {
+				zone = zone,
+				name = names[zone] or text.ZoneNamePlaceholder,
+				here = zone == currentZone,
+			})
 		end
 	end
-	return rows
+	return if #rows > 0 then "List" else "Empty", rows
 end
 
 return table.freeze(ZoneView)

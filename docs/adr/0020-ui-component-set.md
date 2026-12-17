@@ -1,6 +1,6 @@
 # 0020: UI component set, image mapping and request helper
 
-**Status:** Accepted with merge of PR #201. Points 8 and 9: Accepted with merge of PR #208. Point 10: Accepted with merge of PR #210.
+**Status:** Accepted with merge of PR #201. Points 8 and 9: Accepted with merge of PR #208. Point 10: Accepted with merge of PR #210. Point 11: Accepted with merge of PR #212.
 
 Builds on [ADR 0008](0008-hud-and-windows.md) (plain Instances, layout, window stack), which stays valid. Source: #196, part of #195.
 
@@ -38,7 +38,7 @@ Rules the parts share:
 
 **4. One request helper.** `Components.Request` shows it, the pure `PendingRequest` holds the rules, and pets, eggs, upgrades and zones all use it. Idle, Waiting, then Idle on `confirm()`, or a message for 2 s on `reject(text?)` or after 5 s without an answer. `start(send)` sends nothing while waiting. The caller calls `confirm()` when the server's own state (an attribute) shows the change. A confirmation that comes after the timeout takes the "Try again." message away at once. It decides nothing and adds no remote. The client cannot rule out a second purchase: a press between the timeout and the late answer sends a second request, and only the server can refuse that one.
 
-**5. Rarity has two colours.** `Color` is now the tone that is readable as text on every surface, `FillColor` the stronger original for glows and fills. Callers that use `Color` as text or frame became readable without a change. The find disc and sparkles (`FindController`) and the tint of the egg reveal (`EggLabel`) use `FillColor`. The placeholder pet body in `PetFollowController` still uses `Color` and is paler than before, because open PR #188 changes that file.
+**5. Rarity has two colours.** `Color` is now the tone that is readable as text on every surface, `FillColor` the stronger original for glows and fills. Callers that use `Color` as text or frame became readable without a change. The find plate and disc (`FindMarker`), the find sparkles (`FindController`), the tint of the egg reveal (`EggLabel`) and the placeholder pet body (`PetFollowController`) use `FillColor`.
 
 **6. UI sections of a feature live in their own config.** `Config.PetUi` and `Config.UpgradeUi` come out of `Config.Ui`, like `Config.ZoneUi`. Shared texts stay in `Config.Ui.Text`, because pop-ups and prompts look them up by key.
 
@@ -65,6 +65,16 @@ Rules the parts share:
 - **"+X"** stands right of Coins where the widest amount has 18 px (`Layout.hud().gain`), else there is none. With four buttons that leaves out the phones up to 315 px high. A sale shows none, because the flying amount was it. A purchase shows none either, also when it spends coins that are still in the air: only a higher balance from the server is a gain.
 - **Load hint** is a `Components.Hint`: a panel with a warning sign in the orange of every failure. While a window covers its place it hides if that window shows an error itself (a visible `StatePanel` of kind Error). If not, it moves beside the window, and goes while a pop-up stands there.
 - **Room for later.** `Layout.hud().reserved` names the places of the event rows (those of #46) and the Rebirth button. Tests keep them free. Nothing is drawn there.
+
+**11. Lobby HUD** (PR #212). Replaces ADR 0008 "Lobby HUD" where the two differ. The attributes, the names `LobbyHud.Coins`, `SnowCoins` and `LoadHint`, and the places at the top stay. This replaces "the Lobby HUD is unchanged" in point 10.
+- **Balances** are two `CurrencyDisplay`s with their own icon, count-up and "+X". The captions are gone, so the value has the whole height, as in the Simulator. Coins stands in the same place in both. No HUD here uses `valuePanel` any more. It stays for the event rows of #46 (PR #165) and can go once those use the new components.
+- **Load hint** is the `Components.Hint` of point 10, at the top centre.
+- **Room for Shop, Trade and Settings.** `Layout.lobbyHud().reserved.menuButtons` keeps it under the balances, placed like the Simulator's buttons. Nothing is drawn there until a feature works.
+- **Short screens.** Where that row would reach the joystick (under 316 px high), Snow Coins stands beside Coins instead of under it. Coins then has no "+X", because Snow Coins stands in its place.
+- **Places to keep free.** `Layout.lobbyHud().taken` lists both balances with their "+X". Pop-ups avoid them, and so does everything else that shows over the Lobby: the HUD keeps the top left, and the portal countdown gives way. The load hint and `reserved.menuButtons` are separate, because they are not always in use.
+- **Pop-ups beside the middle.** The "+X" of Snow Coins ends close to the middle on small screens. Where the centred space gets narrower than `Config.Ui.Popup.CentredMinWidth`, `Layout.popup` uses the whole free width, and a long text moves a little aside instead of getting small. A short text stays in the middle. This holds for every HUD.
+- **Two currencies in one pop-up** (the group chest) have an icon in front of each line. It is the icon with the name of `SecondColour`.
+- **"+X" and balance go together.** When a balance turns to "–", `CurrencyDisplay` hides a running "+X". `LoadStatus.balance` gives no balance for NaN or infinity; `LoadStatus.balanceText` had no caller any more and is gone.
 
 ## Reason
 

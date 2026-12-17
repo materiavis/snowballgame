@@ -3,13 +3,11 @@
 -- balances show only while DataLoadStatus is "Loaded", otherwise "–", never stale or 0.
 
 local T = require("../../TestKit")
-local E = require("../../helpers/Economy")
 local LoadStatus = require("../../../src/client/Ui/LoadStatus")
 local PetUi = require("../../../src/shared/Config/PetUi") :: any
 local Ui = require("../../../src/shared/Config/Ui") :: any
 local UpgradeUi = require("../../../src/shared/Config/UpgradeUi") :: any
 
-local format = E.NumberFormat.number
 local STATUSES = { "Loading", "Loaded", "Failed", "Lost", "Teleported", "Released" }
 
 local function assertDeepFrozen(value: any, path: string)
@@ -29,28 +27,29 @@ return T.suite("Ui LoadStatus (6.5)", function(test)
 		assertDeepFrozen(UpgradeUi, "UpgradeUi")
 	end)
 
-	test("Loaded shows the formatted balance, including a real 0", function()
-		T.equal(LoadStatus.balanceText("Loaded", 3400, format, Ui), "3.4K")
-		T.equal(LoadStatus.balanceText("Loaded", 0, format, Ui), "0")
-		T.equal(LoadStatus.balanceText("Loaded", 3755901, format, Ui), "3.7M")
+	test("Loaded shows the balance, including a real 0", function()
+		T.equal(LoadStatus.balance("Loaded", 3400), 3400)
+		T.equal(LoadStatus.balance("Loaded", 0), 0)
 	end)
 
-	test("every other status shows the missing mark, whatever the stale attribute says", function()
+	test("every other status shows no balance, whatever the stale attribute says", function()
 		for _, status in STATUSES do
 			if status ~= "Loaded" then
-				T.equal(LoadStatus.balanceText(status, 12345, format, Ui), Ui.Text.Missing, status)
-				T.equal(LoadStatus.balanceText(status, 0, format, Ui), Ui.Text.Missing, `{status} with 0`)
+				T.equal(LoadStatus.balance(status, 12345), nil, status)
+				T.equal(LoadStatus.balance(status, 0), nil, `{status} with 0`)
 			end
 		end
 		T.equal(Ui.Text.Missing, "–")
 	end)
 
-	test("no status yet, an unknown status or a bad balance shows the missing mark", function()
-		T.equal(LoadStatus.balanceText(nil, 50, format, Ui), Ui.Text.Missing)
-		T.equal(LoadStatus.balanceText("loaded", 50, format, Ui), Ui.Text.Missing)
-		T.equal(LoadStatus.balanceText("Loaded", nil, format, Ui), Ui.Text.Missing)
-		T.equal(LoadStatus.balanceText("Loaded", "50", format, Ui), Ui.Text.Missing)
-		T.equal(LoadStatus.balanceText("Loaded", 0 / 0, format, Ui), Ui.Text.Missing)
+	test("no status yet, an unknown status or a bad balance shows none", function()
+		T.equal(LoadStatus.balance(nil, 50), nil)
+		T.equal(LoadStatus.balance("loaded", 50), nil)
+		T.equal(LoadStatus.balance("Loaded", nil), nil)
+		T.equal(LoadStatus.balance("Loaded", "50"), nil)
+		for _, invalid in { 0 / 0, math.huge, -math.huge } do
+			T.equal(LoadStatus.balance("Loaded", invalid), nil, tostring(invalid))
+		end
 	end)
 
 	test("the hint shows for Failed only; Loading shows no hint", function()

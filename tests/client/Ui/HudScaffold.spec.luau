@@ -197,8 +197,10 @@ return T.suite("Ui HUD scaffold (#90, 10.2)", function(test)
 		each({ PHONES, TABLETS, DESKTOPS }, function(s)
 			local hud = Layout.lobbyHud(s, Ui)
 			T.isTrue(hud.coins.x < s.width / 4 and hud.coins.y < s.height / 4, `coins top left {name(s)}`)
-			T.equal(hud.snowCoins.x, hud.coins.x, `snow coins under coins {name(s)}`)
-			T.isTrue(hud.snowCoins.y >= hud.coins.y + hud.coins.height, `snow coins below {name(s)}`)
+			-- Beside Coins where a third row would reach the joystick (#196, LobbyHud.spec).
+			local under = hud.snowCoins.x == hud.coins.x and hud.snowCoins.y >= hud.coins.y + hud.coins.height
+			local beside = hud.snowCoins.y == hud.coins.y and s.height < 316
+			T.isTrue(under or beside, `snow coins at coins {name(s)}`)
 			T.isTrue(hud.hint.width >= 44, `hint wide enough {name(s)}`)
 			local parts = { coins = hud.coins, snowCoins = hud.snowCoins, hint = hud.hint }
 			noOverlaps(parts, name(s))
@@ -245,8 +247,10 @@ return T.suite("Ui HUD scaffold (#90, 10.2)", function(test)
 	test("the Lobby pop-up keeps clear of the Lobby HUD and the touch zones", function()
 		each({ PHONES, TABLETS, DESKTOPS }, function(s)
 			local hud = Layout.lobbyHud(s, Ui)
-			local r = Layout.popup(s, Ui, { hud.coins, hud.snowCoins, hud.hint }).rect
-			for _, other in { hud.coins, hud.snowCoins, hud.hint } do
+			local avoid = table.clone(hud.taken)
+			table.insert(avoid, hud.hint)
+			local r = Layout.popup(s, Ui, avoid).rect
+			for _, other in avoid do
 				T.isTrue(not Layout.overlaps(r, other), `HUD {name(s)}`)
 			end
 			local zones = Layout.zones(s, Ui)

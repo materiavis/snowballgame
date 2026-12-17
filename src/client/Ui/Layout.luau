@@ -24,8 +24,15 @@ export type LobbyLayout = {
 	scale: number,
 	button: number,
 	coins: Rect,
+	coinsGain: Rect?, -- "+X" right of each balance; nil where there is no room
 	snowCoins: Rect,
+	snowCoinsGain: Rect?,
 	hint: Rect,
+	-- Both balances with their "+X". Whatever else shows over the Lobby (pop-ups, the portal
+	-- countdown) keeps off these.
+	taken: { Rect },
+	-- Free for Shop, Trade and Settings. Nothing draws here.
+	reserved: { menuButtons: { Rect } },
 }
 export type PopupLayout = {
 	rect: Rect,
@@ -263,24 +270,61 @@ function Layout.ballPanel(width: number, scale: number, ui: any, covered: number
 	}
 end
 
--- Lobby (#90): Coins and Snow Coins top left, one under the other; the load hint top centre,
--- pushed right of the balances where the centre is too close.
+-- Lobby (#90, #196): Coins and Snow Coins top left, one under the other, the menu buttons to come
+-- under them; the load hint top centre, pushed right of the balances where the centre is too close.
+-- Where the buttons would not fit above the joystick any more, Snow Coins stands beside Coins.
 function Layout.lobbyHud(screen: Screen, ui: any): LobbyLayout
 	local scale = Layout.scale(screen, ui)
 	local button = Layout.button(screen, ui)
 	local margin = Layout.px(ui.Margin, scale)
 	local gap = Layout.px(ui.Gap, scale)
+	local hud = ui.Hud
 	local w = screen.width
+	local joystick = Layout.zones(screen, ui).joystick
+	local yLimit = if joystick then joystick.y else screen.height - margin
 
-	local coinsW = math.max(button, math.min(Layout.px(ui.Hud.CoinsWidth, scale), w - 2 * margin))
+	local coinsW = math.max(button, math.min(Layout.px(hud.CoinsWidth, scale), w - 2 * margin))
 	local coins = rect(margin, margin, coinsW, button)
-	local snowCoins = rect(margin, coins.y + coins.height + gap, coinsW, button)
+	local step = button + gap
+	local stacked = margin + 2 * step + button <= yLimit
+	local snowCoins = if stacked
+		then rect(margin, margin + step, coinsW, button)
+		else rect(margin + coinsW + gap, margin, coinsW, button)
 
-	local leftLimit = coins.x + coins.width + gap
-	local hintW = math.max(0, math.min(Layout.px(ui.Hud.HintWidth, scale), w - leftLimit - margin))
+	local leftLimit = (if stacked then coins.x else snowCoins.x) + coinsW + gap
+	local hintW = math.max(0, math.min(Layout.px(hud.HintWidth, scale), w - leftLimit - margin))
 	local hint = rect(math.max(leftLimit, math.floor((w - hintW) / 2)), margin, hintW, button)
 
-	return { scale = scale, button = button, coins = coins, snowCoins = snowCoins, hint = hint }
+	-- The hint does not count: it only shows without a balance, and then there is no "+X".
+	local function gainOf(r: Rect): Rect?
+		local x = r.x + r.width + gap
+		local width = math.min(Layout.px(hud.GainWidth, scale), w - margin - x)
+		return if width >= Layout.px(hud.GainMinWidth, scale) then rect(x, r.y, width, button) else nil
+	end
+
+	local coinsGain = if stacked then gainOf(coins) else nil
+	local snowCoinsGain = gainOf(snowCoins)
+	local taken = { coins, snowCoins }
+	for _, r in { coinsGain or false, snowCoinsGain or false } :: { any } do
+		if r then
+			table.insert(taken, r)
+		end
+	end
+
+	local first = { x = margin, y = if stacked then margin + 2 * step else margin + step }
+	return {
+		scale = scale,
+		button = button,
+		coins = coins,
+		coinsGain = coinsGain,
+		snowCoins = snowCoins,
+		snowCoinsGain = snowCoinsGain,
+		hint = hint,
+		taken = taken,
+		reserved = {
+			menuButtons = menuGrid(hud.Reserved.LobbyButtons, first, first, button, gap, yLimit, hud.MenuRowMax),
+		},
+	}
 end
 
 -- Centre pop-up (#90, ADR 0020 "Pop-ups"): the space it may use. The pop-up itself is as large as
@@ -309,7 +353,8 @@ function Layout.popup(screen: Screen, ui: any, avoid: { Rect }, windowOpen: bool
 
 	local top = margin
 	for _, r in avoid do
-		if r.x < centre and r.x + r.width > centre then
+		-- A part that ends right at the line counts too: nothing fits between it and the next one.
+		if r.x - gap < centre and r.x + r.width + gap > centre then
 			top = math.max(top, r.y + r.height + gap)
 		end
 	end
@@ -359,7 +404,14 @@ function Layout.popup(screen: Screen, ui: any, avoid: { Rect }, windowOpen: bool
 	else
 		local half = math.min(maxWidth / 2, centre - left, right - centre)
 		local width = math.max(minWidth, math.floor(2 * half))
-		result = rect(math.floor(centre - width / 2), y, width, height)
+		local x = math.floor(centre - width / 2)
+		if width < Layout.px(p.CentredMinWidth, scale) then
+			-- Off centre rather than narrow: a part close to the middle moves a long text aside
+			-- instead of making it small. A short text still stands in the middle (PopupShape.left).
+			width = math.max(minWidth, math.min(maxWidth, math.floor(right - left)))
+			x = math.max(left, math.min(math.floor(centre - width / 2), math.floor(right) - width))
+		end
+		result = rect(x, y, width, height)
 	end
 	return { rect = result, centre = centre, coversBall = Layout.overlaps(result, zones.ball) }
 end

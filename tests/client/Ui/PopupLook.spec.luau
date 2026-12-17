@@ -167,6 +167,18 @@ return T.suite("Ui pop-up rules (ADR 0020)", function(test)
 		T.equal(PopupLook.rich("one line", { 0, 0, 0 }), "one line")
 	end)
 
+	test("two lines: an icon in front of each, inside the panel", function()
+		local limit = { width = 400, height = 61 }
+		local shape = PopupShape.line(limit, { width = 150, height = 46 }, PopupUi.Shape, 0.85, true)
+		local second = shape.second :: PopupShape.Rect
+		T.near(shape.icon.y + shape.icon.height / 2, shape.panel.height / 2 - 11.5, 0.5)
+		T.near(second.y + second.height / 2, shape.panel.height / 2 + 11.5, 0.5)
+		T.isTrue(shape.icon.y + shape.icon.height <= second.y, "they do not touch")
+		T.isTrue(second.y + second.height <= shape.panel.height and shape.icon.y >= 0, "inside")
+		T.isTrue(second.x + second.width <= shape.text.x, "left of the text")
+		T.equal(PopupShape.line(limit, { width = 150, height = 23 }, PopupUi.Shape, 0.85).second, nil)
+	end)
+
 	test("failures have one colour in pop-ups and windows", function()
 		T.equal(PopupUi.Kinds.Failed.Text, "Warning")
 		T.equal(PopupUi.Kinds.Failed.Stroke, "Warning")
