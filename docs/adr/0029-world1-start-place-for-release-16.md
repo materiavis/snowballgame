@@ -1,6 +1,6 @@
 # 0029: World 1 as the start place for the release «Testversion ab 16»
 
-**Status:** Accepted with merge of PR #NN.
+**Status:** Accepted with merge of PR #263.
 
 Implements #262 (owner decision, Marco, 2026-12-17). Builds on ADR 0003 ("Places", "Load failure"), ADR 0006 (player data and session locking), ADR 0011 (TravelService) and ADR 0015 (Lobby portals and first-join hints). Number 0029: 0025 to 0028 are taken on open branches.
 
