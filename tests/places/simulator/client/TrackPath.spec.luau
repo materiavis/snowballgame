@@ -104,6 +104,26 @@ local function go(run: Run, dx: number, dz: number, steps: number, onSnow: boole
 	end
 end
 
+-- Frames between two samples (F2): the head is asked every frame for the contact point now.
+local FRAMES = 6
+local DIAMETER = 1.6 -- the smallest ball, where the old track lagged most
+local GAP = rules.headGap(DIAMETER)
+local MAX_HEAD = TrailConfig.TrackHeadMaxLength
+
+-- Rolls `steps` samples by (dx, dz) each, asking for the head at every frame in between;
+-- `check(head, x, z)` sees every frame's head and contact point.
+local function roll(run: Run, dx: number, dz: number, steps: number, check: (head: any, x: number, z: number) -> ())
+	for _ = 1, steps do
+		local fromX, fromZ = run.x, run.z
+		for frame = 1, FRAMES do
+			local t = frame / FRAMES
+			local x, z = fromX + dx * t, fromZ + dz * t
+			check(run.path.head(x, 0, z, GAP, MAX_HEAD), x, z)
+		end
+		step(run, fromX + dx, fromZ + dz, true)
+	end
+end
+
 local function visibleCount(run: Run): number
 	local count = 0
 	for _, piece in run.path.pieces() do
@@ -219,6 +239,90 @@ return T.suite("Simulator TrackPath (#236)", function(test)
 				T.isTrue(backAt ~= nil and backAt > run.now, "visible piece in a server track cell")
 			end
 		end
+	end)
+
+	test("F2: the head follows every frame, gap short of the contact point, never ahead of it", function()
+		local run = newRun(1, 1)
+		go(run, 0, -STEP, 2)
+		local frames, drawn = 0, 0
+		roll(run, 0, -STEP, 60, function(head, x, z)
+			frames += 1
+			if head == nil then
+				return
+			end
+			drawn += 1
+			-- Rolling along -Z: the head's end lies behind the contact point by exactly the gap.
+			T.near(head.x1, x, 1e-9, "on the contact line")
+			T.near(head.z1 - z, GAP, 1e-6, "gap short of the contact point")
+			T.isTrue(head.z0 >= head.z1, "starts behind its end")
+			-- It joins the visible track: its start is where the visible track of the cell
+			-- behind ends (or the start of the run), so no gap opens between them.
+			local frontmost = math.huge
+			for _, piece in run.path.pieces() do
+				if run.path.isVisible(piece, run.now) then
+					frontmost = math.min(frontmost, piece.z0, piece.z1)
+				end
+			end
+			if frontmost < math.huge then
+				T.near(head.z0, frontmost, 1e-6, "head starts where the visible track ends")
+			end
+			T.isTrue(head.z0 - z <= BallConfig.TrackCellSize + BallConfig.TrackCellHysteresis + STEP + 1e-6, "short")
+		end)
+		T.isTrue(drawn >= frames * 0.9, `head drawn in {drawn} of {frames} frames`)
+	end)
+
+	test("F2: turning back inside a cell trims the head, the ball never rolls onto it", function()
+		local size = BallConfig.TrackCellSize
+		local run = newRun(1, size * 10 - 0.1) -- just inside a cell, rolling -Z into it
+		go(run, 0, -0.2, 2)
+		local longest = 0
+		local function check(head: any, x: number, z: number)
+			if head == nil then
+				return
+			end
+			-- Distance from the contact point to the head's centre line: never on it.
+			local dx, dz = head.x1 - head.x0, head.z1 - head.z0
+			local lengthSquared = dx * dx + dz * dz
+			local t = math.clamp(((x - head.x0) * dx + (z - head.z0) * dz) / lengthSquared, 0, 1)
+			local distance = math.sqrt((x - head.x0 - dx * t) ^ 2 + (z - head.z0 - dz * t) ^ 2)
+			T.isTrue(distance >= GAP - 1e-6, `contact point {distance} from the head`)
+			longest = math.sqrt(lengthSquared)
+		end
+		roll(run, 0, -0.5, 6, check) -- 3 studs into the cell
+		local before = longest
+		roll(run, 0, 0.4, 4, check) -- back 1.6 studs on the same line
+		T.isTrue(longest < before - 1, `trimmed from {before} to {longest}`)
+		-- Still in the same cell, still growing on the server: no visible piece under the ball.
+		T.equal(run.onTrack[#run.onTrack], false, "the server still grows here")
+		T.equal(onVisiblePiece(run, run.x, run.z), false, "no visible piece under the ball")
+	end)
+
+	test("F2: no head off snow, on the floor, after a break or over its maximum length", function()
+		local run = newRun(1, 1)
+		go(run, 0, -STEP, 10)
+		T.isTrue(run.path.head(run.x, 0, run.z - 1, GAP, MAX_HEAD) ~= nil, "head on snow")
+		run.path.breakPath()
+		T.equal(run.path.head(run.x, 0, run.z - 1, GAP, MAX_HEAD), nil, "after a break")
+		go(run, 0, -STEP, 3)
+		T.equal(run.path.head(run.x + 300, 0, run.z, GAP, MAX_HEAD), nil, "a server move is no head")
+		go(run, 0, -STEP, 3, false)
+		T.equal(run.path.head(run.x, 0, run.z - 1, GAP, MAX_HEAD), nil, "on ice")
+		go(run, 0, -STEP, 3)
+		run.drawing = false
+		go(run, 0, -STEP, 1)
+		T.equal(run.path.head(run.x, 0, run.z - 1, GAP, MAX_HEAD), nil, "on the square floor")
+	end)
+
+	test("F4: onVisibleTrack is the client grid's marked cell, only where it is drawn", function()
+		local run = newRun(1, 1)
+		go(run, 0, -STEP, 30)
+		T.equal(run.path.onVisibleTrack(run.now), false, "fresh snow ahead")
+		go(run, 0, STEP, 10)
+		T.isTrue(run.path.onVisibleTrack(run.now), "back on the own track")
+		T.isTrue(run.onTrack[#run.onTrack], "and the server's grid says track")
+		run.drawing = false
+		go(run, 0, STEP, 1)
+		T.equal(run.path.onVisibleTrack(run.now), false, "nothing is drawn on the floor")
 	end)
 
 	test("AC6: a server move breaks the path, no piece crosses the map", function()

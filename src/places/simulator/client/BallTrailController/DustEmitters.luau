@@ -30,10 +30,13 @@ local DustEmittersModule = {}
 function DustEmittersModule.new(trail: any, rules: any, limit: number): DustEmitters
 	local free: { Emitter } = {}
 	local created = 0
+	-- Nearly opaque for the first part of a puff's life, then fading out (F3: seen on bright snow).
 	local fade = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, trail.DustStartTransparency),
+		NumberSequenceKeypoint.new(trail.DustHoldShare, trail.DustHoldTransparency),
 		NumberSequenceKeypoint.new(1, 1),
 	})
+	local turn = trail.DustRotationDegrees
 
 	local function newEmitter(name: string, colour: Color3, texture: string): ParticleEmitter
 		local emitter = Instance.new("ParticleEmitter")
@@ -46,6 +49,8 @@ function DustEmittersModule.new(trail: any, rules: any, limit: number): DustEmit
 		emitter.SpreadAngle = Vector2.new(trail.DustSpreadDegrees, trail.DustSpreadDegrees)
 		emitter.Drag = trail.DustDrag
 		emitter.Acceleration = Vector3.new(0, -trail.DustGravity, 0)
+		emitter.ZOffset = trail.DustZOffset
+		emitter.Rotation = NumberRange.new(-turn, turn)
 		emitter.Rate = 0
 		return emitter
 	end
@@ -55,6 +60,7 @@ function DustEmittersModule.new(trail: any, rules: any, limit: number): DustEmit
 		attachment.Name = "BallDust"
 		local dust = newEmitter("Dust", rgb(trail.DustColorRGB), trail.DustTexture)
 		dust.Lifetime = NumberRange.new(trail.DustLifetimeMin, trail.DustLifetimeMax)
+		dust.LightInfluence = trail.DustLightInfluence
 		dust.Parent = attachment
 		local glitter = newEmitter("Glitter", rgb(trail.GlitterColorRGB), trail.GlitterTexture)
 		glitter.Lifetime = NumberRange.new(trail.GlitterLifetimeMin, trail.GlitterLifetimeMax)

@@ -4,6 +4,10 @@
 -- every character excluded (ADR 0003), and the surface is the first tag in SurfacePriority on the
 -- hit part (SurfaceService.classify). Plus whether the contact point lies on the square floor
 -- (shared/SquareFloor), where neither track nor dust is shown. Reads only.
+-- The ray also excludes the client's own track folder: the pieces keep CanCollide on (ADR 0002),
+-- so their CanQuery off does not hide them from rays, and a ray that hit the own track saw
+-- "None" instead of Snow (correction round 2, F4: the client grid then disagreed with the
+-- server's, and there was no dust over the own track). The server never sees these parts.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -21,13 +25,13 @@ local AIR = "Air"
 
 local GroundProbeModule = {}
 
-function GroundProbeModule.new(ballsFolder: Instance, rules: any, mapConfig: any): GroundProbe
+function GroundProbeModule.new(ballsFolder: Instance, trackFolder: Instance, rules: any, mapConfig: any): GroundProbe
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local floors: SquareFloor.Index? = nil
 
 	local function refresh()
-		local excluded: { Instance } = { ballsFolder }
+		local excluded: { Instance } = { ballsFolder, trackFolder }
 		for _, player in Players:GetPlayers() do
 			if player.Character then
 				table.insert(excluded, player.Character)

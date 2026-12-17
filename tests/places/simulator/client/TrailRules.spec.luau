@@ -51,6 +51,37 @@ return T.suite("Simulator TrailRules (#236)", function(test)
 		T.isTrue(rules.dustSpeed(ZONE50) <= TrailConfig.DustSpeedMax, "speed bound")
 	end)
 
+	test("F3: zone 1 dust is big, dense and above the snow at the small balls players roll", function()
+		-- Round 2: 0.56-stud puffs at 18/s on the ground were measured but not seen in zone 1.
+		for _, diameter in { SMALLEST, 2.5, ZONE1_MAX } do
+			T.isTrue(rules.dustSize(diameter) >= 0.9, `{diameter}: puff {rules.dustSize(diameter)} studs`)
+			T.isTrue(rules.dustSize(diameter) >= diameter * 0.5, `{diameter}: at least half the ball`)
+			T.isTrue(rules.dustLift(diameter) >= 0.25, `{diameter}: starts above the snow`)
+			T.isTrue(rules.dustSpeed(diameter) >= 2.5, `{diameter}: rises off the ground`)
+		end
+		-- The values the playtest reads (ADR 0024 step 5): 0.96 at 1.6, 2.4 at 4, 10 at 50.
+		T.near(rules.dustSize(SMALLEST), 0.96, 1e-9)
+		T.near(rules.dustSize(ZONE1_MAX), 2.4, 1e-9)
+		T.near(rules.dustSize(ZONE50), 10, 1e-9)
+		local snow = rules.dustRates(SNOW, WALK, true, false)
+		T.isTrue(snow >= 25, `{snow} puffs/s on snow at walking speed`)
+		T.isTrue(snow * TrailConfig.DustLifetimeMin >= 15, "at least 15 puffs in the air at once")
+		-- Behind the ball's back edge (half a diameter behind the contact point), not under it.
+		T.isTrue(TrailConfig.DustBehindPerDiameter > 0.5, "the ball does not hide its own dust")
+		T.isTrue(TrailConfig.DustStartTransparency <= 0.2, "nearly opaque at the start")
+		T.isTrue(TrailConfig.DustLightInfluence < 1, "keeps its cool tint under the warm sun")
+		local c = TrailConfig.DustColorRGB
+		T.isTrue(c[3] > c[1], "a cool white, not the ball's white that turns yellow in the sun")
+	end)
+
+	test("F2: the head ends under the ball", function()
+		for _, diameter in { SMALLEST, ZONE1_MAX, ZONE50 } do
+			local gap = rules.headGap(diameter)
+			T.isTrue(gap > 0 and gap <= diameter / 2, `{diameter}: gap {gap} within the ball's radius`)
+		end
+		T.equal(withConfig({ TrackHeadGapPerDiameter = 0.6 }).check(), false, "a gap past the ball")
+	end)
+
 	test("AC1/AC4: surface filter is the server's (first tag in SurfacePriority)", function()
 		local function tags(list: { string }): (tag: string) -> boolean
 			return function(tag: string): boolean

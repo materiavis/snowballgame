@@ -16,6 +16,9 @@ export type Rules = {
 	budgetScale: (wanted: number, available: number) -> number,
 	dustSize: (diameter: number) -> number,
 	dustSpeed: (diameter: number) -> number,
+	dustLift: (diameter: number) -> number,
+	headGap: (diameter: number) -> number,
+	checkSettleTime: () -> number,
 	needsResize: (current: number?, diameter: number) -> boolean,
 	worstOwnParticles: () -> number,
 	check: () -> (boolean, string),
@@ -130,6 +133,22 @@ function TrailRules.new(trail: any, ball: any): Rules
 		return math.clamp(diameter * trail.DustSpeedPerDiameter, trail.DustSpeedMin, trail.DustSpeedMax)
 	end
 
+	-- Height of the dust emitter above the ground: puffs start above the snow, not in it (F3).
+	local function dustLift(diameter: number): number
+		return math.max(diameter * trail.DustLiftPerDiameter, trail.DustLiftMin)
+	end
+
+	-- How far the head piece stops short of the contact point: under the ball, so hidden.
+	local function headGap(diameter: number): number
+		return diameter * trail.TrackHeadGapPerDiameter
+	end
+
+	-- AC3 check: the server samples, then publishes at most every PublishInterval, then the
+	-- value replicates; a growth older than this cannot have been decided on the visible track.
+	local function checkSettleTime(): number
+		return ball.SampleInterval * 2 + ball.PublishInterval + trail.TrackCheckLagAllowance
+	end
+
 	local function needsResize(current: number?, diameter: number): boolean
 		if current == nil then
 			return true
@@ -159,6 +178,9 @@ function TrailRules.new(trail: any, ball: any): Rules
 				"GlitterLifetimeMax",
 				"DustMaxParticles",
 				"DustSizeMax",
+				"DustSizeMin",
+				"TrackHeadMaxLength",
+				"TrackCheckLagAllowance",
 			}
 		do
 			if not isPositive(trail[name]) then
@@ -177,6 +199,9 @@ function TrailRules.new(trail: any, ball: any): Rules
 		end
 		if trail.TrackWidthMax > ball.TrackCellSize then
 			return false, "TrackWidthMax must not exceed Config.Ball.TrackCellSize"
+		end
+		if not (trail.TrackHeadGapPerDiameter >= 0 and trail.TrackHeadGapPerDiameter <= 0.5) then
+			return false, "TrackHeadGapPerDiameter must lie in 0..0.5 (the head ends under the ball)"
 		end
 		if trail.TrackWidthMin > trail.TrackWidthMax then
 			return false, "TrackWidthMin must not exceed TrackWidthMax"
@@ -203,6 +228,9 @@ function TrailRules.new(trail: any, ball: any): Rules
 		budgetScale = budgetScale,
 		dustSize = dustSize,
 		dustSpeed = dustSpeed,
+		dustLift = dustLift,
+		headGap = headGap,
+		checkSettleTime = checkSettleTime,
 		needsResize = needsResize,
 		worstOwnParticles = worstOwnParticles,
 		check = check,

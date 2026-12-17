@@ -14,6 +14,11 @@
 --
 -- A sample with `draw` false (the ball is on the square floor, ADR 0024) still goes into the grid
 -- as the server sees it, so the grid stays the server's, but nothing is drawn there.
+--
+-- Head (round 2): the current cell's pieces stay hidden until the grid marks it, so `head` gives
+-- every frame one piece from where the path entered that cell to `gap` short of the contact
+-- point. It ends behind the ball and shrinks with it when the ball turns back, so the ball never
+-- rolls onto it (the server still grows the ball in this cell, AC3).
 
 export type Piece = {
 	key: number, -- TrackGrid cell key
@@ -33,6 +38,19 @@ export type Piece = {
 	lastAt: number, -- the piece disappears TrackRegrowTime after this
 	dirty: boolean, -- geometry changed since the renderer last drew it
 	handle: any, -- the renderer's object while drawn (TrackPieces), else nil
+}
+
+export type Head = {
+	x0: number,
+	y0: number,
+	z0: number,
+	x1: number,
+	y1: number,
+	z1: number,
+	nx: number,
+	ny: number,
+	nz: number,
+	width: number,
 }
 
 export type Sample = {
@@ -61,6 +79,11 @@ export type TrackPath = {
 	breaks: () -> number,
 	laid: () -> number, -- pieces started so far (only goes up)
 	cellCount: () -> number, -- cells the grid marks as track
+	-- The last sample was drawn and its cell is marked: the ball is on visible track (AC3 check).
+	onVisibleTrack: (now: number) -> boolean,
+	-- The head from the current cell's start to (x, y, z), `gap` short of it, or nil (no drawn
+	-- path now, shorter than the gap, or longer than `maxLength`). Reuses one table.
+	head: (x: number, y: number, z: number, gap: number, maxLength: number) -> Head?,
 }
 
 local EDGE = 1e-6 -- slack for points lying exactly on a cell border
@@ -130,11 +153,17 @@ function TrackPathModule.new(
 	-- moved it (TrackGrid.advance), so the coordinates are taken from that sample.
 	local cellKey: number? = nil
 	local cellX, cellZ = 0, 0
+	-- Where the head starts: the point where the path entered the grid's current cell, or the
+	-- first drawn point after a break. nil while nothing is drawn.
+	local headX: number?, headY: number, headZ: number = nil, 0, 0
+	local drawn = false -- the last sample was on snow, off the floor and in a cell
+	local headPiece: Head = { x0 = 0, y0 = 0, z0 = 0, x1 = 0, y1 = 0, z1 = 0, nx = 0, ny = 1, nz = 0, width = 0 }
 
 	local function breakPath()
 		open = nil
 		pathX = nil
 		lastX = nil
+		headX = nil
 		breakCount += 1
 	end
 
@@ -236,14 +265,17 @@ function TrackPathModule.new(
 			cellKey = key
 			cellX, cellZ = math.floor(s.x / size), math.floor(s.z / size)
 		end
-		if not s.onSnow or not s.draw or key == nil then
+		drawn = s.onSnow and s.draw and key ~= nil
+		if not drawn then
 			open = nil
 			pathX = nil
+			headX = nil
 			return onTrack
 		end
 		if pathX == nil then
 			-- First drawn point after a break, other ground or the start: nothing drawn yet.
 			pathX, pathY, pathZ, pathKey = s.x, s.y, s.z, key
+			headX, headY, headZ = s.x, s.y, s.z
 			open = nil
 			return onTrack
 		end
@@ -260,6 +292,7 @@ function TrackPathModule.new(
 			-- the new piece starts where the step enters the current cell.
 			local fromX, fromY, fromZ = splitAtBorder(s)
 			startPiece(s, fromX, fromY, fromZ)
+			headX, headY, headZ = fromX, fromY, fromZ
 		else
 			startPiece(s, pathX :: number, pathY, pathZ)
 		end
@@ -294,6 +327,7 @@ function TrackPathModule.new(
 				if piece == open then
 					open = nil
 					pathX = nil
+					headX = nil
 				end
 				onRemove(piece)
 			else
@@ -312,6 +346,30 @@ function TrackPathModule.new(
 		pathX = nil
 		lastX = nil
 		cellKey = nil
+		headX = nil
+		drawn = false
+	end
+
+	local function onVisibleTrack(now: number): boolean
+		local key = grid.currentCell()
+		local backAt = if key ~= nil then grid.backAt(key) else nil
+		return drawn and backAt ~= nil and backAt > now
+	end
+
+	local function head(x: number, y: number, z: number, gap: number, maxLength: number): Head?
+		local fromX = headX
+		if fromX == nil then
+			return nil
+		end
+		local dx, dy, dz = x - fromX, y - headY, z - headZ
+		local flat = math.sqrt(dx * dx + dz * dz)
+		if flat > maxLength or flat - gap < trail.TrackPieceMinLength then
+			return nil
+		end
+		local t = (flat - gap) / flat
+		headPiece.x0, headPiece.y0, headPiece.z0 = fromX, headY, headZ
+		headPiece.x1, headPiece.y1, headPiece.z1 = fromX + dx * t, headY + dy * t, headZ + dz * t
+		return headPiece
 	end
 
 	return table.freeze({
@@ -333,6 +391,8 @@ function TrackPathModule.new(
 		cellCount = function(): number
 			return grid.cellCount()
 		end,
+		onVisibleTrack = onVisibleTrack,
+		head = head,
 	})
 end
 

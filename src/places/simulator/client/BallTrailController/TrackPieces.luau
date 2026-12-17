@@ -1,14 +1,17 @@
 --!strict
 -- Draws the visible pieces of a TrackPath (#236, ADR 0024). Each piece is a thin anchored Part
 -- the client creates itself, so nothing replicates and only this player sees it (owner decision
--- Q1). CanQuery and CanTouch are off: no touch events, and no raycast or spatial query (ground
--- rays, camera push) ever hits a piece. Simulator code never switches CanCollide off (ADR 0002);
--- instead a piece is in the collision group `collisionGroup` (Config.Ball.CollisionGroups.Balls),
--- which collides only with Default, the anchored world. On this client the own ball (OwnBall),
--- the own character (OwnCharacter), other characters and other balls never touch a piece.
+-- Q1). CanTouch is off: no touch events. CanQuery is off too, but Roblox ignores CanQuery while
+-- CanCollide is on, so rays and spatial queries still hit a piece; the track's own ground ray
+-- excludes the folder (GroundProbe, correction round 2). Simulator code never switches
+-- CanCollide off (ADR 0002); instead a piece is in the collision group `collisionGroup`
+-- (Config.Ball.CollisionGroups.Balls), which collides only with Default, the anchored world. On
+-- this client the own ball (OwnBall), the own character (OwnCharacter), other characters and
+-- other balls never touch a piece.
 -- A Part, not a HandleAdornment, so the scene lighting and fog apply (AC11, lighting of PR #200).
 -- Parts are pooled: at most `cap` exist, and a hidden one (fully transparent) goes back to the
--- pool instead of being destroyed.
+-- pool instead of being destroyed. One more Part, outside the pool, is the head (TrackPath.head),
+-- redrawn every frame.
 
 export type Stats = {
 	visible: number,
@@ -18,6 +21,8 @@ export type Stats = {
 
 export type TrackPieces = {
 	sync: (path: any, now: number, cap: number) -> Stats,
+	-- Draws the head (TrackPath.Head) or hides it (nil); returns its length.
+	drawHead: (head: any?) -> number,
 	release: (piece: any) -> (),
 	created: () -> number,
 }
@@ -44,15 +49,9 @@ function TrackPiecesModule.new(parent: Instance, trail: any, collisionGroup: str
 	local created = 0
 	local stats: Stats = { visible = 0, oldestAge = 0, longest = 0 }
 
-	local function acquire(cap: number): BasePart?
-		local part = table.remove(free)
-		if part then
-			return part
-		end
-		if created >= cap then
-			return nil
-		end
-		created += 1
+	local headPart: BasePart? = nil
+
+	local function newPart(): BasePart
 		local piece = Instance.new("Part")
 		piece.Name = "TrackPiece"
 		piece.Anchored = true
@@ -67,6 +66,18 @@ function TrackPiecesModule.new(parent: Instance, trail: any, collisionGroup: str
 		piece.Transparency = HIDDEN
 		piece.Parent = parent
 		return piece
+	end
+
+	local function acquire(cap: number): BasePart?
+		local part = table.remove(free)
+		if part then
+			return part
+		end
+		if created >= cap then
+			return nil
+		end
+		created += 1
+		return newPart()
 	end
 
 	local function release(piece: any)
@@ -125,8 +136,27 @@ function TrackPiecesModule.new(parent: Instance, trail: any, collisionGroup: str
 		return stats
 	end
 
+	local function drawHead(head: any?): number
+		if head == nil then
+			if headPart then
+				headPart.Transparency = HIDDEN
+			end
+			return 0
+		end
+		local part = headPart or newPart()
+		if headPart == nil then
+			part.Name = "TrackHead"
+			headPart = part
+		end
+		local length = math.sqrt((head.x1 - head.x0) ^ 2 + (head.y1 - head.y0) ^ 2 + (head.z1 - head.z0) ^ 2)
+		draw(part, head, length)
+		part.Transparency = trail.TrackTransparency
+		return length
+	end
+
 	return table.freeze({
 		sync = sync,
+		drawHead = drawHead,
 		release = release,
 		created = function(): number
 			return created

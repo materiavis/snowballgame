@@ -59,6 +59,7 @@ return T.suite("Ball track and dust wiring (#236)", function(test)
 				"TrackPieces.luau",
 				"DustEmitters.luau",
 				"GroundProbe.luau",
+				"TrackCheck.luau",
 			}
 		do
 			T.isTrue(table.find(found, `{DIR}/{name}`) ~= nil, name)
@@ -153,8 +154,9 @@ return T.suite("Ball track and dust wiring (#236)", function(test)
 	end)
 
 	test("track pieces stay out of physics, touch and queries (no CanCollide write, ADR 0002)", function()
+		-- Pool pieces and the head come from the same constructor.
 		local acquire =
-			SourceSection.between(`{DIR}/TrackPieces.luau`, "local function acquire", "local function release")
+			SourceSection.between(`{DIR}/TrackPieces.luau`, "local function newPart", "local function acquire")
 		for _, line in
 			{
 				'Instance.new("Part")',
@@ -193,12 +195,37 @@ return T.suite("Ball track and dust wiring (#236)", function(test)
 		end
 	end)
 
+	test("round 2 (F4): the track's own ground ray never sees the track folder", function()
+		-- CanQuery off does nothing while CanCollide is on, so the pieces would be hit and read
+		-- as untagged ground ("None"): the client grid would stop rolling over its own track.
+		local probe = code(`{DIR}/GroundProbe.luau`)
+		T.isTrue(string.find(probe, "local excluded: { Instance } = { ballsFolder, trackFolder }", 1, true) ~= nil)
+		local source = code(`{DIR}/init.luau`)
+		T.isTrue(string.find(source, "GroundProbe.new(ballsFolder, folder, rules, MapConfig)", 1, true) ~= nil)
+		T.isTrue(string.find(source, "TrackPieces.new(folder,", 1, true) ~= nil, "the same folder holds the pieces")
+	end)
+
+	test("round 2 (F2, F4): head every frame, AC3 check fed by samples and the replicated size", function()
+		local source = code(`{DIR}/init.luau`)
+		T.isTrue(string.find(source, "RunService.RenderStepped:Connect(frame)", 1, true) ~= nil, "every frame")
+		local frame = SourceSection.between(`{DIR}/init.luau`, "local function frame", "local function onBallAdded")
+		T.isTrue(string.find(frame, "if hit and rules.isSnow(surface) and not onFloor then", 1, true) ~= nil)
+		T.isTrue(string.find(frame, "path.head(", 1, true) ~= nil, "from TrackPath")
+		T.isTrue(string.find(frame, "pieces.drawHead(head)", 1, true) ~= nil, "drawn or hidden")
+		T.isTrue(string.find(source, "check.sample(now, onVisible)", 1, true) ~= nil, "every own sample")
+		T.isTrue(string.find(source, "local onVisible = path.onVisibleTrack(now)", 1, true) ~= nil)
+		T.isTrue(string.find(source, "check.size(child:GetAttribute(fractionName))", 1, true) ~= nil, "size")
+		T.isTrue(string.find(source, "local fractionName = BallConfig.SizeFractionAttribute", 1, true) ~= nil)
+		T.isTrue(string.find(source, "TrackCheck.new(rules.checkSettleTime())", 1, true) ~= nil, "settle")
+		T.equal(count(source, "check.reset()"), 2, "a new part and a server move start the check over")
+	end)
+
 	test("square floor (#246 AC3): no track and no dust there, the grid still gets the server's surface", function()
 		local source = code(`{DIR}/init.luau`)
 		T.isTrue(string.find(source, "onSnow = rules.isSnow(surface),", 1, true) ~= nil, "grid fed like the server")
 		T.isTrue(string.find(source, "draw = not onFloor,", 1, true) ~= nil, "nothing drawn on the floor")
 		T.equal(count(source, "view.surface = if onFloor then FLOOR else surface"), 2, "own and foreign dust")
-		T.equal(count(source, "ground.probe("), 2, "own and foreign balls probe the floor")
+		T.equal(count(source, "ground.probe("), 3, "own, foreign and the head probe the floor")
 		local probe = code(`{DIR}/GroundProbe.luau`)
 		T.isTrue(string.find(probe, "SquareFloor.index(map, mapConfig.SquareFloor)", 1, true) ~= nil, "one shared rule")
 		T.isTrue(string.find(probe, "workspace:WaitForChild(mapConfig.FolderName)", 1, true) ~= nil, "Workspace.Map")
@@ -252,6 +279,10 @@ return T.suite("Ball track and dust wiring (#236)", function(test)
 		T.isTrue(string.find(switches, "hooks.setTrailTestGeometry(targets()[1], enabled)", 1, true) ~= nil)
 		local trailTest = code(TRAIL_TEST)
 		T.equal(string.find(trailTest, "CanCollide", 1, true), nil, "test geometry keeps collision on")
+		-- F5: the stand-in's Foot is sunk under the ground top and its look is an adornment, so
+		-- the ground ray hits the snow there as on the kit's non-colliding plate.
+		T.isTrue(string.find(trailTest, "local lift = -layout.FloorSink - layout.FloorThickness / 2", 1, true) ~= nil)
+		T.isTrue(string.find(trailTest, 'Instance.new("CylinderHandleAdornment")', 1, true) ~= nil, "disc")
 		T.isTrue(string.find(trailTest, "CollectionService:AddTag(part, patch.Tag)", 1, true) ~= nil, "tagged")
 		T.isTrue(string.find(switches, 'local REDUCED_EFFECTS_SWITCH = "BallReducedEffects"', 1, true) ~= nil)
 		T.isTrue(string.find(switches, 'local RESPAWN_SWITCH = "BallRespawn"', 1, true) ~= nil)
