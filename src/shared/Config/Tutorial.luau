@@ -72,30 +72,46 @@ local Tutorial = {
 	-- A world target is republished when it moved more than this.
 	TargetEpsilon = 0.5,
 
-	-- Client visuals (Spielraum 10.1). The hand is a stylised finger made of Frames until real art
-	-- exists (see ADR 0017 "Open points").
+	-- Client visuals (Spielraum 10.1, ADR 0025). Colours are keys of Config.Ui.Colours, pixels are
+	-- base pixels (scaled with Layout.px), the hand is the Hand icon of Config.Images.
 	Display = table.freeze({
 		GuiName = "TutorialHints",
 		-- Above the HUD (10) and the sale label (11), below nothing that takes input: every hint
 		-- object is non-interactive, so taps and clicks pass through to the HUD and the joystick.
 		DisplayOrder = 12,
-		ColourRGB = table.freeze({ 255, 210, 60 }), -- the MAX / guide yellow
-		KeyColourRGB = table.freeze({ 34, 34, 38 }),
-		KeyTextRGB = table.freeze({ 255, 255, 255 }),
-		HandRGB = table.freeze({ 255, 255, 255 }),
+		Colour = "Max", -- the MAX / guide yellow
+		EdgeColour = "Outline", -- round every yellow part, so it stands out on snow
+		Edge = 2, -- px of that edge, not scaled
 		PulseSeconds = 1.2,
-		-- Controls glyph: key caps (W A S D) or a stick, in px before scaling.
+		-- Controls glyph: key caps (W A S D) or a stick.
 		KeySize = 44,
 		KeyGap = 6,
+		KeyRadius = 10,
+		KeyTextShare = 0.54, -- letter size in key sizes
+		KeyPress = 3, -- how far the pressed key goes down
 		StickSize = 96,
 		StickKnobFraction = 0.45,
-		FingerSize = table.freeze({ 22, 40 }), -- width, height
-		-- Distance of the glyph block from the bottom edge on keyboard and gamepad screens.
+		StickTransparency = 0.4,
+		-- Distance of the keys and the stick from the bottom edge. Less (down to Config.Ui.Margin)
+		-- where the ball zone needs the room, then the whole symbol gets smaller.
 		BottomMargin = 24,
-		-- Arrow beside the Upgrades button: length and thickness of its arms, gap to the button.
+		-- The hand: its size, how far it moves, and where the fingertip is in its square.
+		HandSize = 46,
+		HandNudge = 5,
+		HandTip = table.freeze({ 0.41, 0.08 }),
+		KeyHandTurn = -90, -- it comes from the right, so S stays readable
+		StickHandTurn = -18,
+		-- Where the fingertip touches the Upgrades button, in shares of the button. Right of the
+		-- middle, so half of the icon stays free.
+		ButtonTip = table.freeze({ 0.62, 0.46 }),
+		-- Key or D-pad on the top left corner of the Upgrades button, with its edge.
+		BadgeSize = 29,
+		BadgeOverhang = 6,
+		BadgeTextShare = 0.6,
+		-- Arrow beside the Upgrades button: length and thickness of its arms, gap to the ring.
 		PointerArmLength = 22,
 		PointerArmThickness = 6,
-		PointerGap = 8,
+		PointerGap = 6,
 		RingThickness = 4,
 		-- World arrows (simulator): a trail of chevrons from the character towards the target.
 		TrailCount = 4,
@@ -103,15 +119,14 @@ local Tutorial = {
 		TrailStartGap = 3,
 		TrailHeight = 0.3, -- above the character's feet
 		ArmSize = table.freeze({ 2.2, 0.2, 0.5 }), -- length, thickness, width
+		ArmEdge = 0.15, -- dark edge round an arm
 		-- Push direction at the zone 1 arrival: chevrons ahead of the ball.
 		PushCount = 3,
 		PushSpacing = 3,
 		-- A pulsing pillar over a world target, so it can be seen from far away.
 		BeaconSize = table.freeze({ 1.5, 30, 1.5 }),
-		-- How often the world arrows follow the character.
+		-- How often the world arrows follow the character, while there are any.
 		WorldRefreshSeconds = 0.1,
-		-- How often the client checks whether the Upgrades window is open.
-		WindowCheckSeconds = 0.2,
 	}),
 
 	-- Symbols of the controls hint per input device (concept 3.2: the glyph of the last used

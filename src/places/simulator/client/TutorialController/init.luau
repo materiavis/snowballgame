@@ -3,7 +3,7 @@
 -- `TutorialActive` says and where `TutorialTarget` points; it decides nothing. The one report it
 -- sends is TutorialHintDone("UpgradesButton") when the Upgrades window opens while that hint
 -- shows, because only the client sees a window open.
---   ZoneMove        arrival: the controls finger (TutorialControls) and chevrons ahead of the
+--   ZoneMove        arrival: the controls hand (TutorialControls) and chevrons ahead of the
 --                   own ball in the push direction (workspace.TutorialPushArrow)
 --   MaxScale        first MAX: a chevron trail from the character to the scale and a beacon on it
 --                   (workspace.TutorialPointer, workspace.TutorialBeacon). "MAX!" and the small
@@ -97,6 +97,8 @@ function TutorialController.Start()
 	local beacon: TutorialWorld.Beacon? = nil
 	local pulses: { [Instance]: TutorialWorld.Pulse } = {}
 	local reports = 0
+	local windowOpen, upgradesOpen = false, false
+	local following = false
 
 	local function showing(id: string): boolean
 		return A.has(player:GetAttribute(A.ACTIVE), id)
@@ -154,8 +156,55 @@ function TutorialController.Start()
 		return shown
 	end
 
+	-- The trails follow the character and the ball, only while there is one.
+	local function follow()
+		if push == nil and trail == nil then
+			following = false
+			return
+		end
+		local root, feet = rootAndFeet()
+		if push then
+			local ball = ownBall(player.UserId)
+			if ball and root then
+				local d = ball.Position - root.Position
+				push.set(
+					TutorialPointer.push(
+						ball.Position.X,
+						ball.Position.Z,
+						d.X,
+						d.Z,
+						ball.Size.X / 2,
+						display.PushCount,
+						display.PushSpacing
+					),
+					ball.Position.Y - ball.Size.Y / 2 + display.TrailHeight
+				)
+			else
+				push.set({}, 0)
+			end
+		end
+		local target = player:GetAttribute(A.TARGET)
+		if trail and root and typeof(target) == "Vector3" then
+			trail.set(
+				TutorialPointer.trail(
+					root.Position.X,
+					root.Position.Z,
+					target.X,
+					target.Z,
+					display.TrailCount,
+					display.TrailSpacing,
+					display.TrailStartGap
+				),
+				feet + display.TrailHeight
+			)
+		end
+		task.delay(display.WorldRefreshSeconds, follow)
+	end
+
 	local function render()
-		controls.setVisible(showing("ZoneMove"))
+		-- The screen hints are drawn above the windows, so they make room for one.
+		controls.setVisible(showing("ZoneMove") and not windowOpen)
+		upgrades.setWindowOpen(windowOpen)
 		upgrades.setActive(showing("UpgradesButton"))
 		if showing("ZoneMove") and push == nil then
 			push = TutorialWorld.trail("TutorialPushArrow", display)
@@ -183,74 +232,29 @@ function TutorialController.Start()
 				beacon = nil
 			end
 		end
+		if not following and (push or trail) then
+			following = true
+			follow()
+		end
 		for _, model in CollectionService:GetTagged(MapConfig.Tags.Barrier) do
 			refreshPulse(model)
 		end
 		gui:SetAttribute("TutorialShown", A.encode(shownList()))
 	end
 
-	-- The trails follow the character and the ball.
-	task.spawn(function()
-		while true do
-			task.wait(display.WorldRefreshSeconds)
-			local root, feet = rootAndFeet()
-			if push then
-				local ball = ownBall(player.UserId)
-				if ball and root then
-					local d = ball.Position - root.Position
-					push.set(
-						TutorialPointer.push(
-							ball.Position.X,
-							ball.Position.Z,
-							d.X,
-							d.Z,
-							ball.Size.X / 2,
-							display.PushCount,
-							display.PushSpacing
-						),
-						ball.Position.Y - ball.Size.Y / 2 + display.TrailHeight
-					)
-				else
-					push.set({}, 0)
-				end
-			end
-			local target = player:GetAttribute(A.TARGET)
-			if trail and root and typeof(target) == "Vector3" then
-				trail.set(
-					TutorialPointer.trail(
-						root.Position.X,
-						root.Position.Z,
-						target.X,
-						target.Z,
-						display.TrailCount,
-						display.TrailSpacing,
-						display.TrailStartGap
-					),
-					feet + display.TrailHeight
-				)
-			end
-		end
-	end)
-
 	-- The Upgrades window opening is the one action the server cannot see.
 	local remote = Net.waitForRemote("TutorialHintDone") :: RemoteEvent
-	local wasOpen = false
-	task.spawn(function()
-		while true do
-			task.wait(display.WindowCheckSeconds)
-			local open = MenuController.isOpen("Upgrades")
-			upgrades.setWindowOpen(open)
-			if open and not wasOpen and showing("UpgradesButton") then
-				reports += 1
-				gui:SetAttribute("TutorialReports", reports)
-				remote:FireServer("UpgradesButton")
-			end
-			if open ~= wasOpen then
-				gui:SetAttribute("TutorialShown", A.encode(shownList()))
-			end
-			wasOpen = open
+	local function onWindows(anyOpen: boolean)
+		windowOpen = anyOpen
+		local open = MenuController.isOpen("Upgrades")
+		if open and not upgradesOpen and showing("UpgradesButton") then
+			reports += 1
+			gui:SetAttribute("TutorialReports", reports)
+			remote:FireServer("UpgradesButton")
 		end
-	end)
+		upgradesOpen = open
+		render()
+	end
 
 	gui:SetAttribute("TutorialReports", 0)
 	player:GetAttributeChangedSignal(A.ACTIVE):Connect(render)
@@ -267,7 +271,8 @@ function TutorialController.Start()
 		end
 		gui:SetAttribute("TutorialShown", A.encode(shownList()))
 	end)
-	render()
+	MenuController.onWindowsChanged(onWindows)
+	onWindows(MenuController.top() ~= nil)
 end
 
 return TutorialController
