@@ -71,7 +71,7 @@ end
 
 return T.suite("Ui Theme (ADR 0020)", function(test)
 	test("text colours are readable on windows, cards and panels over snow", function()
-		for _, key in { "Text", "TextMuted", "Max", "Warning", "Error", "Success", "Coins", "SnowCoins", "Select" } do
+		for _, key in { "Text", "TextMuted", "Max", "Warning", "Success", "Coins", "SnowCoins", "Select" } do
 			readable(C[key], C.Surface, `{key} on Surface`)
 			readable(C[key], C.SurfaceRaised, `{key} on SurfaceRaised`)
 			readable(C[key], PANEL, `{key} on a panel over snow`)

@@ -52,6 +52,8 @@ local buttons = ButtonRegistry.new(UiConfig.LeftButtons)
 local buttonSpecs: { [string]: ButtonSpec } = {}
 local buttonListeners: { [number]: () -> () } = {}
 local nextButtonListener = 0
+local windowListeners: { [number]: (anyOpen: boolean) -> () } = {}
+local nextWindowListener = 0
 
 local function keyCodes(names: { string }?): { Enum.KeyCode }
 	local codes = {}
@@ -121,6 +123,9 @@ stack = WindowStack.new(function(id: string, isOpen: boolean)
 	end
 	updateCloseBinding()
 	selectTop(stack.top())
+	for _, listener in table.clone(windowListeners) do
+		task.spawn(listener, stack.count() > 0)
+	end
 end)
 
 type KeyActions = {
@@ -281,6 +286,16 @@ function MenuController.onButtonsChanged(fn: () -> ()): () -> ()
 	buttonListeners[id] = fn
 	return function()
 		buttonListeners[id] = nil
+	end
+end
+
+-- Calls fn(anyOpen) after a window opened or closed. Returns a disconnect function.
+function MenuController.onWindowsChanged(fn: (anyOpen: boolean) -> ()): () -> ()
+	nextWindowListener += 1
+	local id = nextWindowListener
+	windowListeners[id] = fn
+	return function()
+		windowListeners[id] = nil
 	end
 end
 

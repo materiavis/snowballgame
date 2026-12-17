@@ -34,6 +34,7 @@ local MapConfig = require(Shared:WaitForChild("Config"):WaitForChild("Map")) :: 
 local ZonesConfig = require(Shared:WaitForChild("Config"):WaitForChild("Zones")) :: any
 local Formulas = require(Shared:WaitForChild("Formulas")) :: any
 local NumberFormat = require(Shared:WaitForChild("NumberFormat")) :: any
+local SaleController = require(script.Parent:WaitForChild("SaleController"))
 local TestButtons = require(script:WaitForChild("TestButtons"))
 local UpgradesPanel = require(script:WaitForChild("UpgradesPanel"))
 
@@ -57,8 +58,15 @@ function SimulatorHudController.Start()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = Ui.DisplayOrder.Hud
 
-	local coins = Components.valuePanel("Coins", Ui.Text.Coins)
-	coins.frame.Parent = gui
+	local coins = Components.CurrencyDisplay.new({
+		name = "Coins",
+		icon = "Coins",
+		zIndex = Ui.ZIndex.Hud,
+		format = NumberFormat.number,
+	})
+	coins.root.Parent = gui
+	-- A sale counts up when its amount lands here.
+	SaleController.onFlight(coins.hold)
 	local ballSize = Components.valuePanel("BallSize", Ui.Text.BallSize)
 	ballSize.frame.Parent = gui
 
@@ -106,7 +114,7 @@ function SimulatorHudController.Start()
 		local visible = MenuController.visibleButtons()
 		local hud = Layout.hud(screen, Ui, #visible)
 		local padding = Layout.px(Ui.Window.Padding, hud.scale) // 2
-		Components.placeValuePanel(coins, hud.coins, padding)
+		Components.place(coins.root, hud.coins)
 		Components.placeValuePanel(ballSize, hud.ballSize, padding)
 		Components.place(progress.frame, hud.progress)
 		Components.place(zoneName, hud.zoneName)
@@ -122,7 +130,7 @@ function SimulatorHudController.Start()
 			table.insert(avoid, hud.menuButtons[index])
 		end
 		Components.scaleText(gui, hud.scale)
-		PopupController.place(Layout.popup(screen, Ui, avoid).rect, hud.scale)
+		PopupController.place(screen, avoid)
 		local windowLayout = Layout.window(screen, Ui)
 		Components.applyWindow(window, windowLayout, hud.scale)
 		-- Same content width as Components.applyWindow.
@@ -131,7 +139,7 @@ function SimulatorHudController.Start()
 
 	local function refreshBalances()
 		local status = player:GetAttribute(STATUS_ATTRIBUTE)
-		coins.value.Text = LoadStatus.balanceText(status, player:GetAttribute(COINS_ATTRIBUTE), NumberFormat.number, Ui)
+		coins.set(LoadStatus.balance(status, player:GetAttribute(COINS_ATTRIBUTE)))
 		local hintText = LoadStatus.hint(status, Ui)
 		hint.Text = hintText or ""
 		hint.Visible = hintText ~= nil

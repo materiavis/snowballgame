@@ -26,6 +26,8 @@ local PetCatalogue = require(Shared:WaitForChild("PetCatalogue")) :: any
 local Rarity = require(Shared:WaitForChild("Rarity")) :: any
 local Rng = require(Shared:WaitForChild("Rng")) :: any
 
+local Controllers = script.Parent.Parent:WaitForChild("Controllers")
+local PopupController = require(Controllers:WaitForChild("PopupController"))
 local EggLabel = require(script:WaitForChild("EggLabel"))
 local EggStationView = require(script:WaitForChild("EggStationView"))
 
@@ -33,6 +35,7 @@ local REMOTE = "EggHatch"
 local COINS_ATTRIBUTE = "Coins"
 local STATUS_ATTRIBUTE = "DataLoadStatus"
 local LAST_HATCH = "EggLastHatch"
+local HATCHED_POPUP = "PetHatched"
 
 local EggStationController = {}
 
@@ -179,6 +182,12 @@ function EggStationController.Start()
 			return
 		end
 		local reveal = EggsConfig.Reveal
+		-- The reveal shows the pet, so the server's "New Pet!" would only repeat it. Without a reveal
+		-- the player can see (no station here, or too far away) the pop-up is the only news.
+		local camera = workspace.CurrentCamera
+		if camera and label.canSee(camera.CFrame.Position) then
+			PopupController.mute(HATCHED_POPUP, reveal.WobbleSeconds + reveal.ShowSeconds)
+		end
 		label.reveal(view, reveal.WobbleSeconds, reveal.ShowSeconds, reveal.WobbleDegrees, reveal.WobbleSpeed)
 	end)
 end

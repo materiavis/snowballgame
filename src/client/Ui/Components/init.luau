@@ -17,6 +17,7 @@ local Icon = require(script:WaitForChild("Icon"))
 local IconButton = require(script:WaitForChild("IconButton"))
 local MessageLine = require(script:WaitForChild("MessageLine"))
 local Motion = require(script:WaitForChild("Motion"))
+local Popup = require(script:WaitForChild("Popup"))
 local Progress = require(script:WaitForChild("Progress"))
 local Request = require(script:WaitForChild("Request"))
 local ScrollArea = require(script:WaitForChild("ScrollArea"))
@@ -78,18 +79,6 @@ local function placeValuePanel(panel: ValuePanel, r: Rect, padding: number)
 	})
 end
 
--- The centre pop-up label (#90): hidden, above the HUD and below windows. It is not Active,
--- so taps go through to whatever is under it.
-local function popup(name: string): TextLabel
-	local label = Style.label(name, "", Ui.TextSize.Popup, Ui.ZIndex.Popup, { display = true })
-	label.BackgroundTransparency = Ui.PanelTransparency
-	label.Active = false
-	label.Visible = false
-	Style.corner(label, Style.Round)
-	Style.stroke(label, Theme.Colours.Snow, Theme.Tokens.Stroke.Strong)
-	return label
-end
-
 return table.freeze({
 	Badge = Badge,
 	Button = Button,
@@ -99,6 +88,7 @@ return table.freeze({
 	IconButton = IconButton,
 	MessageLine = MessageLine,
 	Motion = Motion,
+	Popup = Popup,
 	Request = Request,
 	ScrollArea = ScrollArea,
 	StatePanel = StatePanel,
@@ -118,7 +108,6 @@ return table.freeze({
 	placeValuePanel = placeValuePanel,
 	progressBar = Progress.new,
 	setProgress = Progress.set,
-	popup = popup,
 	-- A hidden window with a title band, a close button and an empty content frame.
 	window = WindowFrame.new,
 	applyWindow = WindowFrame.apply,
