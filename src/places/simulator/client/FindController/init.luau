@@ -3,18 +3,22 @@
 -- Display only: the server spawns, rolls and picks up, and tells this client on FindUpdate.
 -- Nothing here is sent back.
 --
--- * Spawned finds: a placeholder at the point (a disc in the rarity colour with its stars or
---   crown under it, never colour alone), drawn as a BillboardGui on an Attachment in Terrain.
---   No part is created, so nothing local can collide with a character or a ball.
--- * Finds in the own ball: the same placeholder on Attachments inside the ball part, spread over
---   its surface and resized with the ball, until the server says the ball was sold.
+-- * Spawned finds: the find's kit model (FindModels, #232) standing on the point with its stars
+--   or crown in the rarity colour over it; a find without a model shows the placeholder (a disc
+--   in the rarity colour with its stars or crown under it). Never colour alone (8.5). The marker
+--   is a BillboardGui on an Attachment in Terrain; models beyond MaxDistance are hidden.
+-- * Finds in the own ball: the same model (or placeholder) on its place on the ball's surface,
+--   sized with the ball, until the server says the ball was sold. Models are anchored and moved
+--   with the ball every frame, so they never touch the ball's mass or collision.
 -- * Secret find ball effect: Sparkles (built in, no asset) on every ball whose owner has the
 --   server-written Config.Finds.BallEffectAttribute.
 -- Other players' finds stuck in their balls are not drawn (ADR 0003 R2).
--- Read-only playtest handles on the LocalPlayer: FindClientVisible, FindClientInBall.
+-- Read-only playtest handles on the LocalPlayer: FindClientVisible, FindClientInBall; on each
+-- drawn find's Attachment: FindVisual ("Model" / "Placeholder").
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -23,12 +27,16 @@ local BallConfig = require(Config:WaitForChild("Ball")) :: any
 local FindsConfig = require(Config:WaitForChild("Finds")) :: any
 local NetConfig = require(Config:WaitForChild("Net")) :: any
 local Net = require(Shared:WaitForChild("Net")) :: any
-local Rarity = require(Shared:WaitForChild("Rarity")) :: any
 
 local FindView = require(script:WaitForChild("FindView"))
+local Theme = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Theme"))
+local FindMarker = require(script:WaitForChild("FindMarker"))
+local FindModels = require(script:WaitForChild("FindModels"))
 
 local REMOTE = "FindUpdate"
 local SECRET = "Secret"
+local MODEL = "Model"
+local PLACEHOLDER = "Placeholder"
 
 local Visual = FindsConfig.Visual
 local names = FindsConfig.DiagnosticAttributes
@@ -38,12 +46,22 @@ local FindController = {}
 local started = false
 local player = Players.LocalPlayer
 
-type Shown = { attachment: Attachment, findId: string }
-local spawned: { [number]: Shown } = {}
+type Drawn = {
+	attachment: Attachment,
+	findId: string,
+	model: FindModels.Shown?,
+	point: Vector3, -- spawned finds: the server position
+	origin: CFrame, -- finds in the ball: the model's origin in the ball's space
+}
+local spawned: { [number]: Drawn } = {}
 local ballFinds: { string } = {}
-local inBall: { Attachment } = {}
+local inBall: { Drawn } = {}
 local ownBall: BasePart? = nil
 local ballSizeConnection: RBXScriptConnection? = nil
+local followConnection: RBXScriptConnection? = nil
+local modelFolder: Folder? = nil
+local moveParts: { BasePart } = {}
+local moveFrames: { CFrame } = {}
 
 local function publish()
 	local count = 0
@@ -54,70 +72,133 @@ local function publish()
 	player:SetAttribute(names.ClientInBall, #inBall)
 end
 
-local function billboard(findId: string, size: number, parent: Instance, slot: number?): BillboardGui
-	local item = FindsConfig.Items[findId]
-	local info = Rarity.get(item.Rarity)
-	local colour = Rarity.color3(item.Rarity)
-	local height = FindView.billboardHeight(Visual, size)
+local function folderForModels(): Folder
+	local folder = modelFolder
+	if folder == nil or folder.Parent == nil then
+		local created = Instance.new("Folder")
+		created.Name = Visual.ModelFolderName
+		created.Parent = Workspace
+		folder = created
+		modelFolder = created
+	end
+	return folder :: Folder
+end
 
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "FindBillboard"
-	gui.Size = UDim2.fromScale(size, height)
-	gui.LightInfluence = 0
-	gui.AlwaysOnTop = false
-	gui.MaxDistance = Visual.MaxDistance
-	gui:SetAttribute("FindId", findId)
-	gui:SetAttribute("Rarity", item.Rarity)
-	gui:SetAttribute("Slot", slot)
+-- The find's kit model with its largest dimension `size`, or nil for the placeholder.
+local function newModel(findId: string, name: string, size: number): FindModels.Shown?
+	local template = FindModels.template(Visual, ReplicatedStorage:FindFirstChild(Visual.ModelsName), findId)
+	local shown = if template then FindModels.create(template, name, size) else nil
+	if shown then
+		shown.model:SetAttribute("FindId", findId)
+	end
+	return shown
+end
 
-	local disc = Instance.new("Frame")
-	disc.Name = "Disc"
-	disc.Size = UDim2.fromScale(1, 1 - Visual.SymbolHeightShare)
-	disc.BackgroundColor3 = colour
-	disc.BorderSizePixel = 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(Visual.CornerShare, 0)
-	corner.Parent = disc
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.new(1, 1, 1)
-	stroke.Thickness = Visual.StrokeThickness
-	stroke.Parent = disc
-	disc.Parent = gui
+local function destroyDrawn(drawn: Drawn)
+	drawn.attachment:Destroy()
+	if drawn.model then
+		drawn.model.model:Destroy()
+	end
+end
 
-	local symbol = Instance.new("TextLabel")
-	symbol.Name = "Symbol"
-	symbol.AutoLocalize = false
-	symbol.BackgroundTransparency = 1
-	symbol.Position = UDim2.fromScale(0, 1 - Visual.SymbolHeightShare)
-	symbol.Size = UDim2.fromScale(1, Visual.SymbolHeightShare)
-	symbol.Text = info.symbol
-	symbol.TextScaled = true
-	symbol.TextColor3 = colour
-	symbol.TextStrokeTransparency = 0
-	symbol.Parent = gui
+-- Mobile (ADR 0003 R2): a model at a point further than MaxDistance from the camera is taken
+-- out of the Workspace, like its billboard.
+local function cull(drawn: Drawn, from: Vector3)
+	local model = drawn.model
+	if model == nil then
+		return
+	end
+	local parent: Instance? = if (drawn.point - from).Magnitude <= Visual.MaxDistance then folderForModels() else nil
+	if model.model.Parent ~= parent then
+		model.model.Parent = parent
+	end
+end
 
-	gui.Parent = parent
-	return gui
+local function cameraPosition(): Vector3?
+	local camera = Workspace.CurrentCamera
+	return if camera then camera.CFrame.Position else nil
 end
 
 local function removeSpawned(slot: number)
-	local shown = spawned[slot]
-	if shown then
+	local drawn = spawned[slot]
+	if drawn then
 		spawned[slot] = nil
-		shown.attachment:Destroy()
+		destroyDrawn(drawn)
 	end
 end
 
 local function showSpawned(slot: number, findId: string, position: Vector3)
 	removeSpawned(slot)
+	local name = `Find_{slot}`
+	local model = newModel(findId, name, Visual.SizeStuds)
 	local attachment = Instance.new("Attachment")
-	attachment.Name = `Find_{slot}`
+	attachment.Name = name
 	attachment.Parent = Workspace.Terrain
-	attachment.WorldPosition = position + Vector3.new(0, Visual.HeightAboveGround, 0)
+	if model then
+		FindModels.place(model, CFrame.new(position))
+		local lift = FindModels.height(model) + Visual.MarkerGap + FindView.markerHeight(Visual, Visual.SizeStuds) / 2
+		attachment.WorldPosition = position + Vector3.new(0, lift, 0)
+	else
+		attachment.WorldPosition = position + Vector3.new(0, Visual.HeightAboveGround, 0)
+	end
 	attachment:SetAttribute("FindId", findId)
 	attachment:SetAttribute("Point", position)
-	billboard(findId, Visual.SizeStuds, attachment, slot)
-	spawned[slot] = { attachment = attachment, findId = findId }
+	attachment:SetAttribute(names.ClientVisual, if model then MODEL else PLACEHOLDER)
+	FindMarker.create(findId, Visual.SizeStuds, attachment, slot, model ~= nil)
+	local drawn: Drawn =
+		{ attachment = attachment, findId = findId, model = model, point = position, origin = CFrame.identity }
+	spawned[slot] = drawn
+	local from = cameraPosition()
+	if from then
+		cull(drawn, from)
+	end
+end
+
+local function cullLoop()
+	while true do
+		task.wait(Visual.CullInterval)
+		local from = cameraPosition()
+		if from then
+			for _, drawn in spawned do
+				cull(drawn, from)
+			end
+		end
+	end
+end
+
+-- Moves the models in the own ball with it (anchored, one engine call per frame).
+local function followBall()
+	local ball = ownBall
+	if ball == nil then
+		return
+	end
+	local ballFrame = ball.CFrame
+	table.clear(moveParts)
+	table.clear(moveFrames)
+	for _, drawn in inBall do
+		if drawn.model then
+			FindModels.collect(drawn.model, ballFrame * drawn.origin, moveParts, moveFrames)
+		end
+	end
+	if #moveParts > 0 then
+		Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+local function updateFollow()
+	local needed = false
+	for _, drawn in inBall do
+		if drawn.model then
+			needed = true
+			break
+		end
+	end
+	if needed and followConnection == nil then
+		followConnection = RunService.Heartbeat:Connect(followBall)
+	elseif not needed and followConnection then
+		followConnection:Disconnect()
+		followConnection = nil
+	end
 end
 
 local function placeInBall()
@@ -127,34 +208,64 @@ local function placeInBall()
 	end
 	local diameter = ball.Size.X
 	local size = FindView.inBallSize(Visual, diameter)
-	for index, attachment in inBall do
-		local direction = FindView.inBallDirection(index, Visual.MaxInBall)
-		attachment.Position = Vector3.new(direction.x, direction.y, direction.z) * (diameter / 2)
-		local gui = attachment:FindFirstChildOfClass("BillboardGui")
-		if gui then
-			gui.Size = UDim2.fromScale(size, FindView.billboardHeight(Visual, size))
+	local markerHeight = FindView.markerHeight(Visual, size)
+	for index, drawn in inBall do
+		local d = FindView.inBallDirection(index, Visual.MaxInBall)
+		local direction = Vector3.new(d.x, d.y, d.z)
+		local gui = drawn.attachment:FindFirstChildOfClass("BillboardGui")
+		local model = drawn.model
+		if model then
+			FindModels.setSize(model, size)
+			drawn.origin = FindModels.inBallOrigin(Visual, model, direction, diameter)
+			local height = FindModels.height(model)
+			local base = FindView.inBallBase(Visual, diameter, height)
+			drawn.attachment.Position = direction * (base + height + Visual.MarkerGap + markerHeight / 2)
+			if gui then
+				gui.Size = UDim2.fromScale(size, markerHeight)
+			end
+		else
+			drawn.attachment.Position = direction * (diameter / 2)
+			if gui then
+				gui.Size = UDim2.fromScale(size, FindView.billboardHeight(Visual, size))
+			end
 		end
 	end
+	followBall()
 end
 
 local function rebuildBall()
-	for _, attachment in inBall do
-		attachment:Destroy()
+	for _, drawn in inBall do
+		destroyDrawn(drawn)
 	end
 	inBall = {}
 	local ball = ownBall
 	if ball and ball.Parent then
 		local size = FindView.inBallSize(Visual, ball.Size.X)
 		for index = 1, FindView.shownInBall(Visual, #ballFinds) do
+			local findId = ballFinds[index]
+			local name = `FindInBall_{index}`
+			local model = newModel(findId, name, size)
 			local attachment = Instance.new("Attachment")
-			attachment.Name = `FindInBall_{index}`
-			attachment:SetAttribute("FindId", ballFinds[index])
-			billboard(ballFinds[index], size, attachment, nil)
+			attachment.Name = name
+			attachment:SetAttribute("FindId", findId)
+			attachment:SetAttribute(names.ClientVisual, if model then MODEL else PLACEHOLDER)
+			FindMarker.create(findId, size, attachment, nil, model ~= nil)
 			attachment.Parent = ball
-			table.insert(inBall, attachment)
+			if model then
+				model.model.Parent = folderForModels()
+			end
+			local drawn: Drawn = {
+				attachment = attachment,
+				findId = findId,
+				model = model,
+				point = Vector3.zero,
+				origin = CFrame.identity,
+			}
+			table.insert(inBall, drawn)
 		end
 		placeInBall()
 	end
+	updateFollow()
 	publish()
 end
 
@@ -189,7 +300,7 @@ local function applyEffect(part: Instance)
 		if existing == nil then
 			local sparkles = Instance.new("Sparkles")
 			sparkles.Name = Visual.EffectName
-			sparkles.SparkleColor = Rarity.color3(SECRET)
+			sparkles.SparkleColor = Theme.RarityFill[SECRET]
 			sparkles.Parent = part
 		end
 	elseif existing then
@@ -266,6 +377,7 @@ function FindController.Start()
 	local remote = Net.waitForRemote(REMOTE) :: any
 	remote.OnClientEvent:Connect(onUpdate)
 	task.spawn(watchBalls)
+	task.spawn(cullLoop)
 end
 
 return FindController

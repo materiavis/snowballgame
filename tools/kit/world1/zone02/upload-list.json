@@ -1,0 +1,42 @@
+{
+  "TreeStump_Z02_1": {
+    "meshId": 120222639970163,
+    "textureId": 100698422265621
+  },
+  "TreeStump_Z02_2": {
+    "meshId": 133595195132582,
+    "textureId": 100698422265621
+  },
+  "FallenBranch_Z02_1": {
+    "meshId": 121924679915102,
+    "textureId": 100698422265621
+  },
+  "FallenBranch_Z02_2": {
+    "meshId": 138400698357802,
+    "textureId": 100698422265621
+  },
+  "Latschenbusch_1": {
+    "meshId": 73749489221665,
+    "textureId": 100698422265621
+  },
+  "Latschenbusch_2": {
+    "meshId": 113539313131608,
+    "textureId": 100698422265621
+  },
+  "FirGroup_1": {
+    "meshId": 115941087905434,
+    "textureId": 100698422265621
+  },
+  "FirGroup_2": {
+    "meshId": 79229292652340,
+    "textureId": 100698422265621
+  },
+  "HuntingStand_1": {
+    "meshId": 74124055065073,
+    "textureId": 100698422265621
+  },
+  "HuntingStand_2": {
+    "meshId": 78877426440509,
+    "textureId": 100698422265621
+  }
+}

@@ -2,7 +2,7 @@
 -- Find display (#40, concept 7.7, 8.5, ADR 0016): the client accepts only catalogue finds and
 -- valid slots, spreads the finds stuck in the ball over its surface, sizes them with the ball,
 -- and shows every rarity with its colour and stars or crown (never colour alone). Source checks:
--- no part is created (nothing local can collide), and a sale clears the ball's finds.
+-- no part is built (finds are kit clones or billboards), and a sale clears the ball's finds.
 
 local fs = require("@lune/fs")
 local T = require("../../../TestKit")
@@ -13,6 +13,7 @@ local FindView = require("../../../../src/places/simulator/client/FindController
 local Finds = E.Config.Finds
 local Visual = Finds.Visual
 local CONTROLLER = "src/places/simulator/client/FindController/init.luau"
+local MARKER = "src/places/simulator/client/FindController/FindMarker.luau"
 
 local function code(path: string): string
 	local lines = {}
@@ -68,6 +69,21 @@ return T.suite("FindController view (7.7, 8.5)", function(test)
 		T.near(height * (1 - Visual.SymbolHeightShare), 2, 1e-12, "the disc keeps its size above the stars")
 	end)
 
+	test("8.5: the plate behind a model's stars or crown fits the symbol with padding", function()
+		T.equal(FindView.plateAspect(Visual, 1), 1, "one crown or star: a round disc")
+		local padding = 1 - Visual.PlateSymbolShare
+		for glyphs = 1, 5 do
+			local aspect = FindView.plateAspect(Visual, glyphs)
+			T.isTrue(aspect >= 1, `{glyphs}: never narrower than a circle`)
+			if glyphs > 1 then
+				T.isTrue(aspect > FindView.plateAspect(Visual, glyphs - 1), `{glyphs}: wider with more stars`)
+			end
+			local share = FindView.symbolWidthShare(Visual, glyphs)
+			T.isTrue(share > 0 and share < 1, `{glyphs}: the symbol sits inside the plate`)
+			T.near(aspect * (1 - share), padding, 1e-12, `{glyphs}: same padding at the ends as above and below`)
+		end
+	end)
+
 	test("8.5: every find's rarity has a colour and stars or a crown", function()
 		local stars = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5 }
 		for id, item in Finds.Items do
@@ -82,15 +98,25 @@ return T.suite("FindController view (7.7, 8.5)", function(test)
 		end
 	end)
 
-	test("the controller draws billboards, never parts, and only for its own player", function()
+	test("the controller builds no parts, marks every find's rarity and draws only its own player", function()
 		local source = code(CONTROLLER)
-		T.equal(string.find(source, 'Instance.new("Part")', 1, true), nil, "no part")
-		T.equal(string.find(source, 'Instance.new("MeshPart")', 1, true), nil)
-		T.isTrue(string.find(source, 'Instance.new("BillboardGui")', 1, true) ~= nil)
+		local marker = code(MARKER)
+		for _, text in { source, marker } do
+			T.equal(string.find(text, 'Instance.new("Part")', 1, true), nil, "no part (models are kit clones)")
+			T.equal(string.find(text, 'Instance.new("MeshPart")', 1, true), nil)
+		end
+		T.isTrue(string.find(marker, 'Instance.new("BillboardGui")', 1, true) ~= nil)
 		T.isTrue(string.find(source, "attachment.Parent = Workspace.Terrain", 1, true) ~= nil)
-		T.isTrue(string.find(source, "symbol.Text = info.symbol", 1, true) ~= nil, "stars or crown")
-		T.isTrue(string.find(source, "disc.BackgroundColor3 = colour", 1, true) ~= nil, "and the colour")
-		T.isTrue(string.find(source, "gui.MaxDistance = Visual.MaxDistance", 1, true) ~= nil)
+		T.isTrue(string.find(marker, "symbol.Text = info.symbol", 1, true) ~= nil, "stars or crown")
+		T.isTrue(string.find(marker, "symbol.TextColor3 = colour", 1, true) ~= nil, "in the colour under a disc")
+		T.isTrue(string.find(marker, "plate.BackgroundColor3 = fill", 1, true) ~= nil, "on a plate over a model")
+		T.isTrue(string.find(marker, "disc.BackgroundColor3 = fill", 1, true) ~= nil, "and the placeholder disc")
+		T.isTrue(
+			string.find(marker, "fill = Theme.RarityFill[item.Rarity]", 1, true) ~= nil,
+			"surfaces in the full hue"
+		)
+		T.isTrue(string.find(marker, "gui.MaxDistance = Visual.MaxDistance", 1, true) ~= nil)
+		T.isTrue(string.find(source, "<= Visual.MaxDistance", 1, true) ~= nil, "models beyond MaxDistance hidden")
 		T.isTrue(
 			string.find(source, "child:GetAttribute(BallConfig.OwnerAttribute) == player.UserId", 1, true) ~= nil,
 			"finds in the ball only on the own ball"

@@ -26,11 +26,11 @@ local Ui = {
 	Margin = 10, -- screen edge to HUD
 	Gap = 8, -- between HUD elements
 	ButtonBase = 52, -- square button side and HUD row height before the 44 px floor
-	CornerRadius = 8,
+	CornerRadius = 12,
 	StrokeThickness = 2,
 
 	Hud = {
-		CoinsWidth = 150,
+		CoinsWidth = 168, -- "999.9Qa" beside the icon at 18 px or more
 		BallSizeWidth = 130,
 		MenuButtonWidth = 120,
 		-- The load hint sits in the top row (#90: under the ball size is now the progress bar),
@@ -54,10 +54,13 @@ local Ui = {
 
 	-- Short centre pop-ups (concept 10.2, #90). A pop-up shows for DurationSeconds; pop-ups that
 	-- arrive meanwhile wait, at most MaxQueued of them (the oldest waiting one is dropped).
-	-- Width and height shrink (down to the minimums) to stay off the joystick and the HUD.
+	-- The most a pop-up may take; it is as large as its text (ADR 0020). Less (down to the minimums)
+	-- beside the joystick, the HUD or a window. Height: two lines, or three at the 14 px floor.
 	Popup = {
-		Width = 260,
-		Height = 48,
+		Width = 520,
+		WindowGap = 12, -- beside a window; the stroke takes part of it
+		Height = 72,
+		LineHeight = 40, -- a pop-up with one line (PopupUi.Shape.MinHeight)
 		MinWidth = 90,
 		MinHeight = 28,
 		DurationSeconds = 1.5,
@@ -146,64 +149,6 @@ local Ui = {
 		Padding = 12,
 	},
 
-	-- Upgrades window rows (#36, ADR 0010). Spielraum (concept 7.8: look of the menu). A row is two
-	-- lines of ButtonBase height (scaled, at least MinTouchTarget): name and level over the effect
-	-- on the left, the price over the buy button on the right.
-	UpgradesWindow = {
-		RowGap = 8,
-		-- Share of the row width for the price and buy column.
-		BuyColumnFraction = 0.35,
-		BuyMinWidth = 80,
-		ScrollBarThickness = 6,
-		-- How long the "Need … more" message stays after a tap on a greyed buy button.
-		MissingMessageSeconds = 2,
-		-- Share of a row's info column for the name; the level takes the rest.
-		NameFraction = 0.65,
-	},
-
-	-- Pets window (#41, ADR 0013). Spielraum (concept 7.9: look of the inventory). Pets show as a
-	-- grid of cells: name, rarity (stars and name in the rarity colour), bonus, and an equip
-	-- button. A cell is three lines; the button line keeps the 44 px floor.
-	PetsWindow = table.freeze({
-		CellMinWidth = 150, -- before scaling; the grid uses as many columns as fit
-		CellGap = 8,
-		LineHeight = 22, -- name and rarity lines, before scaling
-		ScrollBarThickness = 6,
-		-- "×1.15": at most this many decimals, trailing zeros dropped (concept writes ×1.1, ×4.4).
-		MultiplierDecimals = 2,
-	}),
-
-	-- Egg station label (#41, ADR 0013): a BillboardGui at the station's LabelAnchor (or above its
-	-- PrimaryPart) with the price and the chances of every pet (concept 7.9, 8.5: chances always
-	-- visible before the purchase). Sizes in studs, so the label belongs to the station.
-	EggStationLabel = table.freeze({
-		SizeStuds = table.freeze({ 9, 8 }),
-		-- Above the PrimaryPart when the station has no LabelAnchor.
-		OffsetStuds = table.freeze({ 0, 6, 0 }),
-		MaxDistance = 80,
-		-- Lines: title, price, one per pet, the message line.
-		TitleTextSize = 28,
-		LineTextSize = 22,
-		-- How long "Need … more" stays after a tap without enough coins.
-		MissingMessageSeconds = 2,
-	}),
-
-	-- How each upgrade reads in the window (Spielraum). The effect is shown as
-	-- Prefix .. value .. Unit, with value = effect * Scale at Decimals decimals.
-	UpgradeRows = {
-		growth = table.freeze({ Name = "Growth", Prefix = "", Unit = " s to MAX", Scale = 1, Decimals = 2 }),
-		walkSpeed = table.freeze({ Name = "Walk speed", Prefix = "", Unit = " studs/s", Scale = 1, Decimals = 2 }),
-		magnet = table.freeze({ Name = "Magnet", Prefix = "", Unit = " studs", Scale = 1, Decimals = 1 }),
-		sellValue = table.freeze({ Name = "Sell value", Prefix = "×", Unit = "", Scale = 1, Decimals = 2 }),
-		stability = table.freeze({
-			Name = "Stability",
-			Prefix = "",
-			Unit = " % lost per hit",
-			Scale = 100,
-			Decimals = 2,
-		}),
-	},
-
 	-- Areas that HUD and windows keep clear on touch screens (concept 10.2). Each side is
 	-- max(fraction of the screen, minimum px). They approximate Roblox's default touch
 	-- controls and the third-person ball; the playtest on a small phone checks them.
@@ -220,33 +165,53 @@ local Ui = {
 	TextSize = {
 		Caption = 14,
 		Value = 24,
+		KeyValue = 22, -- prices: 19 px at the smallest scale (floor 18)
 		Button = 20,
 		Title = 24,
 		Body = 18,
 		Hint = 16,
-		Popup = 28,
+		Popup = 22,
 	},
 
+	-- Enum.Font names. Display is for titles, numbers and the buttons of the component set;
+	-- Regular and Bold are the readable pair for everything else (ADR 0020).
 	Fonts = {
-		Regular = "GothamMedium",
-		Bold = "GothamBold",
+		Regular = "BuilderSansMedium",
+		Bold = "BuilderSansBold",
+		Display = "FredokaOne",
 	},
 
-	-- Materiavis direction: red, dark grey, white.
+	-- Theme colours (concept section 11). One meaning
+	-- has one colour, and never colour alone. tests/client/Ui/Theme.spec checks the contrast of
+	-- every text and surface pair, panels also over white snow.
 	Colours = {
 		Brand = table.freeze({ 151, 0, 7 }),
-		Surface = table.freeze({ 34, 34, 38 }),
-		SurfaceRaised = table.freeze({ 56, 56, 62 }),
+		-- Primary action: a lighter step of the brand red, so the button gradient ends near it.
+		Primary = table.freeze({ 184, 20, 28 }),
+		Secondary = table.freeze({ 74, 82, 102 }), -- every other button
+		Confirm = table.freeze({ 27, 127, 58 }), -- yes, on, full
+		Surface = table.freeze({ 43, 48, 59 }),
+		SurfaceRaised = table.freeze({ 60, 67, 82 }),
+		Outline = table.freeze({ 26, 29, 37 }), -- stroke round panels and buttons
+		Edge = table.freeze({ 86, 96, 118 }), -- quiet stroke on cards, scrollbars
+		Snow = table.freeze({ 255, 255, 255 }),
+		Ice = table.freeze({ 213, 230, 243 }), -- the shaded side of snow
 		Text = table.freeze({ 255, 255, 255 }),
-		TextMuted = table.freeze({ 200, 200, 205 }),
+		TextMuted = table.freeze({ 201, 209, 222 }),
+		TextDark = table.freeze({ 26, 29, 37 }), -- on Snow
+		Coins = table.freeze({ 255, 210, 60 }),
+		SnowCoins = table.freeze({ 155, 225, 255 }),
+		Success = table.freeze({ 123, 228, 149 }),
+		Warning = table.freeze({ 255, 184, 77 }), -- missing amount, full
+		Select = table.freeze({ 155, 225, 255 }), -- selected, gamepad selection
 		-- The ball-size caption while the ball is at MAX (same yellow as the MAX arrow, 7.4).
 		Max = table.freeze({ 255, 210, 60 }),
 		-- Progress bar to the zone maximum (#90): track and fill. The bar also carries its value
 		-- as text, so the fill colour is never the only cue.
-		ProgressTrack = table.freeze({ 20, 20, 24 }),
-		ProgressFill = table.freeze({ 90, 140, 200 }),
+		ProgressTrack = table.freeze({ 26, 29, 37 }),
+		ProgressFill = table.freeze({ 43, 111, 184 }),
 	},
-	PanelTransparency = 0.15,
+	PanelTransparency = 0.1,
 
 	-- Enum.KeyCode names. Keyboard and gamepad keys of one window share a list.
 	Keybinds = {
@@ -325,7 +290,6 @@ local Ui = {
 		-- Upgrade stand prompt (ProximityPrompt texts).
 		UpgradeStandAction = "Upgrades",
 		UpgradeStandObject = "Upgrade stand",
-		Close = "X",
 		-- Shown instead of a balance while the profile is not loaded (owner decision on #35).
 		Missing = "–",
 		-- Ball size before the server has published one (BallSizeMetres, #34).
@@ -419,8 +383,6 @@ for _, key in
 		"Prompts",
 		"StudioTest",
 		"Window",
-		"UpgradesWindow",
-		"UpgradeRows",
 		"ClearZones",
 		"TextSize",
 		"Fonts",
