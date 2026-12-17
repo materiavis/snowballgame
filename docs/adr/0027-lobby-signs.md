@@ -60,6 +60,6 @@ The open portal is the one a new player has to find, so its name must be readabl
 
 ## Consequences
 
-- On phones the closed board goes at about 60 studs, on 1080p at about 180. On a viewport 320 px high it goes at 53 studs, so from the spawn of the test layout (57) only the open board shows.
+- On phones the closed board goes at about 60 studs, on 1080p at about 180. On a viewport 320 px high it goes at 53 studs, so from the spawn of the test layout (about 59 studs) only the open board shows.
 - The news board is readable from about 16 studs on a phone, not from the spawn.
 - There is one message at a time. Another owner of `message()` replaces the status line.
