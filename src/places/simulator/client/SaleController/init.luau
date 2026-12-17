@@ -1,9 +1,9 @@
 --!strict
 -- Sale feedback (concept 7.5, ADR 0012): "+3.4K" that flies to the Coins display. Display only.
 -- The server sells and credits the coins; it fires SaleResult with the whole coins of one sale,
--- and this controller shows them with NumberFormat.signed in the pop-up look of #90
--- (Components.popup), then flies the label to PlayerGui.SimulatorHud.Coins. The HUD updates
--- the balance itself from the Coins attribute; nothing here changes the HUD.
+-- and this controller shows them with NumberFormat.signed, as a pop-up with the coin icon
+-- (Components.Popup), then flies it to PlayerGui.SimulatorHud.Coins. The HUD takes the balance from
+-- the Coins attribute itself; onFlight only tells it what is still in the air.
 --
 -- The label lives in its own ScreenGui (Config.Sell.Feedback.GuiName) with the HUD's insets, so
 -- its coordinates match the Coins panel. Read-only playtest handles on that gui: SaleFlights,
@@ -37,6 +37,8 @@ local SaleController = {}
 
 local started = false
 local flights = 0
+local listeners: { [number]: (coins: number) -> () -> () } = {}
+local nextListener = 0
 
 local function isCoins(value: any): boolean
 	return type(value) == "number"
@@ -70,47 +72,51 @@ local function coinsPanel(playerGui: Instance): GuiObject?
 	return if panel and panel:IsA("GuiObject") then panel else nil
 end
 
-local function fadeOut(label: TextLabel)
-	local info = TweenInfo.new(Feedback.FadeSeconds)
-	local fade = TweenService:Create(label, info, { TextTransparency = 1, BackgroundTransparency = 1 })
-	for _, child in label:GetChildren() do
-		if child:IsA("UIStroke") then
-			TweenService:Create(child, info, { Transparency = 1 }):Play()
-		end
-	end
-	fade.Completed:Connect(function()
-		label:Destroy()
-	end)
-	fade:Play()
-end
-
 local function fly(coins: number)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local gui = feedbackGui(playerGui)
 	local size = gui.AbsoluteSize
 	local scale = Layout.scale({ width = size.X, height = size.Y, touch = UserInputService.TouchEnabled }, Ui)
-	local width, height = Layout.px(Feedback.Width, scale), Layout.px(Feedback.Height, scale)
 
-	local label = Components.popup(Feedback.LabelName)
-	label.AutoLocalize = false
-	label.Text = NumberFormat.signed(coins)
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Size = UDim2.fromOffset(width, height)
-	Components.scaleText(label, scale)
+	local popup = Components.Popup.new(Feedback.LabelName, Ui.ZIndex.Popup)
+	local root = popup.root
+	local text = NumberFormat.signed(coins)
+	root.AnchorPoint = Vector2.new(0.5, 0.5)
 	local from = FlightPath.start(size.X, size.Y, Feedback.StartYFraction)
-	label.Position = UDim2.fromOffset(from.x, from.y)
-	label.Visible = true
-	label:SetAttribute("Coins", coins)
-	label.Parent = gui
+	root.Position = UDim2.fromOffset(from.x, from.y)
+	root:SetAttribute("Coins", coins)
+	-- It shrinks round its centre on the way, with everything in it.
+	local shrink = Instance.new("UIScale")
+	shrink.Name = "FlightScale"
+	shrink.Parent = root
+	root.Parent = gui
+	popup.limit(Layout.px(Feedback.Width, scale), Layout.px(Feedback.Height, scale), scale)
+	popup.show({ kind = "Gain", text = text, textSize = Feedback.TextSize, autoLocalize = false }, true)
 
 	flights += 1
 	gui:SetAttribute("SaleFlights", flights)
 	gui:SetAttribute("LastSaleCoins", coins)
-	gui:SetAttribute("LastSaleText", label.Text)
+	gui:SetAttribute("LastSaleText", text)
 	gui:SetAttribute("LastSaleArrived", false)
 
+	local landings: { () -> () } = {}
+	local function land()
+		for _, landing in landings do
+			landing()
+		end
+		table.clear(landings)
+	end
+	if coinsPanel(playerGui) then
+		for _, listener in listeners do
+			table.insert(landings, listener(coins))
+		end
+		-- Whatever happens to the label, the balance never waits longer than the flight.
+		task.delay(Feedback.ShowSeconds + Feedback.FlySeconds + Feedback.LandingGrace, land)
+	end
+
 	task.delay(Feedback.ShowSeconds, function()
-		if label.Parent == nil then
+		if root.Parent == nil then
+			land()
 			return
 		end
 		-- Read the panel now: the HUD may have relaid out since the sale.
@@ -126,17 +132,13 @@ local function fly(coins: number)
 			)
 			else { x = from.x, y = 0 }
 		gui:SetAttribute("LastSaleTarget", if panel then Feedback.CoinsPanelName else "None")
-		local tween = TweenService:Create(
-			label,
-			TweenInfo.new(Feedback.FlySeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{
-				Position = UDim2.fromOffset(target.x, target.y),
-				Size = UDim2.fromOffset(width * Feedback.EndScale, height * Feedback.EndScale),
-			}
-		)
+		popup.freeze()
+		local info = TweenInfo.new(Feedback.FlySeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		local tween = TweenService:Create(root, info, { Position = UDim2.fromOffset(target.x, target.y) })
+		TweenService:Create(shrink, info, { Scale = Feedback.EndScale }):Play()
 		tween.Completed:Connect(function()
 			if panel and panel.Parent then
-				local centre = label.AbsolutePosition + label.AbsoluteSize / 2
+				local centre = root.AbsolutePosition + root.AbsoluteSize / 2
 				local arrived = FlightPath.inside(
 					{ x = centre.X, y = centre.Y },
 					panel.AbsolutePosition.X,
@@ -146,10 +148,24 @@ local function fly(coins: number)
 				)
 				gui:SetAttribute("LastSaleArrived", arrived)
 			end
-			fadeOut(label)
+			land()
+			popup.hide(Feedback.FadeSeconds, function()
+				root:Destroy()
+			end)
 		end)
 		tween:Play()
 	end)
+end
+
+-- Calls fn(coins) when a sale amount starts towards the Coins display, and the function it returns
+-- when that amount lands. Nothing is called without a Coins display. Returns a disconnect function.
+function SaleController.onFlight(fn: (coins: number) -> () -> ()): () -> ()
+	nextListener += 1
+	local id = nextListener
+	listeners[id] = fn
+	return function()
+		listeners[id] = nil
+	end
 end
 
 function SaleController.Start()

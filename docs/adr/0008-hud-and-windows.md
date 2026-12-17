@@ -2,7 +2,7 @@
 
 **Status:** Accepted with merge of PR #92.
 
-Implements the Prototyp slice of `10.2-hud-menus` (#35, owner decision 2026-11-09, Variante B) from the `InputController`, `HudController` and `MenuController` rows of [ADR 0003](0003-snow-rush-intake.md). Revised by #90 (Vertical Slice scaffold): Lobby HUD, progress bar and zone name, left-edge button registry, pop-up component, prompt wrapper and their Studio switches (section "HUD scaffold (#90)"). Extended by [ADR 0020](0020-ui-component-set.md) (#196): component set, window animation and images. The Arena HUD, settings and the other windows are #91.
+Implements the Prototyp slice of `10.2-hud-menus` (#35, owner decision 2026-11-09, Variante B) from the `InputController`, `HudController` and `MenuController` rows of [ADR 0003](0003-snow-rush-intake.md). Revised by #90 (Vertical Slice scaffold): Lobby HUD, progress bar and zone name, left-edge button registry, pop-up component, prompt wrapper and their Studio switches (section "HUD scaffold (#90)"). Extended by [ADR 0020](0020-ui-component-set.md) (#196): component set, window animation and images; its points 8 and 9 (PR #208) replace the look and layout of the pop-ups below. The Arena HUD, settings and the other windows are #91.
 
 ## Context
 
