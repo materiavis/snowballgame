@@ -9,6 +9,8 @@ local Layout = require("../../../src/client/Ui/Layout")
 local Ui = require("../../../src/shared/Config/Ui") :: any
 local Tutorial = require("../../../src/shared/Config/Tutorial") :: any
 
+local UiTheme = require("../../../src/shared/Config/UiTheme") :: any
+
 local roblox = require("@lune/roblox") :: any
 local PHONE, SMALLEST, DESKTOP = HudSetup.PHONE, HudSetup.SMALLEST, HudSetup.DESKTOP
 local EDGES = { SMALLEST, HudSetup.SMALL, PHONE, HudSetup.PORTRAIT[2], DESKTOP }
@@ -47,6 +49,20 @@ end
 
 local function near(a: any, b: any): boolean
 	return math.abs(a.R - b[1] / 255) < 0.01 and math.abs(a.G - b[2] / 255) < 0.01 and math.abs(a.B - b[3] / 255) < 0.01
+end
+
+local function luminance(r: number, g: number, b: number): number
+	local function channel(c: number): number
+		return if c <= 0.04045 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4
+	end
+	return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+end
+
+-- Of `text` (Color3) on the config colour `on`, darkened by `shade`.
+local function contrast(text: any, on: { number }, shade: number): number
+	local a = luminance(text.R, text.G, text.B)
+	local b = luminance(on[1] / 255 * shade, on[2] / 255 * shade, on[3] / 255 * shade)
+	return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
 end
 
 return T.suite("Tutorial hints (ADR 0025)", function(test)
@@ -94,6 +110,11 @@ return T.suite("Tutorial hints (ADR 0025)", function(test)
 		T.equal(count(s), 1)
 		s.menu.open("Upgrades")
 		T.equal(#s.sent, 1, "only while the hint shows")
+
+		local swap = start("simulator", PHONE, "UpgradesButton")
+		swap.menu.open("Pets")
+		swap.menu.open("Upgrades")
+		T.equal(table.concat(swap.sent, ","), "UpgradesButton", "also from another window")
 	end)
 
 	test("no loop keeps running once the hints are gone", function()
@@ -159,7 +180,7 @@ return T.suite("Tutorial hints (ADR 0025)", function(test)
 				local s = start("simulator", size, "ZoneMove,UpgradesButton")
 				s.device(input)
 				s.settle()
-				local edges = 0
+				local edges, letters = 0, 0
 				for _, item in hints(s):GetDescendants() do
 					local at = `{HudSetup.name(size)} {input} {item.Name}`
 					if item:IsA("GuiObject") then
@@ -176,15 +197,23 @@ return T.suite("Tutorial hints (ADR 0025)", function(test)
 					elseif item:IsA("UIStroke") and near(item.Color, dark) then
 						edges += 1
 					end
-					if
-						item:IsA("TextLabel")
-						and item.Text ~= ""
-						and item:FindFirstChildOfClass("UITextSizeConstraint")
-					then
+					if item:IsA("TextLabel") and item.Text ~= "" and item.Name ~= "Glyph" then
+						letters += 1
+						T.equal(item.Font.Name, Ui.Fonts.Display, at)
+						local text = item.TextColor3
+						local on = if near(text, Ui.Colours.TextDark) then Ui.Colours.Max else Ui.Colours.Surface
+						T.isTrue(near(text, Ui.Colours.TextDark) or near(text, Ui.Colours.Text), at)
+						-- On a cap also where its gradient is darkest behind the letter.
+						for _, shade in { 1, UiTheme.Gradient.ButtonBottom } do
+							local ratio = contrast(text, on, shade)
+							T.isTrue(ratio >= 4.5, `{at}: contrast {ratio}`)
+						end
 						T.equal(item.AutoLocalize, false, `{at}: a key name is a symbol`)
 						T.isTrue(HudSetup.drawn(s, item) >= 14, `{at}: {HudSetup.drawn(s, item)}`)
 					end
 				end
+				-- W A S D and U; the L of the stick; nothing to read on touch.
+				T.equal(letters, if input == KEYS then 5 elseif input == PAD then 1 else 0, input)
 				T.isTrue(edges >= 2, `{HudSetup.name(size)} {input}: dark edges {edges}`)
 			end
 		end

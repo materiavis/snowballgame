@@ -243,17 +243,19 @@ function TutorialController.Start()
 	end
 
 	-- The Upgrades window opening is the one action the server cannot see.
-	local remote = Net.waitForRemote("TutorialHintDone") :: RemoteEvent
 	local function onWindows(anyOpen: boolean)
 		windowOpen = anyOpen
 		local open = MenuController.isOpen("Upgrades")
-		if open and not upgradesOpen and showing("UpgradesButton") then
-			reports += 1
-			gui:SetAttribute("TutorialReports", reports)
-			remote:FireServer("UpgradesButton")
-		end
+		local done = open and not upgradesOpen and showing("UpgradesButton")
 		upgradesOpen = open
 		render()
+		if done then
+			reports += 1
+			gui:SetAttribute("TutorialReports", reports)
+			-- May wait for the remote, so it comes last.
+			local remote = Net.waitForRemote("TutorialHintDone") :: RemoteEvent
+			remote:FireServer("UpgradesButton")
+		end
 	end
 
 	gui:SetAttribute("TutorialReports", 0)

@@ -74,7 +74,7 @@ local Travel = {
 		TeleportRetry = "Teleport failed. Trying again…",
 		TeleportFailed = "Teleport failed. You stay here.",
 		NotReady = "Your progress is still loading…", -- the one sentence, Config.Ui.Text.StillLoading
-		LoadFailedReturn = "Progress not loaded. Back to the Lobby…",
+		LoadFailedReturn = "Load failed. Back to the Lobby…",
 		ResumeFailed = "Connection lost. Please rejoin.",
 	},
 	-- Their look (a key of Config.PopupUi.Kinds). Stays: the travel goes on after it.

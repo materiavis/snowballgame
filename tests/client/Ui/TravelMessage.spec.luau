@@ -123,6 +123,20 @@ return T.suite("Travel message (ADR 0025)", function(test)
 		T.equal(text(s), nil)
 	end)
 
+	test("beside an open window every message is readable on phones held sideways", function()
+		for _, size in { SMALLEST, HudSetup.SMALL, PHONE, HudSetup.DESKTOP } do
+			for key, message in Travel.Messages do
+				local s = start("simulator", size)
+				s.menu.open("Upgrades")
+				s.notice(key)
+				T.equal(text(s, "simulator"), message)
+				local label = s.gui("SimulatorHud"):FindFirstChild("Popup"):FindFirstChild("Text", true)
+				local found = HudSetup.drawn(s, label)
+				T.isTrue(found >= 14, `{HudSetup.name(size)} {key}: {found}`)
+			end
+		end
+	end)
+
 	test("an unknown key or a text from the server shows nothing", function()
 		local s = start()
 		for _, key in { "Nope", 5, true, {}, "Teleport failed. You stay here." } :: { any } do

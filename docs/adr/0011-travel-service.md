@@ -61,7 +61,7 @@ Group intents check each player, refuse those that cannot go, choose one target 
 
 **Remotes (ADR 0005).** `TravelRequestLobby` (client → server, no arguments, `Burst 2`, `0.5/s`): the destination is fixed, so a client can choose nothing; any argument is dropped as `Arity`; TravelCore refuses it outside the Simulator and while travelling. `TravelNotice` (server → client, a `Config.Travel.Messages` key; no handler, so client calls are dropped). The client shows only known keys. The example remote `NetExample` and `NetExampleService` are removed here, as ADR 0005 and 0006 planned for the first real remote (`UpgradeBuy`, [ADR 0010](0010-upgrades.md), landed first and left them to a later change). After this change the declared remotes are `TravelRequestLobby`, `TravelNotice` and `UpgradeBuy`; `tests/shared/Net/Guard.spec.luau` keeps the same cases with a test-only declaration.
 
-_Replaced by [ADR 0025](0025-travel-message-and-tutorial-look.md), except `RequestLobby`._
+_The label of the next paragraph, "Client", is replaced by [ADR 0025](0025-travel-message-and-tutorial-look.md). `RequestLobby` stays._
 
 **Client.** `src/client/Controllers/TravelController` shows the message as a plain text label for `MessageSeconds` (owner decision 2026-11-10; #91 switches to the popup) and offers `TravelController.RequestLobby()` for the button of #90.
 

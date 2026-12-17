@@ -83,6 +83,7 @@ local Tutorial = {
 		EdgeColour = "Outline", -- round every yellow part, so it stands out on snow
 		Edge = 2, -- px of that edge, not scaled
 		PulseSeconds = 1.2,
+		PulseTransparency = 0.6, -- of a pulsing part at its faintest
 		-- Controls glyph: key caps (W A S D) or a stick.
 		KeySize = 44,
 		KeyGap = 6,
@@ -111,6 +112,7 @@ local Tutorial = {
 		-- Arrow beside the Upgrades button: length and thickness of its arms, gap to the ring.
 		PointerArmLength = 22,
 		PointerArmThickness = 6,
+		PointerAngle = 40, -- degrees between an arm and the axis
 		PointerGap = 6,
 		RingThickness = 4,
 		-- World arrows (simulator): a trail of chevrons from the character towards the target.

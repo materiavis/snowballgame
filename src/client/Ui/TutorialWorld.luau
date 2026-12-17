@@ -60,7 +60,7 @@ function TutorialWorld.trail(name: string, display: any): Trail
 			under.Size = Vector3.new(size[3] + 2 * edge, size[2], size[1] + 2 * edge)
 			under.Parent = folder
 			arms[index], edges[index] = part, under
-			table.insert(tweens, pulse(part, "Transparency", 0, 0.6, display.PulseSeconds))
+			table.insert(tweens, pulse(part, "Transparency", 0, display.PulseTransparency, display.PulseSeconds))
 		end
 		return arms[index], edges[index]
 	end

@@ -27,7 +27,7 @@ local Display = TutorialConfig.Display
 local EDGE: number = Display.Edge
 local GUIDE, DARK = Theme.Colours[Display.Colour], Theme.Colours[Display.EdgeColour]
 local Z = 20
-local ARROW_ANGLE = 40 -- degrees between an arm of the arrow and its axis
+local ARROW_ANGLE: number = Display.PointerAngle
 
 local TutorialHand = {}
 
@@ -272,7 +272,7 @@ local function dPad(root: Frame, size: number, direction: string, tweens: { Twee
 		local lit = box(`Lit{direction}`, cap, GUIDE, Z + 3, radius)
 		lit.Position = UDim2.fromOffset(start + spot[1] * arm + 1, start + spot[2] * arm + 1)
 		lit.Size = UDim2.fromOffset(arm - 2, arm - 2)
-		loop(tweens, lit, { BackgroundTransparency = 0.6 })
+		loop(tweens, lit, { BackgroundTransparency = Display.PulseTransparency })
 	end
 end
 
@@ -333,7 +333,7 @@ function TutorialHand.pointAt(parent: Instance, place: TutorialPlace.Button, sca
 	local root = newRoot("PointAt", parent, target)
 	local tweens: { Tween } = {}
 	local stroke = ring(root, px(Display.RingThickness, scale), UDim.new(0, Theme.Tokens.Radius.Normal))
-	loop(tweens, stroke, { Transparency = 0.6 })
+	loop(tweens, stroke, { Transparency = Display.PulseTransparency })
 
 	local spot = place.arrow
 	if spot then
