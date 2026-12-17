@@ -36,33 +36,59 @@ local STAR_CODE, STAR = 0x2605, 833 -- Builder Sans Bold
 
 local TextMetrics = {}
 
-function TextMetrics.width(font: string, text: string, size: number): number
-	local widths = assert(ADVANCE[font], `TextMetrics: no widths for {font}`)
-	local total = 0
-	for _, code in utf8.codes(text) do
-		total += if code == STAR_CODE then STAR else widths[code - 31] or OTHER
+-- Width of a text in thousandths of the text size. The same few words come again for every screen.
+local known: { [string]: { [string]: number } } = {}
+local function units(font: string, text: string): number
+	local ofFont = known[font]
+	if ofFont == nil then
+		ofFont = {}
+		known[font] = ofFont
 	end
-	return total * size / 1000
+	local total = ofFont[text]
+	if total == nil then
+		local widths = assert(ADVANCE[font], `TextMetrics: no widths for {font}`)
+		total = 0
+		for _, code in utf8.codes(text) do
+			total += if code == STAR_CODE then STAR else widths[code - 31] or OTHER
+		end
+		ofFont[text] = total
+	end
+	return total
+end
+
+function TextMetrics.width(font: string, text: string, size: number): number
+	return units(font, text) * size / 1000
+end
+
+-- The words of every paragraph, in units.
+local function paragraphs(font: string, text: string): { { number } }
+	local result = {}
+	for _, paragraph in string.split(text, "\n") do
+		local words = {}
+		for _, word in string.split(paragraph, " ") do
+			table.insert(words, units(font, word))
+		end
+		table.insert(result, words)
+	end
+	return result
 end
 
 -- Width and line count when words wrap at `width`. A single word that is too wide stays too wide.
-local function wrap(font: string, text: string, size: number, width: number): (number, number)
-	local first, rest = string.match(text, "^(.-)\n(.+)$")
-	if first then
-		local widestFirst, linesFirst = wrap(font, first, size, width)
-		local widestRest, linesRest = wrap(font, rest, size, width)
-		return math.max(widestFirst, widestRest), linesFirst + linesRest
-	end
-	local lines, widest, current = 1, 0, ""
-	for _, word in string.split(text, " ") do
-		local joined = if current == "" then word else `{current} {word}`
-		if current ~= "" and TextMetrics.width(font, joined, size) > width then
-			lines += 1
-			current = word
-		else
-			current = joined
+local function wrap(text: { { number } }, space: number, size: number, width: number): (number, number)
+	local lines, widest = 0, 0
+	for _, words in text do
+		lines += 1
+		local current = -1 -- nothing on the line yet
+		for _, word in words do
+			local joined = if current < 0 then word else current + space + word
+			if current >= 0 and joined * size / 1000 > width then
+				lines += 1
+				current = word
+			else
+				current = joined
+			end
+			widest = math.max(widest, current * size / 1000)
 		end
-		widest = math.max(widest, TextMetrics.width(font, current, size))
 	end
 	return widest, lines
 end
@@ -76,10 +102,14 @@ function TextMetrics.fit(
 	width: number,
 	height: number
 ): (number, number, number)
+	local words, space = paragraphs(font, text), units(font, " ")
+	local line = (LINE :: any)[font]
 	for size = maximum, 1, -1 do
-		local widest, lines = wrap(font, text, size, width)
-		if widest <= width and lines * (LINE :: any)[font] * size <= height then
-			return size, widest, lines * (LINE :: any)[font] * size
+		if #words * line * size <= height then
+			local widest, lines = wrap(words, space, size, width)
+			if widest <= width and lines * line * size <= height then
+				return size, widest, lines * line * size
+			end
 		end
 	end
 	return 0, 0, 0

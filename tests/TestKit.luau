@@ -8,6 +8,19 @@ export type Suite = { name: string, tests: { Test } }
 
 local TestKit = {}
 
+local cleanups: { () -> () } = {}
+
+-- For a helper that keeps state for the length of one test: the runner calls it after every test.
+function TestKit.afterEach(callback: () -> ())
+	table.insert(cleanups, callback)
+end
+
+function TestKit.cleanUp()
+	for _, callback in cleanups do
+		callback()
+	end
+end
+
 -- Strings are quoted so "1" and 1 stay distinguishable in failure messages.
 local function show(value: any): string
 	if type(value) == "string" then
