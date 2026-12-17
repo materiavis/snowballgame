@@ -28,7 +28,7 @@
     }
   ],
   "start": [-1300, 0.5, 140],
-  "bounds": { "min": [-1375, -150], "max": [-1225, 150], "bottom": -2, "height": 62 },
+  "bounds": { "min": [-1375, -150], "max": [-1225, 150], "bottom": -2, "height": 62, "open": ["south"] },
   "objects": [
     { "template": "Scale_1", "position": [-1300, 0, -28], "rotation": 0, "scale": 1 },
     { "template": "UpgradeStand_1", "position": [-1324, 0, 14], "rotation": 120, "scale": 1 },
