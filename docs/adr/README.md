@@ -51,3 +51,4 @@ An accepted ADR is not rewritten. If a decision changes, write a new ADR and set
 | 0018 | [Agent binary upload to Files AI-Output over WebDAV](0018-agent-binary-upload.md) | Accepted with merge of PR #164 |
 | 0020 | [UI component set, image mapping and request helper](0020-ui-component-set.md) | Accepted with merge of PR #201, points 8 and 9 of PR #208 |
 | 0021 | [Upgrades window: cards, waiting and layout](0021-upgrades-window.md) | Accepted with merge of PR #206 |
+| 0023 | [Egg station card, purchase gate and hatch reveal](0023-egg-station-card-and-reveal.md) | Accepted with merge of PR #209 |
