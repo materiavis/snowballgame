@@ -77,10 +77,18 @@ function LobbyHudController.Start()
 		place(snowCoins, hud.snowCoins, hud.snowCoinsGain)
 		hint.layout(hud.hint, hud.scale)
 		Components.scaleText(gui, hud.scale)
-		-- With the "+X", so the pop-up of a reward never covers the amounts it talks about.
-		local avoid = table.clone(hud.taken)
-		table.insert(avoid, hud.hint)
-		PopupController.place(screen, avoid)
+		local avoid = { hud.coins, hud.snowCoins }
+		if hint.root.Visible then
+			table.insert(avoid, hud.hint)
+		end
+		-- The pop-up of a reward never covers the amounts it talks about.
+		local gains = {}
+		for _, gain in { hud.coinsGain or false, hud.snowCoinsGain or false } :: { any } do
+			if gain then
+				table.insert(gains, gain)
+			end
+		end
+		PopupController.place(screen, avoid, gains)
 	end
 
 	local function refresh()
@@ -89,6 +97,8 @@ function LobbyHudController.Start()
 		snowCoins.set(LoadStatus.balance(status, player:GetAttribute(SNOW_COINS)))
 		hint.set(LoadStatus.hint(status, Ui))
 	end
+	-- The pop-ups keep clear of the hint only while it shows.
+	hint.root:GetPropertyChangedSignal("Visible"):Connect(relayout)
 
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
 	for _, name in { STATUS_ATTRIBUTE, COINS, SNOW_COINS } do

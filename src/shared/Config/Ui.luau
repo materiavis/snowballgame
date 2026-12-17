@@ -71,8 +71,26 @@ local Ui = {
 		Height = 72,
 		LineHeight = 40, -- a pop-up with one line (PopupUi.Shape.MinHeight)
 		MinWidth = 90,
-		CentredMinWidth = 240, -- with less, the space may reach beside the middle of the screen
 		MinHeight = 28,
+		TallHeight = 130, -- beside a docked window on an upright phone, for more lines
+		-- What a text has around it in the pop-up: the paddings and the icon of PopupUi.Shape.
+		TextInsetX = 62,
+		TextInsetY = 10,
+		-- Where it stands: the first place in which these read at Size px (Layout.popup), else the one
+		-- where they read best. Words in characters: the longest message, "Load failed. Back to the
+		-- Lobby…", and the same 40 % longer. A worse place must be worth WorthMoving of the size.
+		References = {
+			{ Words = { 4, 7, 4, 2, 3, 7 }, Size = 14 },
+			{ Words = { 6, 10, 6, 3, 4, 10 }, Size = 14 },
+		},
+		FixedLinesWidth = 240, -- for a pop-up with two fixed lines: a rarity, two currencies
+		CharacterWidth = 0.51, -- of the display font on average, in text sizes
+		WorthMoving = 0.03,
+		-- Its lines (Layout.textLines): one line wins where it keeps KeepSize of the size.
+		TextLine = 1.21, -- line height of the display font, in text sizes
+		TextFloor = 14,
+		KeepSize = 0.85,
+		Slack = 1.12,
 		DurationSeconds = 1.5,
 		MaxQueued = 3,
 		-- How many numbers a pop-up may carry and how large they may be: Config.Net.Popup.

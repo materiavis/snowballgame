@@ -327,15 +327,68 @@ function Layout.lobbyHud(screen: Screen, ui: any): LobbyLayout
 	}
 end
 
--- Centre pop-up (#90, ADR 0020 "Pop-ups"): the space it may use. The pop-up itself is as large as
--- its text, stands at the top of this space and as close to `centre` as it can (PopupShape.left).
--- The space sits below every HUD part that crosses the vertical centre line, just above the ball
--- zone where there is room (else as high as allowed, and coversBall reports the overlap). It ends
--- above the joystick and stays clear of the HUD parts beside it and of the jump zone.
--- With `windowOpen` it also keeps off Layout.window: beside a docked window it moves left, and
--- round a centred one it goes above, or below where the screen has no room above.
--- `needed` is the height (base pixels) its content needs to be readable, default one line: with
--- less room than that above the ball it rather covers the top of the ball zone.
+-- How many lines `words` (in characters) take at `width`, wrapped greedily like Roblox does.
+local function wrap(words: { number }, width: number): number
+	local lines, line = 1, 0
+	for _, word in words do
+		if line > 0 and line + 1 + word > width then
+			lines += 1
+			line = 0
+		end
+		line += (if line > 0 then 1 else 0) + word
+		if word > width then
+			return math.huge -- a word never breaks
+		end
+	end
+	return lines
+end
+
+-- How a text best fills a box. `words` is the length of each word in characters, `natural` the width
+-- of the whole text on one line at the text size `full`. One line wins over more lines of a slightly
+-- larger text (`rules.KeepSize`, never under `rules.TextFloor`). `width` is what more lines need to
+-- break evenly, with some room (`rules.Slack`), because a character is only so wide on average.
+function Layout.textLines(
+	box: { width: number, height: number },
+	words: { number },
+	natural: number,
+	full: number,
+	rules: any -- Config.Ui.Popup
+): { lines: number, size: number, width: number }
+	local length = math.max(0, #words - 1)
+	for _, word in words do
+		length += word
+	end
+	local character = natural / math.max(1, length) / full -- in text sizes
+	local one = math.floor(math.min(full, box.height / rules.TextLine, box.width * full / math.max(1, natural)))
+	local size, lines = one, 1
+	for larger = full, one + 1, -1 do
+		local count = wrap(words, box.width / (larger * character))
+		if count * rules.TextLine * larger <= box.height then
+			size, lines = larger, count
+			break
+		end
+	end
+	if lines == 1 or (one >= size * rules.KeepSize and one >= rules.TextFloor) then
+		return { lines = 1, size = math.max(0, one), width = box.width }
+	end
+	local least = math.ceil(length / lines)
+	while wrap(words, least) > lines do
+		least += 1
+	end
+	return { lines = lines, size = size, width = math.min(box.width, least * rules.Slack * size * character) }
+end
+
+-- Centre pop-up (#90, ADR 0020 "Pop-ups", ADR 0028): the space it may use. The pop-up itself is as
+-- large as its text, stands at the top of this space and as close to `centre` as it can
+-- (PopupShape.left). The space sits below every HUD part that crosses the vertical centre line, just
+-- above the ball zone where there is room, above the joystick, and clear of the HUD parts beside it
+-- and of the jump zone. With `windowOpen` it also keeps off Layout.window: beside a docked window it
+-- moves left, round a centred one it goes above, or below where the screen has no room above.
+-- There are a few such spaces, from the best place to the worst. It takes the first one in which the
+-- longest message reads well, also in a long translation (Config.Ui.Popup.References), else the one where
+-- that reads best: above the ball, then over the top of its zone (coversBall reports it), each time
+-- in the middle before beside it, and beside a window at last with more lines.
+-- `needed` is the height (base pixels) its content needs, e.g. a rarity with a text under it.
 function Layout.popup(screen: Screen, ui: any, avoid: { Rect }, windowOpen: boolean?, needed: number?): PopupLayout
 	local scale = Layout.scale(screen, ui)
 	local margin = Layout.px(ui.Margin, scale)
@@ -345,11 +398,12 @@ function Layout.popup(screen: Screen, ui: any, avoid: { Rect }, windowOpen: bool
 	local zones = Layout.zones(screen, ui)
 	local centre = screen.width / 2
 	local window = if windowOpen then Layout.window(screen, ui).rect else nil
+	local docked = window ~= nil and screen.touch
 
 	local maxWidth = math.min(Layout.px(p.Width, scale), screen.width - 2 * margin)
 	local minWidth = math.min(Layout.px(p.MinWidth, scale), maxWidth)
-	local height = Layout.px(p.Height, scale)
 	local minHeight = Layout.px(p.MinHeight, scale)
+	local full = Layout.px(p.Height, scale)
 
 	local top = margin
 	for _, r in avoid do
@@ -358,62 +412,125 @@ function Layout.popup(screen: Screen, ui: any, avoid: { Rect }, windowOpen: bool
 			top = math.max(top, r.y + r.height + gap)
 		end
 	end
-	-- Flatter rather than into the ball, as long as one line fits.
-	local room = math.floor(zones.ball.y - gap) - top
-	if room >= Layout.px(needed or p.LineHeight, scale) then
-		height = math.min(height, room)
-	end
-	local y = math.max(top, math.floor(zones.ball.y - gap - height))
-	if window and not screen.touch then
-		-- A gap more above: the snow on the window's edge stands out.
-		local above = window.y - windowGap - gap - height
-		y = if above >= top then math.min(y, above) else window.y + window.height + windowGap
-		height = math.max(minHeight, math.min(height, screen.height - margin - y))
-	end
-	local joystick = zones.joystick
-	if joystick and joystick.y > y then
-		height = math.max(minHeight, math.min(height, math.floor(joystick.y - y)))
-	end
-
-	local left, right = margin, screen.width - margin
-	local function keepClear(r: Rect?)
-		if r == nil or not (r.y < y + height and y < r.y + r.height) then
-			return
-		end
-		if r.x + r.width <= centre then
-			left = math.max(left, r.x + r.width + gap)
-		elseif r.x >= centre then
-			right = math.min(right, r.x - gap)
-		end
-	end
+	-- Under the parts beside it too, where their width is free again.
+	local under = top
 	for _, r in avoid do
-		keepClear(r)
-	end
-	keepClear(zones.joystick)
-	keepClear(zones.jump)
-	left = math.ceil(left)
-
-	local result: Rect
-	if window and screen.touch then
-		right = math.floor(math.min(right, window.x - windowGap))
-		local width = math.max(minWidth, math.min(maxWidth, right - left))
-		-- If there is not even room for the smallest pop-up, it rather covers a menu button than
-		-- the window the player is using.
-		local x = math.max(margin, math.min(math.max(left, math.floor(centre - width / 2)), right - width))
-		result = rect(x, y, width, height)
-	else
-		local half = math.min(maxWidth / 2, centre - left, right - centre)
-		local width = math.max(minWidth, math.floor(2 * half))
-		local x = math.floor(centre - width / 2)
-		if width < Layout.px(p.CentredMinWidth, scale) then
-			-- Off centre rather than narrow: a part close to the middle moves a long text aside
-			-- instead of making it small. A short text still stands in the middle (PopupShape.left).
-			width = math.max(minWidth, math.min(maxWidth, math.floor(right - left)))
-			x = math.max(left, math.min(math.floor(centre - width / 2), math.floor(right) - width))
+		if r.y + r.height <= zones.ball.y then
+			under = math.max(under, r.y + r.height + gap)
 		end
-		result = rect(x, y, width, height)
 	end
-	return { rect = result, centre = centre, coversBall = Layout.overlaps(result, zones.ball) }
+
+	-- The free width at a height: the same on both sides of the middle, or all of it.
+	local function space(y: number, height: number, wide: boolean): Rect
+		local left, right = margin, screen.width - margin
+		local function keepClear(r: Rect?)
+			if r == nil or not (r.y < y + height and y < r.y + r.height) then
+				return
+			end
+			if r.x + r.width <= centre then
+				left = math.max(left, r.x + r.width + gap)
+			elseif r.x >= centre then
+				right = math.min(right, r.x - gap)
+			end
+		end
+		for _, r in avoid do
+			keepClear(r)
+		end
+		keepClear(zones.joystick)
+		keepClear(zones.jump)
+		left = math.ceil(left)
+		if docked then
+			right = math.floor(math.min(right, (window :: Rect).x - windowGap))
+			local width = math.max(minWidth, math.min(maxWidth, right - left))
+			-- If there is not even room for the smallest pop-up, it rather covers a menu button than
+			-- the window the player is using.
+			local x = math.max(margin, math.min(math.max(left, math.floor(centre - width / 2)), right - width))
+			return rect(x, y, width, height)
+		elseif wide then
+			local width = math.max(minWidth, math.min(maxWidth, math.floor(right - left)))
+			local x = math.max(left, math.min(math.floor(centre - width / 2), math.floor(right) - width))
+			return rect(x, y, width, height)
+		end
+		local width = math.max(minWidth, math.floor(2 * math.min(maxWidth / 2, centre - left, right - centre)))
+		return rect(math.floor(centre - width / 2), y, width, height)
+	end
+
+	local joystick = zones.joystick
+	local function limited(y: number, height: number): number
+		if joystick and joystick.y > y then
+			return math.max(minHeight, math.min(height, math.floor(joystick.y - y)))
+		end
+		return height
+	end
+
+	local spaces: { Rect } = {}
+	-- Pairs of top edge and height, in the middle first, then with all the free width.
+	local function add(places: { { number } })
+		for _, wide in if docked then { false } else { false, true } do
+			for _, place in places do
+				table.insert(spaces, space(place[1], limited(place[1], place[2]), wide))
+			end
+		end
+	end
+	if window and not docked then
+		-- A gap more above: the snow on the window's edge stands out.
+		local y = math.max(top, math.floor(zones.ball.y - gap - full))
+		local above = window.y - windowGap - gap - full
+		y = if above >= top then math.min(y, above) else window.y + window.height + windowGap
+		add({ { y, math.max(minHeight, math.min(full, screen.height - margin - y)) } })
+	else
+		local line = Layout.px(needed or p.LineHeight, scale)
+		local room = math.floor(zones.ball.y - gap) - top
+		if room >= line then
+			local height = math.min(full, room)
+			local places = { { top + room - height, height } }
+			local lower = math.floor(zones.ball.y - gap) - under
+			if lower >= line and lower < height then
+				table.insert(places, { under, lower })
+			end
+			add(places)
+		end
+		-- Over the ball zone, closer to the part above where that keeps one line off it.
+		if room < full then
+			local over = math.ceil(top + line - zones.ball.y)
+			add({ { top - math.clamp(over, 0, math.floor(gap / 2)), full } })
+		end
+		if docked then
+			add({ { top, Layout.px(p.TallHeight, scale) } })
+		end
+	end
+
+	local textSize = Layout.px(ui.TextSize.Popup, scale)
+	local chosen, best = spaces[1], -1
+	for _, r in spaces do
+		local box = {
+			width = r.width - Layout.px(p.TextInsetX, scale),
+			height = r.height - Layout.px(p.TextInsetY, scale),
+		}
+		local reads = 0 -- 1 when every reference has its size
+		if needed then
+			-- Its lines are fixed, so only the width counts.
+			reads = math.min(1, r.width / Layout.px(p.FixedLinesWidth, scale))
+		else
+			for _, reference in p.References do
+				local length = #reference.Words - 1
+				for _, word in reference.Words do
+					length += word
+				end
+				local natural = length * p.CharacterWidth * textSize
+				local size = Layout.textLines(box, reference.Words, natural, textSize, p).size
+				reads += math.min(1, size / reference.Size) / #p.References
+			end
+		end
+		-- A little more size is not worth a worse place.
+		if reads >= best + p.WorthMoving or reads >= 1 then
+			chosen, best = r, reads
+		end
+		if best >= 1 then
+			break
+		end
+	end
+	return { rect = chosen, centre = centre, coversBall = Layout.overlaps(chosen, zones.ball) }
 end
 
 -- Touch screens: docked to the right edge, right of the ball area and above the jump button,

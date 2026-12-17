@@ -144,14 +144,19 @@ local function create(class: string, screenSize: { width: number, height: number
 	return item
 end
 
--- TextBounds of a label with TextScaled, from the font's real widths.
+-- TextBounds from the font's real widths: with TextScaled as large as it fits, else on one line.
 local function measure(item: any, w: number, h: number)
 	local constraint = item:FindFirstChildOfClass("UITextSizeConstraint")
-	if constraint == nil or item.Text == "" then
+	if item.Text == "" or (constraint == nil and item.TextScaled) then
 		return
 	end
 	local drawn = if item.RichText then string.gsub(item.Text, "<[^>]+>", "") else item.Text
-	local _, width, height = TextMetrics.fit(item.Font.Name, drawn, constraint.MaxTextSize, w, h)
+	local width, height, _
+	if item.TextScaled then
+		_, width, height = TextMetrics.fit(item.Font.Name, drawn, constraint.MaxTextSize, w, h)
+	else
+		width, height = TextMetrics.width(item.Font.Name, drawn, item.TextSize), item.TextSize
+	end
 	local bounds = roblox.Vector2.new(width, height)
 	if item.TextBounds ~= bounds then
 		item.TextBounds = bounds

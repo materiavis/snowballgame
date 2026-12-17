@@ -42,6 +42,16 @@ function PopupShape.line(limit: Size, text: Size, shape: any, scale: number, per
 	}
 end
 
+-- The length of every word of a text, in characters. "…" is as wide as two of them.
+function PopupShape.words(text: string): { number }
+	local words = {}
+	for word in string.gmatch(text, "%S+") do
+		local _, dots = string.gsub(word, "…", "")
+		table.insert(words, (utf8.len(word) or #word) + dots)
+	end
+	return words
+end
+
 -- How wide the stars' box is. Stars and name share the row in fixed parts, so neither box depends
 -- on the other's text and both shrink by the same share when the space is narrow.
 function PopupShape.symbolBox(limit: Size, shape: any, scale: number): number

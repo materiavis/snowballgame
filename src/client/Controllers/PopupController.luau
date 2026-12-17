@@ -72,6 +72,7 @@ local mutedUntil: { [string]: number } = {}
 -- The layout the HUD reported last, extra parts by name, and whether a window is open.
 local screen: Layout.Screen? = nil
 local hudParts: { Layout.Rect } = {}
+local gainParts: { Layout.Rect } = {}
 local extraParts: { [string]: Layout.Rect } = {}
 local windowOpen = false
 local area: Layout.PopupLayout? = nil
@@ -94,8 +95,14 @@ local function layout(entry: Entry?)
 	for _, part in extraParts do
 		table.insert(avoid, part)
 	end
+	if entry and entry.kind == "Gain" then
+		table.move(gainParts, 1, #gainParts, #avoid + 1, avoid)
+	end
 	local twoLines = entry and entry.text and (entry.rarity or entry.secondColour)
-	local needed = if twoLines then PopupUi.Shape.RarityHeight else nil
+	local needed = if twoLines
+		then PopupUi.Shape.RarityHeight
+		elseif entry and entry.rarity then PopupUi.Shape.BannerMinHeight
+		else nil
 	local space = Layout.popup(size, Ui, avoid, windowOpen, needed)
 	area = space
 	current.limit(space.rect.width, space.rect.height, Layout.scale(size, Ui))
@@ -288,10 +295,13 @@ function PopupController.attach(gui: ScreenGui)
 end
 
 -- Called by the HUD's relayout with the screen and every HUD part on it. The pop-up stays clear of
--- them, of the touch zones and of an open window (Layout.popup).
-function PopupController.place(size: Layout.Screen, parts: { Layout.Rect })
+-- them, of the touch zones and of an open window (Layout.popup). `gains` are the places of the "+X":
+-- only a pop-up of kind Gain keeps clear of them, because it comes together with one. Every other
+-- pop-up may use the place, and none moves while it shows because a "+X" comes or goes.
+function PopupController.place(size: Layout.Screen, parts: { Layout.Rect }, gains: { Layout.Rect }?)
 	screen = size
 	hudParts = parts
+	gainParts = gains or {}
 	layout(shown)
 end
 

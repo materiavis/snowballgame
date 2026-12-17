@@ -155,6 +155,21 @@ function Style.label(name: string, text: string, textSize: number, zIndex: numbe
 	return label
 end
 
+-- An unseen label in the display font that measures a text on one line (TextBounds). Its owner sets
+-- Text and TextSize. It stays Visible: what is hidden may not be measured.
+function Style.ruler(name: string): TextLabel
+	local ruler = Instance.new("TextLabel")
+	ruler.Name = name
+	ruler.Text = ""
+	ruler.Font = Theme.FontDisplay
+	ruler.TextColor3 = Theme.Text
+	ruler.TextTransparency = 1
+	ruler.BackgroundColor3 = Theme.Surface
+	ruler.BackgroundTransparency = 1
+	ruler.BorderSizePixel = 0
+	return ruler
+end
+
 -- The ring round whatever the gamepad has selected. One per button, so it follows its corner.
 function Style.selection(button: GuiObject, radius: UDim)
 	local focus = Tokens.Stroke.Focus
