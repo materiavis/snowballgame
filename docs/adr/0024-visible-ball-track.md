@@ -1,6 +1,6 @@
 # 0024: Visible snowball track and snow dust
 
-**Status:** Proposed in the PR for #236. Accepted with its merge.
+**Status:** Accepted with merge of PR #254.
 
 Implements #236 (concept 7.4, 3.1, 10.3, 11; owner decisions Q1–Q3 of 2026-12-16 on #236) and the owner instruction of 2026-12-16 "no track and no snow dust on the square floor" (#246 AC3). Builds on ADR 0002 ("Track", "Surfaces", "Playtest hooks") and ADR 0009 (map contract). Number 0024: 0019 to 0023 are taken on open branches (`feat/46-events`, the UI lanes).
 
