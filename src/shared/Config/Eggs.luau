@@ -19,13 +19,18 @@ local Eggs = {
 	-- MaxActivationDistance from the station at most (network delay, the character moving away).
 	StationReachTolerance = 6, -- studs
 
-	-- Hatch reveal at the station (Spielraum "Schlüpf-Animation"): the egg wobbles, then the pet
-	-- shows with its rarity colour and stars.
+	-- Hatch reveal at the station (Spielraum "Schlüpf-Animation"), seconds after the server's answer:
+	-- the egg wobbles, cracks in the light of its rarity, and the pet pops out. The egg cannot be
+	-- bought meanwhile, because the chances are hidden. A press from HoldAt on ends it early.
 	Reveal = table.freeze({
-		WobbleSeconds = 0.6,
 		WobbleDegrees = 15,
-		WobbleSpeed = 30, -- radians per second
-		ShowSeconds = 1.8,
+		WobbleSwing = 0.1, -- one swing from side to side
+		CrackAt = 0.6,
+		BurstAt = 0.75,
+		PopSeconds = 0.15,
+		HoldAt = 1.2, -- the burst has come to rest
+		EndAt = 2.4,
+		BigEndAt = 3.1, -- Legendary and Secret
 	}),
 
 	-- Studio-only test station (EggStationTestGeometry, ADR 0013), in studs. Not design values.

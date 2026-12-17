@@ -283,6 +283,9 @@ local function describe(event: any): string
 	if event.kind == "Refused" then
 		return `{event.action} zone {tostring(event.zone)} {event.reason} refused: {event.refusal}{price}`
 	end
+	if event.kind == "Grant" then
+		return `Grant zones {event.from}-{event.zone} {event.reason}`
+	end
 	return `{event.action} zone {tostring(event.zone)} {event.reason}{price}`
 end
 
@@ -326,6 +329,9 @@ local function setUpStudio()
 				core.forget(player.UserId)
 				enterZone(player, 1, STUDIO_REASON)
 			end
+		end,
+		grant = function(player: Player, zone: any)
+			core.grantUnlocks(player.UserId, zone, STUDIO_REASON)
 		end,
 		setTestGeometry = function(enabled: boolean): string
 			local folder = Workspace:FindFirstChild(MapConfig.FolderName)
@@ -391,7 +397,7 @@ local function setUp()
 	zoneMap.refreshNow()
 
 	core.subscribe(function(event: any)
-		if event.kind == "Unlock" or event.kind == "Reset" then
+		if event.kind == "Unlock" or event.kind == "Reset" or event.kind == "Grant" then
 			local player = playerOf(event.userId)
 			if player then
 				publishUnlocked(player)
@@ -483,7 +489,7 @@ function ZoneService.HasZone(zone: number): boolean
 	return zoneMap.hasZone(zone)
 end
 
--- Unlock, Teleport, Enter, Reset and Refused events, for AnalyticsService (#43).
+-- Unlock, Teleport, Enter, Reset, Grant (Studio only) and Refused events, for AnalyticsService (#43).
 function ZoneService.Subscribe(listener: (event: any) -> ()): () -> ()
 	return core.subscribe(listener)
 end

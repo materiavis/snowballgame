@@ -143,7 +143,12 @@ for _, entry in parts.templates do
 	end
 	mesh.InitialSize = meshSize
 	mesh.Size = meshSize
-	mesh.CFrame = CFrame.new(centre[1], centre[2], centre[3])
+	-- Generators build front +Z, but Roblox's mesh importer turns a glTF 180° about Y (its
+	-- front becomes −Z). Turning the MeshPart back by 180° about its own centre makes mesh
+	-- and foot agree without a new upload (D4 in docs/kits/welt1-plan.md, #203). The matrix is
+	-- written out so the file holds an exact −1/0/1 rotation, not the 1e-16 noise of
+	-- CFrame.Angles(0, math.pi, 0).
+	mesh.CFrame = CFrame.new(centre[1], centre[2], centre[3], -1, 0, 0, 0, 1, 0, 0, 0, -1)
 	mesh.Anchored = true
 	mesh.CanCollide = false
 	mesh.CanQuery = false

@@ -1,0 +1,397 @@
+--!strict
+-- Runs the real Roblox-facing UI modules headless (ADR 0020). Lune's Instances reject unknown
+-- classes, properties, enum items and wrong value types, so building a component here proves that
+-- every name it uses exists in Roblox's reflection data. Signals, tweens, timers and services are
+-- stand-ins: this shows that the code runs and what it sets, not how Roblox draws it.
+
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox") :: any
+local TextMetrics = require("./TextMetrics")
+
+type Signal = { Connect: (any, (...any) -> ()) -> any, fire: (...any) -> () }
+
+export type Harness = {
+	load: (path: string) -> any, -- e.g. "Client/Ui/Components"
+	screen: (width: number, height: number) -> any, -- a ScreenGui of that size
+	fire: (item: any, signal: string, ...any) -> (), -- "Activated", "prop:AbsoluteSize" ...
+	advance: (seconds: number) -> (),
+	finishTweens: () -> (),
+	tweens: () -> { any }, -- playing now
+	layout: (root: any) -> (), -- call after placing, before reading sizes
+	rect: (item: any) -> (number, number, number, number),
+	services: { [string]: any }, -- stand-ins a test may add to
+	stubs: { [string]: any }, -- source path -> value that replaces the module
+	screenSize: { width: number, height: number }, -- of ScreenGuis the modules create
+	Enum: any,
+}
+
+local Harness = {}
+
+local ID = "HarnessId"
+local signals: { [string]: Signal } = {}
+local screens: { [string]: { width: number, height: number } } = {}
+local nextId = 0
+
+-- Lune hands out a new userdata on each access, so state hangs on an id attribute.
+local function idOf(item: any): string
+	local id = item:GetAttribute(ID)
+	if id == nil then
+		nextId += 1
+		id = tostring(nextId)
+		item:SetAttribute(ID, id)
+	end
+	return id
+end
+
+local function newSignal(): Signal
+	local callbacks: { [any]: (...any) -> () } = {}
+	local signal = {}
+	function signal.Connect(_self: any, callback: (...any) -> ()): any
+		local connection = { Connected = true }
+		function connection.Disconnect()
+			connection.Connected = false
+			callbacks[connection] = nil
+		end
+		callbacks[connection] = callback
+		return connection
+	end
+	function signal.fire(...: any)
+		for _, callback in table.clone(callbacks) do
+			callback(...)
+		end
+	end
+	return signal
+end
+
+local function signalOf(item: any, name: string): Signal
+	local key = `{idOf(item)}/{name}`
+	signals[key] = signals[key] or newSignal()
+	return signals[key]
+end
+
+-- Position and size in the ScreenGui, from Size, Position, AnchorPoint and SizeConstraint.
+local function rect(item: any): (number, number, number, number)
+	local id = item:GetAttribute(ID)
+	local fixed = id and screens[id]
+	if fixed then
+		return 0, 0, fixed.width, fixed.height
+	end
+	local parent = item.Parent
+	if parent == nil or not item:IsA("GuiObject") then
+		return 0, 0, 0, 0
+	end
+	local px, py, pw, ph = rect(parent)
+	local size, position, anchor = item.Size, item.Position, item.AnchorPoint
+	local baseW = if item.SizeConstraint == roblox.Enum.SizeConstraint.RelativeYY then ph else pw
+	local baseH = if item.SizeConstraint == roblox.Enum.SizeConstraint.RelativeXX then pw else ph
+	local w, h = size.X.Scale * baseW + size.X.Offset, size.Y.Scale * baseH + size.Y.Offset
+	if item:FindFirstChildOfClass("UIAspectRatioConstraint") then
+		w, h = math.min(w, h), math.min(w, h)
+	end
+	return px + position.X.Scale * pw + position.X.Offset - anchor.X * w,
+		py + position.Y.Scale * ph + position.Y.Offset - anchor.Y * h,
+		w,
+		h
+end
+
+local function install()
+	local function signal(class: string, name: string)
+		roblox.implementProperty(class, name, function(item: any)
+			return signalOf(item, name)
+		end)
+	end
+	signal("Instance", "Destroying")
+	signal("Instance", "AttributeChanged")
+	signal("GuiObject", "InputBegan")
+	signal("GuiObject", "InputEnded")
+	signal("GuiObject", "SelectionGained")
+	signal("GuiObject", "SelectionLost")
+	signal("GuiButton", "Activated")
+	signal("NumberValue", "Changed")
+	roblox.implementMethod("Instance", "GetPropertyChangedSignal", function(item: any, name: string)
+		local _ = item[name] -- errors on an unknown property
+		return signalOf(item, `prop:{name}`)
+	end)
+	roblox.implementMethod("Instance", "GetAttributeChangedSignal", function(item: any, name: string)
+		return signalOf(item, `attr:{name}`)
+	end)
+	roblox.implementMethod("Instance", "WaitForChild", function(item: any, name: string)
+		local child = item:FindFirstChild(name)
+		assert(child, `WaitForChild would wait forever for {name} in {item.Name}`)
+		return child
+	end)
+end
+
+install()
+
+-- AbsoluteSize has no default in the reflection data, so a new object gets Roblox's value for an
+-- object outside a ScreenGui.
+local function create(class: string, screenSize: { width: number, height: number }): any
+	local item = roblox.Instance.new(class)
+	if item:IsA("GuiBase2d") then
+		item.AbsoluteSize = roblox.Vector2.zero
+		item.AbsolutePosition = roblox.Vector2.zero
+	end
+	if class == "TextLabel" or class == "TextButton" then
+		item.TextBounds = roblox.Vector2.zero -- no default either
+	end
+	if class == "ScreenGui" then
+		screens[idOf(item)] = { width = screenSize.width, height = screenSize.height }
+		item.AbsoluteSize = roblox.Vector2.new(screenSize.width, screenSize.height)
+	end
+	return item
+end
+
+-- TextBounds of a label with TextScaled, from the font's real widths.
+local function measure(item: any, w: number, h: number)
+	local constraint = item:FindFirstChildOfClass("UITextSizeConstraint")
+	if constraint == nil or item.Text == "" then
+		return
+	end
+	local drawn = if item.RichText then string.gsub(item.Text, "<[^>]+>", "") else item.Text
+	local _, width, height = TextMetrics.fit(item.Font.Name, drawn, constraint.MaxTextSize, w, h)
+	local bounds = roblox.Vector2.new(width, height)
+	if item.TextBounds ~= bounds then
+		item.TextBounds = bounds
+		signalOf(item, "prop:TextBounds").fire()
+	end
+end
+
+-- Writes the absolute rects below `root` and fires the size signals, like Roblox's layout step.
+-- Three times, because a handler may resize a child of an object already visited, and a measured
+-- text moves the icon beside it.
+local function layout(root: any)
+	for _ = 1, 3 do
+		for _, item in root:GetDescendants() do
+			if item:IsA("GuiObject") then
+				local x, y, w, h = rect(item)
+				local size = roblox.Vector2.new(w, h)
+				local changed = item.AbsoluteSize ~= size
+				item.AbsoluteSize = size
+				item.AbsolutePosition = roblox.Vector2.new(x, y)
+				if changed then
+					signalOf(item, "prop:AbsoluteSize").fire()
+				end
+				if item:IsA("TextLabel") or item:IsA("TextButton") then
+					measure(item, w, h)
+				end
+			end
+		end
+	end
+end
+
+-- A script or folder of src/, as the game tree the place files build.
+local function node(name: string, path: string?, parent: any): any
+	local self: any = { Name = name, path = path, Parent = parent, mounts = {} }
+	function self.FindFirstChild(_self: any, child: string): any
+		if self.mounts[child] then
+			return self.mounts[child]
+		end
+		if self.path == nil then
+			return nil
+		end
+		for _, candidate in { `{self.path}/{child}.luau`, `{self.path}/{child}/init.luau` } do
+			if fs.isFile(candidate) then
+				local folder = if string.sub(candidate, -10) == "init.luau" then `{self.path}/{child}` else nil
+				local created = node(child, folder or `{self.path}/{child}`, self)
+				created.source = candidate
+				self.mounts[child] = created
+				return created
+			end
+		end
+		if fs.isDir(`{self.path}/{child}`) then
+			self.mounts[child] = node(child, `{self.path}/{child}`, self)
+			return self.mounts[child]
+		end
+		return nil
+	end
+	function self.WaitForChild(_self: any, child: string): any
+		local found = self:FindFirstChild(child)
+		assert(found, `{self.path or self.Name} has no {child}`)
+		return found
+	end
+	return self
+end
+
+function Harness.new(): Harness
+	local now = 0
+	local timers: { { at: number, callback: () -> () } } = {}
+	local playing: { any } = {}
+	local modules: { [string]: any } = {}
+	local stubs: { [string]: any } = {}
+	local screenSize = { width = 844, height = 390 }
+
+	local function createTween(_self: any, item: any, info: any, goal: { [string]: any }): any
+		local tween: any = { Completed = newSignal(), Instance = item, Info = info, Goal = goal }
+		for name in goal do
+			local _ = item[name] -- errors on an unknown property
+		end
+		function tween.Play()
+			table.insert(playing, tween)
+		end
+		local function leave(): boolean
+			local index = table.find(playing, tween)
+			if index then
+				table.remove(playing, index)
+			end
+			return index ~= nil
+		end
+		function tween.Cancel()
+			if leave() then
+				tween.Completed.fire(roblox.Enum.PlaybackState.Cancelled)
+			end
+		end
+		function tween.finish()
+			if leave() then
+				for name, value in goal do
+					item[name] = value
+				end
+				if goal.Value and item:IsA("NumberValue") then
+					signalOf(item, "Changed").fire(goal.Value)
+				end
+				tween.Completed.fire(roblox.Enum.PlaybackState.Completed)
+			end
+		end
+		return tween
+	end
+
+	local shared = node("Shared", "src/shared", nil)
+	local client = node("Client", "src/client", nil)
+	client.mounts.PlaceControllers = node("PlaceControllers", "src/places/simulator/client", client) -- script.Parent.Parent is Client
+	client.mounts.LobbyControllers = node("LobbyControllers", "src/places/lobby/client", client)
+	local replicated = node("ReplicatedStorage", nil, nil)
+	replicated.mounts.Shared = shared
+	shared.Parent = replicated
+	local services: { [string]: any } = {
+		ReplicatedStorage = replicated,
+		TweenService = { Create = createTween },
+		UserInputService = { TouchEnabled = false },
+	}
+
+	local requireNode: (any) -> any
+	local function environment(scriptNode: any): { [string]: any }
+		return {
+			script = scriptNode,
+			workspace = services.Workspace,
+			game = {
+				PlaceId = 0,
+				GetService = function(_self: any, name: string): any
+					return assert(services[name], `no stand-in for service {name}`)
+				end,
+			},
+			require = requireNode,
+			os = {
+				clock = function(): number
+					return now
+				end,
+			},
+			Instance = {
+				new = function(class: string): any
+					return create(class, screenSize)
+				end,
+			},
+			Enum = roblox.Enum,
+			Color3 = roblox.Color3,
+			UDim = roblox.UDim,
+			UDim2 = roblox.UDim2,
+			Vector2 = roblox.Vector2,
+			Vector3 = roblox.Vector3,
+			CFrame = roblox.CFrame,
+			ColorSequence = roblox.ColorSequence,
+			ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
+			NumberSequence = roblox.NumberSequence,
+			NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+			TweenInfo = {
+				new = function(time: number, style: any, direction: any, repeats: number?, reverses: boolean?): any
+					return {
+						Time = time,
+						EasingStyle = style,
+						EasingDirection = direction,
+						RepeatCount = repeats or 0,
+						Reverses = reverses,
+					}
+				end,
+			},
+			task = {
+				delay = function(seconds: number, callback: (...any) -> (), ...: any)
+					local args = table.pack(...)
+					table.insert(timers, {
+						at = now + seconds,
+						callback = function()
+							callback(table.unpack(args, 1, args.n))
+						end,
+					})
+				end,
+				spawn = function(callback: (...any) -> (), ...: any)
+					callback(...)
+				end,
+			},
+		}
+	end
+
+	requireNode = function(module: any): any
+		local source = assert(module.source, `{module.path or module.Name} is not a module`)
+		if stubs[source] ~= nil then
+			return stubs[source]
+		end
+		if modules[source] == nil then
+			local chunk = luau.load(fs.readFile(source), {
+				debugName = source,
+				environment = environment(module) :: any,
+				injectGlobals = true,
+			})
+			modules[source] = chunk()
+		end
+		return modules[source]
+	end
+
+	return {
+		load = function(path: string): any
+			local roots: { [string]: any } = { Client = client, Shared = shared }
+			local current: any = nil
+			for _, part in string.split(path, "/") do
+				current = if current == nil then roots[part] else current:WaitForChild(part)
+			end
+			return requireNode(current)
+		end,
+		screen = function(width: number, height: number): any
+			return create("ScreenGui", { width = width, height = height })
+		end,
+		fire = function(item: any, name: string, ...: any)
+			signalOf(item, name).fire(...)
+		end,
+		advance = function(seconds: number)
+			now += seconds
+			-- Callbacks may add timers; those wait for the next advance unless already due.
+			local index = 1
+			while index <= #timers do
+				if timers[index].at <= now then
+					table.remove(timers, index).callback()
+					index = 1
+				else
+					index += 1
+				end
+			end
+		end,
+		finishTweens = function()
+			for _, tween in table.clone(playing) do
+				-- Endless tweens (spinner) never finish.
+				if tween.Info.RepeatCount >= 0 then
+					tween.finish()
+				end
+			end
+		end,
+		tweens = function(): { any }
+			return playing
+		end,
+		rect = rect,
+		layout = layout,
+		services = services,
+		stubs = stubs,
+		screenSize = screenSize,
+		Enum = roblox.Enum,
+	}
+end
+
+return table.freeze(Harness)

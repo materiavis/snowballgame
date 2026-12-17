@@ -277,6 +277,38 @@ return T.suite("tests/kit/KitSets", function(test)
 		T.isTrue(meshes > 0, "world/kits/world1.rbxmx holds no Mesh")
 	end)
 
+	-- eggs and finds have no sets: one parts.json per kit, built by their own buildkit (#203).
+	test("every eggs and finds Mesh sits at its meshCentre, turned exactly 180° about Y against its foot", function()
+		for _, kitName in { "eggs", "finds" } do
+			local centres: { [string]: { number } } = {}
+			for _, entry in serde.decode("json", fs.readFile(`tools/kit/{kitName}/parts.json`)).templates do
+				centres[entry.template] = entry.meshCentre
+			end
+			local file = `world/kits/{kitName}.rbxmx`
+			local meshes = 0
+			for _, kitTemplate in roblox.deserializeModel(fs.readFile(file))[1]:GetChildren() do
+				local mesh = kitTemplate:FindFirstChild("Mesh")
+				if mesh == nil then
+					continue
+				end
+				meshes += 1
+				local centre = centres[kitTemplate.Name]
+				T.isTrue(centre ~= nil, `{file}: {kitTemplate.Name} has a Mesh but no meshCentre in its parts.json`)
+				local relative = { (kitTemplate.PrimaryPart.CFrame:Inverse() * mesh.CFrame):GetComponents() }
+				T.equal(
+					table.concat({ table.unpack(relative, 4, 12) }, ","),
+					"-1,0,0,0,1,0,0,0,-1",
+					`{file}: {kitTemplate.Name}.Mesh rotation against its foot`
+				)
+				local p = mesh.CFrame.Position
+				T.near(p.X, centre[1], 1e-4, `{file}: {kitTemplate.Name}.Mesh X against meshCentre`)
+				T.near(p.Y, centre[2], 1e-4, `{file}: {kitTemplate.Name}.Mesh Y against meshCentre`)
+				T.near(p.Z, centre[3], 1e-4, `{file}: {kitTemplate.Name}.Mesh Z against meshCentre`)
+			end
+			T.isTrue(meshes > 0, `{file} holds no Mesh`)
+		end
+	end)
+
 	test("every committed kit file is what buildkit builds from its sets", function()
 		local dir = "world/kits"
 		if not fs.isDir(dir) then

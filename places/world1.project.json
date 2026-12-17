@@ -5,6 +5,9 @@
     "ReplicatedStorage": {
       "Shared": {
         "$path": "../src/shared"
+      },
+      "FindModels": {
+        "$path": "../world/kits/finds.rbxmx"
       }
     },
     "ServerScriptService": {
