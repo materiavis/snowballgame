@@ -55,3 +55,4 @@ An accepted ADR is not rewritten. If a decision changes, write a new ADR and set
 | 0023 | [Egg station card, purchase gate and hatch reveal](0023-egg-station-card-and-reveal.md) | Accepted with merge of PR #209 |
 | 0025 | [Travel message in the shared pop-up, and the look of the onboarding hints](0025-travel-message-and-tutorial-look.md) | Accepted with merge of PR #257 |
 | 0026 | [Rarity markers of finds in the world and in the ball](0026-find-rarity-markers.md) | Accepted with merge of PR #213 |
+| 0027 | [Lobby signs: portal boards, portal countdown and news board](0027-lobby-signs.md) | Accepted with merge of PR #256 |

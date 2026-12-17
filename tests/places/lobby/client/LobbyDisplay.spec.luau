@@ -5,6 +5,7 @@
 local T = require("../../../TestKit")
 local Economy = require("../../../helpers/Economy")
 local Ui = require("../../../../src/shared/Config/Ui")
+local LobbyConfig = require("../../../../src/shared/Config/Lobby") :: any
 local ArrowPath = require("../../../../src/places/lobby/client/GuideArrowController/ArrowPath")
 local NewsText = require("../../../../src/places/lobby/client/NewsBoardController/NewsText")
 local PortalText = require("../../../../src/places/lobby/client/PortalController/PortalText")
@@ -12,23 +13,26 @@ local PortalText = require("../../../../src/places/lobby/client/PortalController
 local formatNumber = Economy.NumberFormat.number
 
 return T.suite("Lobby display (7.1)", function(test)
-	test("portal boards: mode name, Coming soon on the closed one, server count", function()
-		local single = PortalText.label("Singleplayer", 12, false, Ui.Text, formatNumber)
-		T.equal(single.title, "Singleplayer")
-		T.equal(single.status, nil)
-		T.equal(single.players, "12 playing")
-		local multi = PortalText.label("Multiplayer", 0, true, Ui.Text, formatNumber)
-		T.equal(multi.title, "Multiplayer")
-		T.equal(multi.status, "Coming soon")
-		T.equal(multi.players, "0 playing")
-		T.equal(PortalText.label("Singleplayer", 1500, false, Ui.Text, formatNumber).players, "1.5K playing")
-		for _, bad in { -1, 0.5, 0 / 0, "7", nil } do
-			T.equal(
-				PortalText.label("Singleplayer", bad, false, Ui.Text, formatNumber).players,
-				"0 playing",
-				tostring(bad)
-			)
+	test("portal boards: mode name, state and the server's count", function()
+		local function board(mode: string, count: any, at: any, closed: boolean, loaded: boolean): PortalText.Board
+			return PortalText.board(mode, count, at, closed, loaded, Ui.Text, formatNumber)
 		end
+		local open = board("Singleplayer", 12, 1000, false, true)
+		T.equal(open.title, "Singleplayer")
+		T.equal(open.state, "Open")
+		T.equal(open.count, "12")
+		T.equal(board("Singleplayer", 1500, 1000, false, true).count, "1.5K")
+		T.equal(board("Singleplayer", 0, 1000, false, true).count, "0", "a real 0")
+		T.equal(board("Multiplayer", 0, 1000, true, true).state, "Closed")
+		T.equal(board("Multiplayer", 0, 1000, true, false).state, "Closed", "closed for everybody wins")
+		T.equal(board("Singleplayer", 12, 1000, false, false).state, "Locked")
+		local early = board("Singleplayer", 0, 0, false, true)
+		T.equal(early.state, "Loading", "the server writes 0 and 0 when it binds")
+		T.equal(early.count, "–")
+		for _, bad in { -1, 0.5, 0 / 0, math.huge, "7" } :: { any } do
+			T.equal(board("Singleplayer", bad, 1000, false, true).count, "–", tostring(bad))
+		end
+		T.equal(board("Singleplayer", nil, nil, false, true).count, "–")
 	end)
 
 	test("countdown shows 3, 2, 1 and never 0 while it runs", function()
@@ -41,11 +45,16 @@ return T.suite("Lobby display (7.1)", function(test)
 	end)
 
 	test("status lines for Closed, Locked and Travelling only", function()
-		T.equal(PortalText.status("Closed", Ui.Text), "Coming soon")
-		T.equal(PortalText.status("Locked", Ui.Text), Ui.Text.PortalLocked)
-		T.equal(PortalText.status("Travelling", Ui.Text), Ui.Text.PortalTravelling)
-		for _, state in { "Idle", "Countdown", "WaitExit", "Busy", nil, 3 } do
-			T.equal(PortalText.status(state, Ui.Text), nil, tostring(state))
+		local function text(state: any, load: string?): string?
+			local status = PortalText.status(state, load or "Loaded", Ui.Text)
+			return if status then status.text else nil
+		end
+		T.equal(text("Closed"), "Coming soon")
+		T.equal(text("Locked", "Loading"), Ui.Text.StillLoading, "the one sentence for it")
+		T.equal(text("Travelling"), Ui.Text.PortalTravelling)
+		T.equal(text("Locked", "Failed"), nil, "the load hint says it already")
+		for _, state in { "Idle", "Countdown", "WaitExit", "Busy", "Nonsense", 5, nil } :: { any } do
+			T.equal(text(state), nil, tostring(state))
 		end
 	end)
 
@@ -54,13 +63,25 @@ return T.suite("Lobby display (7.1)", function(test)
 		T.equal(NewsText.countdown(0.2), "00:00:01")
 		T.equal(NewsText.countdown(3661), "01:01:01")
 		T.equal(NewsText.countdown(2 * 86400 + 5), "2d 00:00:05")
-		local lines = NewsText.lines(Ui.Text, "Vertical Slice", 1000 + 90, 1000)
-		T.equal(lines.title, "News")
-		T.equal(lines.last, "Latest update: Vertical Slice")
-		T.equal(lines.next, "Next update in 00:01:30")
-		T.equal(NewsText.lines(Ui.Text, "X", 0, 1000).next, "Next update: coming soon", "no date yet")
-		T.equal(NewsText.lines(Ui.Text, "X", 999, 1000).next, "Next update: coming soon", "date passed")
-		T.equal(NewsText.lines(Ui.Text, "100% {fun}", 0, 1000).last, "Latest update: 100% {fun}", "title kept as is")
+		local function lines(at: any, now: number): NewsText.Lines
+			return NewsText.lines("First Snow", at, now, "Coming soon", "–")
+		end
+		local counting = lines(1090, 1000)
+		T.equal(counting.state, "Countdown")
+		T.equal(counting.last, "First Snow")
+		T.equal(counting.next, "00:01:30")
+		T.near(counting.changesIn :: number, 1, 1e-9)
+		T.near(lines(1090, 1000.25).changesIn :: number, 0.75, 1e-9, "at the next whole second")
+		for _, at in { 0, 999, 1000 } do
+			T.equal(lines(at, 1000).next, "Coming soon", "no date yet, or it is over")
+			T.equal(lines(at, 1000).changesIn, nil, "nothing to count")
+		end
+		T.equal(lines(nil, 1000).state, "Loading")
+		T.equal(lines(nil, 1000).next, "–")
+	end)
+
+	test("news: the public name of the latest update", function()
+		T.equal(LobbyConfig.News.LastUpdate, "First Snow")
 	end)
 
 	test("arrow: chevrons between spawn and portal, facing the portal", function()
@@ -85,16 +106,13 @@ return T.suite("Lobby display (7.1)", function(test)
 			{
 				"PortalSingleplayer",
 				"PortalMultiplayer",
-				"PortalPlayers",
 				"PortalClosed",
-				"PortalLocked",
+				"StillLoading",
+				"Missing",
 				"PortalTravelling",
 				"GroupChestAction",
 				"GroupChestObject",
 				"NewsTitle",
-				"NewsLastUpdate",
-				"NewsNextUpdate",
-				"NewsNextUpdateSoon",
 				"VipCornerSign",
 			}
 		do
