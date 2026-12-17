@@ -176,10 +176,7 @@ return T.suite("Ui pop-up place (ADR 0028)", function(test)
 		local hx, hy, hw, hh = screens.h.rect(gui.LoadHint)
 		T.equal(gui.LoadHint.Visible, true)
 		T.equal(
-			Layout.overlaps(
-				{ x = px, y = py, width = pw, height = ph },
-				{ x = hx, y = hy, width = hw, height = hh }
-			),
+			Layout.overlaps({ x = px, y = py, width = pw, height = ph }, { x = hx, y = hy, width = hw, height = hh }),
 			false
 		)
 	end)

@@ -51,6 +51,20 @@ return T.suite("Ui Simulator HUD behaviour (#196)", function(test)
 		end
 	end)
 
+	test("beside a window too, the load hint is gone while there is a message", function()
+		local screens, gui = start(HudSetup.PHONE, { DataLoadStatus = "Failed" })
+		ownWindow(screens, gui)
+		screens.menu.open("Test")
+		T.equal(gui.LoadHint.Visible, true, "beside the window")
+		local popups = screens.h.load("Client/Controllers/PopupController")
+		local message = popups.message({ kind = "Failed", text = "Load failed. Back to the Lobby…" })
+		T.equal(gui.LoadHint.Visible, false)
+		message.close()
+		screens.h.finishTweens()
+		screens.h.fire(gui.Popup, "prop:Visible")
+		T.equal(gui.LoadHint.Visible, true)
+	end)
+
 	test("a window over the load hint moves it beside, or shows the error itself", function()
 		for _, s in SCREENS do
 			local screens, gui = start(s, { DataLoadStatus = "Failed" })
