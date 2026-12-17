@@ -21,7 +21,12 @@ The portals, the countdown and the news board showed plain text labels. On low p
 
 **2. Countdown ring.** Two clipped halves, each with a hard-edged gradient on its stroke that one linear tween turns. A countdown costs two tweens and three text changes, and nothing runs per frame. It starts only when `PortalCountdownEnds` lies ahead, because the state attribute arrives before the new end. The last second stays until the server changes the state.
 
-**3. Place of the ring.** `CountdownPlace.find` takes it from `Layout.lobbyHud` (`taken`, `reserved.menuButtons`), `Layout.zones` and `Layout.popup`, without fixed positions: centred above the ball zone wherever at least `MinSize` fits, and pop-ups then keep off it through `PopupController.avoid`. On low phones, where Snow Coins stands beside Coins, it stands right of the ball zone and below the pop-ups. The ring does not keep clear of the load hint, because the two never show together: every load status but `Loaded` locks the portals, and the ring also hides by itself when the status is not `Loaded`.
+**3. Place of the ring.** `CountdownPlace.find` takes it from `Layout.lobbyHud` (`taken`, `reserved.menuButtons`), `Layout.zones` and `Layout.popup`, without fixed positions. A countdown of 3 s must be easy to notice, so the first place with room for three quarters of the designed size (`MinSize`) wins:
+1. Centred above the ball zone. Pop-ups then keep off it through `PopupController.avoid`.
+2. Right of the ball zone and below the pop-ups: low phones, and small ones where the "+X" leaves too little room above.
+3. At the top, right of the "+X" and over the pop-ups: small, nearly square screens.
+
+The ring does not keep clear of the load hint, because the two never show together: every load status but `Loaded` locks the portals, and the ring also hides by itself when the status is not `Loaded`.
 
 **4. Status line.** Closed, Locked and Travelling use `PopupController.message`, not a label of their own. Locked shows `Config.Ui.Text.StillLoading`, and nothing after a failed load, because the load hint already says that.
 

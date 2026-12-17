@@ -86,7 +86,8 @@ local Lobby = {
 		-- or right of it where the HUD needs that place. Base pixels and shares of the ring's size.
 		Countdown = table.freeze({
 			Size = 120,
-			MinSize = 60, -- with less room than this above the ball zone it stands beside it
+			MinSize = 90, -- three quarters; a place with less room than this is passed over
+			LeastSize = 60, -- only where no place has room for MinSize
 			NumberSize = 62,
 			NumberHeight = 0.64,
 			Ring = 0.77, -- inner diameter of the moving ring
