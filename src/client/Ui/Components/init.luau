@@ -35,6 +35,7 @@ export type Window = WindowFrame.Window
 export type CurrencyDisplay = CurrencyDisplay.CurrencyDisplay
 export type IconButton = IconButton.IconButton
 export type ProgressBar = Progress.ProgressBar
+export type ValuePanel = { frame: Frame, caption: TextLabel, value: TextLabel }
 
 local Ui = Theme.Config
 
@@ -51,6 +52,36 @@ local function button(name: string, text: string, zIndex: number, brand: boolean
 	Style.fitText(result, Ui.TextSize.Button)
 	Button.dress(result, UDim.new(0, Theme.Tokens.Radius.Normal), { fixedColours = true })
 	return result
+end
+
+-- Only for the event rows of #46 (EventHudController, PR #165). valuePanel, placeValuePanel and
+-- Config.Ui.Hud.CaptionFraction can go once those use the new components.
+-- A HUD panel with a small caption over a value, e.g. "Coins" over "1.2K". The value label is
+-- not auto-translated (ADR 0008 "Text").
+local function valuePanel(name: string, caption: string): ValuePanel
+	local z = Ui.ZIndex.Hud
+	local frame = Style.panel(name, z)
+	local captionLabel = Style.label("Caption", caption, Ui.TextSize.Caption, z + 1, { muted = true })
+	captionLabel.Parent = frame
+	local valueLabel = Style.label("Value", Ui.Text.Missing, Ui.TextSize.Value, z + 1, {
+		display = true,
+		autoLocalize = false,
+	})
+	valueLabel.Parent = frame
+	return { frame = frame, caption = captionLabel, value = valueLabel }
+end
+
+local function placeValuePanel(panel: ValuePanel, r: Rect, padding: number)
+	Style.place(panel.frame, r)
+	local inner = r.height - 2 * padding
+	local captionH = math.floor(inner * Ui.Hud.CaptionFraction)
+	Style.place(panel.caption, { x = padding, y = padding, width = r.width - 2 * padding, height = captionH })
+	Style.place(panel.value, {
+		x = padding,
+		y = padding + captionH,
+		width = r.width - 2 * padding,
+		height = inner - captionH,
+	})
 end
 
 return table.freeze({
@@ -79,6 +110,8 @@ return table.freeze({
 	-- autoLocalize false for numbers, so translation never touches a changing value.
 	label = Style.label,
 	button = button,
+	valuePanel = valuePanel,
+	placeValuePanel = placeValuePanel,
 	progressBar = Progress.new,
 	setProgress = Progress.set,
 	-- A hidden window with a title band, a close button and an empty content frame.

@@ -31,15 +31,16 @@ local Ui = {
 
 	Hud = {
 		CoinsWidth = 168, -- "999.9Qa" beside the icon at 18 px or more
-		GainWidth = 90, -- "+3.4K" right of Coins, less where there is less room
-		GainMinWidth = 40, -- with less room than this there is no "+X"
+		GainWidth = 104, -- "+3.4K" right of Coins, less where there is less room
+		GainMinWidth = 99, -- the widest, "+222.2Qa", at 18 px; with less room there is no "+X"
 		-- Between these widths the panel makes room on its left, else it takes the second row.
 		BallSizeWidth = 172,
 		BallSizeMinWidth = 150,
 		BallPanel = table.freeze({ PaddingX = 8, Top = 3, Value = 30, Bar = 19, Bottom = 8, CaptionShare = 0.4 }),
+		WindowEdge = 6, -- stroke and snow of a window beside the ball size panel
 		ZoneNameHeight = 22, -- hangs from the ball size panel
 		ZoneNameInset = 10,
-		MenuRowMax = 3, -- where only one row fits (568 x 262); the next button stands beside Coins
+		MenuRowMax = 3, -- where only one row fits (phones up to 315 px high); the next one stands beside Coins
 		HintWidth = 300, -- load hint, top row
 		-- Free room for later features: event rows top right (as #46), Rebirth bottom centre, and in
 		-- the Lobby Shop, Trade and Settings.
@@ -50,6 +51,8 @@ local Ui = {
 			RebirthWidth = 220,
 			LobbyButtons = 3,
 		}),
+		-- Caption share of a Components.valuePanel's height; the value takes the rest.
+		CaptionFraction = 0.35,
 	},
 
 	-- Left-edge menu buttons (concept 10.2, #90), top to bottom. A button other than Upgrades is
@@ -68,6 +71,7 @@ local Ui = {
 		Height = 72,
 		LineHeight = 40, -- a pop-up with one line (PopupUi.Shape.MinHeight)
 		MinWidth = 90,
+		CentredMinWidth = 240, -- with less, the space may reach beside the middle of the screen
 		MinHeight = 28,
 		DurationSeconds = 1.5,
 		MaxQueued = 3,
@@ -301,7 +305,7 @@ local Ui = {
 		-- Interim: replaces the "Size" caption while the ball is at MAX. Where and how long MAX!
 		-- shows for good is an open owner question (follow-up issue to #35).
 		BallSizeMax = "MAX!",
-		LoadFailed = "Progress not loaded. Trying again…",
+		LoadFailed = "Progress not loaded.\nTrying again…",
 		-- Pets and eggs (#41, ADR 0013). Templates with {…} are filled into unlocalised labels.
 		PetHatched = "New Pet!",
 		PetInventoryFull = "Inventory full!",

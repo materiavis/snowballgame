@@ -20,7 +20,7 @@ The screens so far share one small builder file. It has no waiting, disabled or 
 | `Tooltip` | Name and key on mouse hover and gamepad selection, never on touch. |
 | `Badge`, `Toggle`, `Tabs`, `Card`, `CurrencyDisplay`, `ScrollArea`, `StatePanel` | Marker, switch, tab row, item cell with rarity and mark, balance with count-up, themed list, loading/empty/error. |
 | `Popup` | The centre pop-up: panel, icon per kind, rarity banner. Screens use `PopupController` (decision 8). |
-| `window`, `applyWindow`, `progressBar`, `panel`, `label`, `button`, `place`, `scaleText` | The builders from before, same signatures, new look. `button` leaves text and colours to its caller; new screens use `Button`. |
+| `window`, `applyWindow`, `progressBar`, `panel`, `label`, `button`, `valuePanel`, `place`, `scaleText` | The builders from before, same signatures, new look. `button` leaves text and colours to its caller; new screens use `Button`. |
 
 Rules the parts share:
 - State is never colour alone: a selected button has a check mark, a selected tab a bar, a card mark its word.
@@ -58,13 +58,23 @@ Rules the parts share:
 **9. A list keeps a gap to its scrollbar.** `ScrollArea.contentWidth` gives the width for the rows: all of it while they fit, else up to the gap before the bar. The thumb has 3:1 contrast on every surface and runs on a thin rail, a line as long as the canvas.
 
 **10. Simulator HUD** (PR #210). Replaces parts of ADR 0008 "HUD scaffold (#90)" for the Simulator. The button registry, the keys and the places of Coins, ball size and button column stay; the Lobby HUD is unchanged.
-- **Ball size** is one panel (`BallPanel`): caption or MAX!, the size, and the bar under them with the zone maximum at its end. The size is no longer repeated in the bar. The zone name hangs from the panel on a plate. Paths: `BallSize.Value`, `BallSize.ZoneProgress`, `ZoneName.Value`.
+- **Ball size** is one panel (`BallPanel`): caption or MAX!, the size, and the bar under them with the zone maximum at its end. The size is no longer repeated in the bar. The zone name hangs from the panel on a plate. Paths: `BallSize.Value`, `BallSize.ZoneProgress`, `ZoneName.Value`. On touch screens size and goal end before the part that a docked window hides with its stroke and snow (`Layout.hud().ballCovered`).
 - **Menu buttons** are square `IconButton`s, still `SimulatorHud.<Id>Button`. Name and key are in the tooltip. `KeyLabel` takes the key from `TutorialGlyphs.menuKey`, so a tooltip and a tutorial hint name the same key. The button of the open window is marked.
 - **Badges** belong to `MenuController` (`setBadge`, `badge`). One goes when the player opens the window or uses the button. It is not saved. No feature sets one yet; `HudTestButtons` shows two samples.
-- **Small screens.** Where one row of buttons fits above the joystick (568 x 262), three stand in it and the next one beside Coins, so a pop-up gets the middle of the screen. Where the ball size cannot stay in the top row (narrow portrait windows), it takes the second one.
-- **"+X"** stands right of Coins where there is room (`Layout.hud().gain`). A sale shows none, because the flying amount was it.
-- **Load hint** is a `Components.Hint`: a panel with a warning sign in the orange of every failure. Where a window covers its place, it hides while one is open, because the window shows its own error.
+- **Small screens.** Where one row of buttons fits above the joystick (phones up to 315 px high, e.g. 568 x 262 and 740 x 302), three stand in it and the next one beside Coins, so a pop-up gets the middle of the screen. Where the ball size cannot stay in the top row (narrow portrait windows), it takes the second one.
+- **"+X"** stands right of Coins where the widest amount has 18 px (`Layout.hud().gain`), else there is none. With four buttons that leaves out the phones up to 315 px high. A sale shows none, because the flying amount was it. A purchase shows none either, also when it spends coins that are still in the air: only a higher balance from the server is a gain.
+- **Load hint** is a `Components.Hint`: a panel with a warning sign in the orange of every failure. While a window covers its place it hides if that window shows an error itself (a visible `StatePanel` of kind Error). If not, it moves beside the window, and goes while a pop-up stands there.
 - **Room for later.** `Layout.hud().reserved` names the places of the event rows (those of #46) and the Rebirth button. Tests keep them free. Nothing is drawn there.
+
+**11. Lobby HUD** (PR #212). Replaces ADR 0008 "Lobby HUD" where the two differ. The attributes, the names `LobbyHud.Coins`, `SnowCoins` and `LoadHint`, and the places at the top stay. This replaces "the Lobby HUD is unchanged" in point 10.
+- **Balances** are two `CurrencyDisplay`s with their own icon, count-up and "+X". The captions are gone, so the value has the whole height, as in the Simulator. Coins stands in the same place in both. No HUD here uses `valuePanel` any more. It stays for the event rows of #46 (PR #165) and can go once those use the new components.
+- **Load hint** is the `Components.Hint` of point 10, at the top centre.
+- **Room for Shop, Trade and Settings.** `Layout.lobbyHud().reserved.menuButtons` keeps it under the balances, placed like the Simulator's buttons. Nothing is drawn there until a feature works.
+- **Short screens.** Where that row would reach the joystick (under 316 px high), Snow Coins stands beside Coins instead of under it. Coins then has no "+X", because Snow Coins stands in its place.
+- **Places to keep free.** `Layout.lobbyHud().taken` lists both balances with their "+X". Pop-ups avoid them, and so does everything else that shows over the Lobby: the HUD keeps the top left, and the portal countdown gives way. The load hint and `reserved.menuButtons` are separate, because they are not always in use.
+- **Pop-ups beside the middle.** The "+X" of Snow Coins ends close to the middle on small screens. Where the centred space gets narrower than `Config.Ui.Popup.CentredMinWidth`, `Layout.popup` uses the whole free width, and a long text moves a little aside instead of getting small. A short text stays in the middle. This holds for every HUD.
+- **Two currencies in one pop-up** (the group chest) have an icon in front of each line. It is the icon with the name of `SecondColour`.
+- **"+X" and balance go together.** When a balance turns to "–", `CurrencyDisplay` hides a running "+X". `LoadStatus.balance` gives no balance for NaN or infinity; `LoadStatus.balanceText` had no caller any more and is gone.
 
 ## Reason
 

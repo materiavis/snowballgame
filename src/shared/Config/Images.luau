@@ -20,7 +20,7 @@ local Images = {
 		-- Menu buttons: the keys match Config.Ui.LeftButtons.
 		Upgrades = icon("upgrades", "⬆"),
 		Pets = icon("pets", "🐶"),
-		ZoneTeleport = icon("zone-teleport", "📍"),
+		ZoneTeleport = icon("zone-teleport", "🗺"),
 		Lobby = icon("lobby", "🏠"),
 		-- For features that do not exist yet; used only once they work.
 		Shop = icon("shop", "🛒"),

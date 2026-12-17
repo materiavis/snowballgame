@@ -58,7 +58,7 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 	value.TextXAlignment = Enum.TextXAlignment.Left
 	value.Parent = root
 
-	local gain = Style.label("Gain", "", Ui.TextSize.Button, z + 1, { display = true, autoLocalize = false })
+	local gain = Style.label("Gain", "", Ui.TextSize.KeyValue, z + 1, { display = true, autoLocalize = false })
 	gain.TextColor3 = Theme.Colours.Success
 	gain.TextXAlignment = Enum.TextXAlignment.Left
 	gain.Position = UDim2.new(1, config.IconInset, 0, 0)
@@ -79,7 +79,8 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 	local counter = Instance.new("NumberValue")
 	counter.Name = "Counter"
 	counter.Parent = root
-	local balance: number? = nil
+	local balance: number? = nil -- shown, or counting towards it
+	local real: number? = nil -- the last one from outside, with what is still in the air
 	local from = 0
 	local counting: Tween? = nil
 	local gainToken = 0
@@ -140,6 +141,7 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 		balance = nextBalance
 		if nextBalance == nil then
 			value.Text = Ui.Text.Missing
+			gain.Visible = false
 		elseif DisplayMath.shouldCount(previous, nextBalance) then
 			local grown = DisplayMath.gain(previous, nextBalance)
 			if grown and not quiet then
@@ -190,7 +192,10 @@ function CurrencyDisplay.new(spec: Spec): CurrencyDisplay
 		root = root,
 		value = value,
 		set = function(nextBalance: number?)
-			show(held.set(nextBalance))
+			-- What is shown can also rise because a purchase spent an amount in the air. That is no gain.
+			local grown = DisplayMath.gain(real, nextBalance) ~= nil
+			real = nextBalance
+			show(held.set(nextBalance), not grown)
 		end,
 		hold = hold,
 		placeGain = placeGain,

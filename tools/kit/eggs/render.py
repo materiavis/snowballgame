@@ -1,12 +1,13 @@
-"""Previews and gallery of the eggs kit (issue #174). Own software renderer, orthographic camera.
+"""Previews and gallery of the eggs kit (issues #174, #177). Own software renderer, orthographic camera.
 
     python tools/kit/eggs/render.py --out <same folder as generate.py --out>
 
 Reads <out>/glb/*.glb (through trimesh, so the render shows the exported file) and
 tools/kit/eggs/parts.json. Writes <out>/previews/<Template>.png and <out>/gallery/*.png.
 Reference objects from the issue, section Gallery, are plain stand-ins, not assets:
-character 2 x 5 x 2, a pet with a body 2.25 studs high, the zone 1 ball (4 studs at 100 %),
-and the outline of the egg station 10 x 10 x 12 (width x depth x height, as in #144).
+character 2 x 5 x 2, a pet with a body 2.25 studs high, the ball of the egg's zone at 100 %
+(zone 1: 4 studs, zone 5: 7.76 studs), and the outline of the egg station 10 x 10 x 12
+(width x depth x height, as in #144). Egg2 (#177) is also shown next to Egg1.
 """
 
 from __future__ import annotations
@@ -87,8 +88,9 @@ def pet() -> list[Item]:
     return [ellipsoid(1.15, 1.125, 1.05, np.array([0.98, 0.78, 0.45]))]
 
 
-def ball() -> list[Item]:
-    return [ellipsoid(2.0, 2.0, 2.0, np.array([1.0, 1.0, 1.0]))]
+def ball(diameter: float) -> list[Item]:
+    radius = diameter / 2.0
+    return [ellipsoid(radius, radius, radius, np.array([1.0, 1.0, 1.0]))]
 
 
 def camera(yaw_deg: float, pitch_deg: float):
@@ -195,16 +197,58 @@ def caption(image: Image.Image, title: str, lines=(), labels=()):
     return image
 
 
-def gallery(out: Path, egg: Item, template: str, info: dict):
+# The gallery of each template (section Gallery of its issue): file prefix, the template shown
+# beside it, the ball, and where the line-up stands (x of each object, label row, image centre,
+# ground). Egg1's files have no prefix (round 1 of #174); later eggs use "<Template>_" so no
+# reviewed file is overwritten in Files.
+GALLERY = {
+    "Egg1_1": {
+        "issue": 174,
+        "prefix": "",
+        "beside": None,
+        "ball": (4.0, "ball zone 1, 4 (100 %)"),
+        "xs": {"character": -10.0, "pet": -6.6, "egg": -3.2, "ball": 0.8, "station": 10.5},
+        "label_y": {"character": -0.6, "pet": -1.4, "egg": -0.6, "ball": -1.4, "station": -0.6},
+        "centre_x": 1.0,
+        "ground": (-16.0, 18.0),
+    },
+    # Issue #177: Egg2 next to Egg1 and the zone 5 ball. D(5) = 4 + 0.94 x (5 - 1) = 7.76 studs
+    # (docs/kits/welt1-plan.md, section 3: visible ball diameter at the zone maximum).
+    "Egg2_1": {
+        "issue": 177,
+        "prefix": "Egg2_1_",
+        "beside": "Egg1_1",
+        "ball": (7.76, "ball zone 5, 7.76 (100 %)"),
+        "xs": {"character": -14.0, "pet": -10.4, "beside": -6.6, "egg": -3.4, "ball": 2.4, "station": 12.8},
+        "label_y": {"character": -0.6, "pet": -1.4, "beside": -0.6, "egg": -1.4, "ball": -0.6, "station": -0.6},
+        "centre_x": 2.0,
+        "ground": (-17.0, 20.0),
+    },
+}
+
+
+def size_label(template: str, info: dict) -> str:
+    return f"{template} {info['meshSize'][0]} x {info['meshSize'][1]} x {info['meshSize'][2]}"
+
+
+def gallery(out: Path, eggs: dict, template: str, infos: dict):
     folder = out / "gallery"
     folder.mkdir(parents=True, exist_ok=True)
-    # Line-up from the left: character, pet, egg, ball, egg station outline (10 w x 12 h x 10 d).
-    xs = {"character": -10.0, "pet": -6.6, "egg": -3.2, "ball": 0.8, "station": 10.5}
-    items = [ground(-16.0, 18.0, -8.0, 8.0)]
+    setup = GALLERY[template]
+    egg, info = eggs[template], infos[template]
+    prefix, beside = setup["prefix"], setup["beside"]
+    # Line-up from the left: character, pet, (the other egg,) egg, ball, egg station outline
+    # (10 w x 12 h x 10 d).
+    xs = setup["xs"]
+    centre = (setup["centre_x"], 5.6, 0.0)
+    ball_diameter, ball_text = setup["ball"]
+    items = [ground(setup["ground"][0], setup["ground"][1], -8.0, 8.0)]
     items += [i.moved((xs["character"], 0, 0)) for i in character()]
     items += [i.moved((xs["pet"], 0, 0)) for i in pet()]
+    if beside:
+        items += [eggs[beside].moved((xs["beside"], 0, 0))]
     items += [egg.moved((xs["egg"], 0, 0))]
-    items += [i.moved((xs["ball"], 0, 0)) for i in ball()]
+    items += [i.moved((xs["ball"], 0, 0)) for i in ball(ball_diameter)]
     station = outline_box(10.0, 12.0, 10.0, (xs["station"], 0.0, 0.0))
     width, height, pps = 2400, 1100, 62.0
     sheets = [
@@ -213,30 +257,30 @@ def gallery(out: Path, egg: Item, template: str, info: dict):
     ]
     written = []
     for name, yaw, pitch, view in sheets:
-        image = render(
-            items, width, height, yaw=yaw, pitch=pitch, pixels_per_stud=pps, centre=(1.0, 5.6, 0.0), outlines=[station]
-        )
+        image = render(items, width, height, yaw=yaw, pitch=pitch, pixels_per_stud=pps, centre=centre, outlines=[station])
         right, up, towards = camera(yaw, pitch)
 
-        def label_at(x, y_world, text):
-            rel = np.array([x, y_world, 4.0 if pitch > 10 else 0.0]) - np.array([1.0, 5.6, 0.0])
+        def label_at(key, text):
+            rel = np.array([xs[key], setup["label_y"][key], 4.0 if pitch > 10 else 0.0]) - np.array(centre)
             return (width / 2 + rel @ right * pps, height / 2 - rel @ up * pps + 14, text)
 
         labels = [
-            label_at(xs["character"], -0.6, "character 2 x 5 x 2"),
-            label_at(xs["pet"], -1.4, "pet body 2.25 high"),
-            label_at(xs["egg"], -0.6, f"{template} {info['meshSize'][0]} x {info['meshSize'][1]} x {info['meshSize'][2]}"),
-            label_at(xs["ball"], -1.4, "ball zone 1, 4 (100 %)"),
-            label_at(xs["station"], -0.6, "egg station outline 10 w x 10 d x 12 h (#144)"),
+            label_at("character", "character 2 x 5 x 2"),
+            label_at("pet", "pet body 2.25 high"),
+            label_at("egg", size_label(template, info)),
+            label_at("ball", ball_text),
+            label_at("station", "egg station outline 10 w x 10 d x 12 h (#144)"),
         ]
+        if beside:
+            labels.append(label_at("beside", size_label(beside, infos[beside])))
         caption(
             image,
-            f"eggs kit (#174): {template} next to the reference sizes",
+            f"eggs kit (#{setup['issue']}): {template} next to the reference sizes",
             [f"Orthographic, 1 stud = {int(pps)} px. View: {view}. Stand-ins are plain shapes, not assets."],
             labels,
         )
-        image.save(folder / name, optimize=False, compress_level=9)
-        written.append(name)
+        image.save(folder / f"{prefix}{name}", optimize=False, compress_level=9)
+        written.append(f"{prefix}{name}")
 
     # Close-ups of the egg alone.
     closeups = [
@@ -252,8 +296,27 @@ def gallery(out: Path, egg: Item, template: str, info: dict):
             f"{template}: {view}",
             [f"{info['triangles']} triangles, seed {info['seed']}, orthographic; game camera = above and behind the player"],
         )
-        image.save(folder / name, optimize=False, compress_level=9)
-        written.append(name)
+        image.save(folder / f"{prefix}{name}", optimize=False, compress_level=9)
+        written.append(f"{prefix}{name}")
+
+    # The two eggs alone, side by side: can they be told apart at once from the game camera?
+    if beside:
+        gap, pps_pair = 1.7, 200.0
+        views = [
+            ("compare_gamecamera.png", 0.0, 30.0, "game camera, front (+Z), 30 deg down"),
+            ("compare_back_gamecamera.png", 180.0, 30.0, "game camera, back (-Z), 30 deg down"),
+        ]
+        for name, yaw, pitch, view in views:
+            items = [ground(-5.0, 5.0, -3.0, 3.0), eggs[beside].moved((-gap, 0, 0)), egg.moved((gap, 0, 0))]
+            image = render(items, 1800, 1100, yaw=yaw, pitch=pitch, pixels_per_stud=pps_pair, centre=(0.0, 1.9, 0.0))
+            right, up, _ = camera(yaw, pitch)
+            labels = []
+            for x, text in ((-gap, beside), (gap, template)):
+                rel = np.array([x, -0.2, 0.0]) - np.array([0.0, 1.9, 0.0])
+                labels.append((1800 / 2 + rel @ right * pps_pair, 1100 / 2 - rel @ up * pps_pair + 40, text))
+            caption(image, f"{beside} and {template}: {view}", ["Orthographic, same scale for both eggs."], labels)
+            image.save(folder / f"{prefix}{name}", optimize=False, compress_level=9)
+            written.append(f"{prefix}{name}")
     return written
 
 
@@ -285,10 +348,11 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
     parts = json.loads((HERE / "parts.json").read_text(encoding="utf-8"))
+    infos = {info["template"]: info for info in parts["templates"]}
+    eggs = {name: load_glb(args.out / info["mesh"]) for name, info in infos.items()}
     for info in parts["templates"]:
-        egg = load_glb(args.out / info["mesh"])
-        preview(args.out, egg, info["template"], info, args.out / parts["texture"]["file"])
-        for name in gallery(args.out, egg, info["template"], info):
+        preview(args.out, eggs[info["template"]], info["template"], info, args.out / parts["texture"]["file"])
+        for name in gallery(args.out, eggs, info["template"], infos):
             print(f"gallery/{name}")
         print(f"previews/{info['template']}.png")
 

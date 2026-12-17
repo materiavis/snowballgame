@@ -13,8 +13,9 @@ local Tokens = Theme.Tokens
 export type Spec = {
 	text: string,
 	key: (() -> string?)?,
-	-- Connects `changed` to whatever changes the key, e.g. another input device.
-	onKeyChanged: ((changed: () -> ()) -> ())?,
+	-- Connects `changed` to whatever changes the key, e.g. another input device, and returns a
+	-- disconnect function. `hide` true takes the tooltip away (touch has none).
+	onKeyChanged: ((changed: (hide: boolean?) -> ()) -> () -> ())?,
 	autoLocalize: boolean?, -- false when the text carries a value
 }
 
@@ -137,11 +138,15 @@ function Tooltip.attach(target: GuiObject, spec: Spec): (text: string, seconds: 
 	target:GetPropertyChangedSignal("Visible"):Connect(hide)
 	target.Destroying:Connect(hide)
 	if spec.onKeyChanged then
-		spec.onKeyChanged(function()
+		target.Destroying:Connect(spec.onKeyChanged(function(gone: boolean?)
 			if shown and isName then
-				show(spec)
+				if gone then
+					hide()
+				else
+					show(spec)
+				end
 			end
-		end)
+		end))
 	end
 
 	return function(text: string, seconds: number, autoLocalize: boolean?)

@@ -77,7 +77,10 @@ function LobbyHudController.Start()
 		place(snowCoins, hud.snowCoins, hud.snowCoinsGain)
 		hint.layout(hud.hint, hud.scale)
 		Components.scaleText(gui, hud.scale)
-		PopupController.place(screen, { hud.coins, hud.snowCoins, hud.hint })
+		-- With the "+X", so the pop-up of a reward never covers the amounts it talks about.
+		local avoid = table.clone(hud.taken)
+		table.insert(avoid, hud.hint)
+		PopupController.place(screen, avoid)
 	end
 
 	local function refresh()

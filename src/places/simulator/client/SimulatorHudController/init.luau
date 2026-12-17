@@ -39,6 +39,7 @@ local Formulas = require(Shared:WaitForChild("Formulas")) :: any
 local NumberFormat = require(Shared:WaitForChild("NumberFormat")) :: any
 local SaleController = require(script.Parent:WaitForChild("SaleController"))
 local BallPanel = require(script:WaitForChild("BallPanel"))
+local LoadHint = require(script:WaitForChild("LoadHint"))
 local TestButtons = require(script:WaitForChild("TestButtons"))
 local UpgradesPanel = require(script:WaitForChild("UpgradesPanel"))
 
@@ -73,8 +74,6 @@ function SimulatorHudController.Start()
 	-- A sale counts up when its amount lands here.
 	SaleController.onFlight(coins.hold)
 	local ballPanel = BallPanel.new(gui)
-	local hint = Components.Hint.new("LoadHint", Ui.ZIndex.Hud)
-	hint.root.Parent = gui
 
 	-- One button per Config.Ui.LeftButtons id, hidden until MenuController holds a registration
 	-- for it. Named "<id>Button" (UpgradesButton, PetsButton, ZoneTeleportButton, LobbyButton).
@@ -88,7 +87,11 @@ function SimulatorHudController.Start()
 			key = function(): string?
 				return KeyLabel.text(InputController.getDevice(), Ui.Keybinds[id])
 			end,
-			onKeyChanged = InputController.onChanged,
+			onKeyChanged = function(changed: (hide: boolean?) -> ())
+				return InputController.onChanged(function(device)
+					changed(device == "Touch")
+				end)
+			end,
 		})
 		button.root.Visible = false
 		button.onActivated(function()
@@ -103,14 +106,13 @@ function SimulatorHudController.Start()
 	window.root.Parent = gui
 
 	PopupController.attach(gui)
+	local hint = LoadHint.new(gui, gui:WaitForChild("Popup") :: GuiObject)
 
-	-- A window beside which the hint does not fit shows its own error state, so the hint goes.
-	local hintMeetsWindow = false
 	local function refreshWindows()
 		for id, button in menuButtons do
 			button.setState(if MenuController.isButtonOpen(id) then "Selected" else "Normal")
 		end
-		hint.setCovered(hintMeetsWindow and MenuController.top() ~= nil)
+		hint.setWindow(MenuController.topRoot())
 	end
 
 	local function relayout()
@@ -125,8 +127,7 @@ function SimulatorHudController.Start()
 		local gain = hud.gain
 		coins.placeGain(if gain then gain.x - hud.coins.x - hud.coins.width else 0, gain and gain.width)
 		ballPanel.layout(hud)
-		hint.layout(hud.hint, hud.scale)
-		local avoid = { hud.coins, hud.ballSize, hud.zoneName, hud.hint }
+		local avoid = { hud.coins, hud.ballSize, hud.zoneName }
 		for id, button in menuButtons do
 			local index = table.find(visible, id)
 			if index then
@@ -140,10 +141,11 @@ function SimulatorHudController.Start()
 			end
 		end
 		Components.scaleText(gui, hud.scale)
+		hint.layout(screen, hud, avoid)
+		table.insert(avoid, hud.hint)
 		PopupController.place(screen, avoid)
 		local windowLayout = Layout.window(screen, Ui)
 		Components.applyWindow(window, windowLayout, hud.scale)
-		hintMeetsWindow = Layout.overlaps(hud.hint, windowLayout.rect)
 		refreshWindows()
 		-- Same content width as Components.applyWindow.
 		upgrades.layout(math.max(0, windowLayout.rect.width - 2 * windowLayout.padding), hud.button, hud.scale)
@@ -153,6 +155,8 @@ function SimulatorHudController.Start()
 		local status = player:GetAttribute(STATUS_ATTRIBUTE)
 		coins.set(LoadStatus.balance(status, player:GetAttribute(COINS_ATTRIBUTE)))
 		hint.set(LoadStatus.hint(status, Ui))
+		-- The open window may only show its error after this.
+		task.defer(hint.refresh)
 	end
 
 	local function refreshBallSize()

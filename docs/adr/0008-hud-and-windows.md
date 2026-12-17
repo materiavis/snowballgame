@@ -73,6 +73,8 @@ The shared scaffold the Vertical Slice features build on (owner decisions 2026-1
 
 **Progress bar and zone name (Simulator).** Under the ball size field: `SimulatorHud.ZoneProgress` (track, `Fill`, `Value` text "1.2 m / 2 m") and `SimulatorHud.ZoneName`. Inputs are server attributes only: `BallSizeMetres` and the new player attribute **`BallZone`** (`Config.Ball.PlayerZoneAttribute`), which `BallAttributes.publish` writes on every server next to `BallSizeMetres` / `BallIsMax`, with the same value as the ball's `Zone`. The zone maximum is `Formulas.Zones.maxSize(BallZone)`, the shared formula the server uses; the client sends nothing. Fraction = size / maximum, clamped to 0..1. Names come from `Config.Zones.Names` (zones 1–10, Startwerte from the concept appendix, 🟦 proposal for Game Design). A missing or invalid size or zone shows `Text.ProgressPlaceholder` / `Text.ZoneNamePlaceholder` ("–"), never an error; zones above 10 have no name yet and show the placeholder. The bar carries its value as text, so the fill colour is never the only cue. The interim MAX! caption is unchanged (#109).
 
+New look and paths of the Simulator HUD: [ADR 0020](0020-ui-component-set.md), point 10.
+
 **Load hint position.** Under the ball size is now the progress bar, so the Simulator hint moved to the top row, right of the ball size against the right margin, one row high. In the Lobby it is top centre.
 
 **Left-edge buttons.** `Config.Ui.LeftButtons` = Upgrades, Pets, ZoneTeleport, Lobby (top to bottom). A button is **hidden until its feature registers it**:

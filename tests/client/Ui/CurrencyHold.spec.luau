@@ -51,6 +51,59 @@ return T.suite("Ui currency hold and list gap", function(test)
 		T.equal(display.root.Gain.Text, "200")
 	end)
 
+	test("a purchase that spends the amount in the air is no gain (100, sale 400, purchase 350)", function()
+		for _, order in { "balance first", "sale first" } do
+			local h, C, gui = ComponentSetup.setup()
+			local display = C.CurrencyDisplay.new({
+				name = "Coins",
+				icon = "Coins",
+				zIndex = 1,
+				format = tostring,
+				formatGain = tostring,
+			})
+			display.root.Parent = gui
+			display.set(100)
+			local land: () -> ()
+			if order == "balance first" then
+				display.set(500)
+				land = display.hold(400)
+			else
+				land = display.hold(400)
+				display.set(500)
+			end
+			T.equal(display.value.Text, "100", order)
+			display.set(150)
+			T.equal(display.root.Gain.Visible, false, `{order}: nothing was earned`)
+			h.finishTweens()
+			T.equal(display.value.Text, "150", order)
+			land()
+			T.equal(display.root.Gain.Visible, false, `{order}: landing`)
+			display.set(160)
+			T.equal(display.root.Gain.Text, "10", `{order}: a real gain shows again`)
+			T.equal(display.root.Gain.Visible, true, order)
+		end
+	end)
+
+	test("another gain during the flight shows its own +X only", function()
+		local h, C, gui = ComponentSetup.setup()
+		local display = C.CurrencyDisplay.new({
+			name = "Coins",
+			icon = "Coins",
+			zIndex = 1,
+			format = tostring,
+			formatGain = tostring,
+		})
+		display.root.Parent = gui
+		display.set(100)
+		display.hold(400)
+		display.set(500)
+		T.equal(display.root.Gain.Visible, false)
+		display.set(530)
+		T.equal(display.root.Gain.Text, "30")
+		h.finishTweens()
+		T.equal(display.value.Text, "130")
+	end)
+
 	test("a balance that arrived just before the sale goes back to its start", function()
 		local h, display = coins()
 		display.set(500)

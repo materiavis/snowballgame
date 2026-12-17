@@ -29,7 +29,7 @@ local SCREENS: { Size } = {
 }
 -- Layout only: these, upright phones and every phone in between.
 local SWEEP: { Size } = table.clone(SCREENS)
-for _, s in { { 568, 320 }, { 375, 609 }, { 390, 788 } } do
+for _, s in { { 568, 320 }, { 604, 310 }, { 610, 310 }, { 616, 310 }, { 375, 609 }, { 390, 788 } } do
 	table.insert(SWEEP, { width = s[1], height = s[2], touch = true })
 end
 for width = 640, 1366, 22 do
@@ -61,8 +61,13 @@ local function drawn(screens: any, label: any, text: string?): number
 	return (TextMetrics.fit(label.Font.Name, plain, limit, width, height))
 end
 
+local function apart(a: { number }, b: { number }): boolean
+	return a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1] or a[2] + a[4] <= b[2] or b[2] + b[4] <= a[2]
+end
+
 local function avoided(hud: Layout.LobbyLayout, withButtons: boolean): { Rect }
-	local list = { hud.coins, hud.snowCoins, hud.hint }
+	local list = table.clone(hud.taken)
+	table.insert(list, hud.hint)
 	for _, r in if withButtons then hud.reserved.menuButtons else {} do
 		table.insert(list, r)
 	end
@@ -146,7 +151,7 @@ return T.suite("Ui Lobby HUD (#196)", function(test)
 		screens.set("Coins", 4634)
 		T.equal(gui.Coins.Gain.Text, "+3.4K")
 		for _, id in { "Coins", "SnowCoins" } do
-			T.isTrue(drawn(screens, gui:FindFirstChild(id).Gain) >= 14, `{id} +X is readable`)
+			T.isTrue(drawn(screens, gui:FindFirstChild(id).Gain) >= 18, `{id} +X is readable`)
 		end
 		screens.h.finishTweens()
 		T.equal(gui.SnowCoins.Value.Text, "145")
@@ -161,6 +166,19 @@ return T.suite("Ui Lobby HUD (#196)", function(test)
 		T.equal(tinyGui.Coins.Gain.Visible, false, "Snow Coins stands there")
 		tiny.set("SnowCoins", 99)
 		T.equal(tinyGui.SnowCoins.Gain.Visible, true)
+	end)
+
+	test("the widest +X has 18 px wherever one shows", function()
+		for _, s in SWEEP do
+			local hud = Layout.lobbyHud(s, Ui)
+			for _, r in { hud.coinsGain or false, hud.snowCoinsGain or false } :: { any } do
+				if r then
+					local limit = Layout.px(Ui.TextSize.KeyValue, hud.scale)
+					local size = TextMetrics.fit("FredokaOne", "+222.2Qa", limit, r.width, r.height)
+					T.isTrue(size >= 18, `{name(s)}: {size} px in {r.width}`)
+				end
+			end
+		end
 	end)
 
 	test("– until loaded and after a failure, never 0 or an old value, and no +X at the first one", function()
@@ -226,26 +244,70 @@ return T.suite("Ui Lobby HUD (#196)", function(test)
 		end
 	end)
 
-	test("the chest: its pop-up is readable and does not cover the +X of the same reward", function()
-		for _, s in SCREENS do
-			local screens, gui = start(s)
-			local coins, snowCoins = Economy.GroupChestCoins, Economy.GroupChestSnowCoins
-			screens.set("Coins", LOADED.Coins + coins)
-			screens.set("SnowCoins", LOADED.SnowCoins + snowCoins)
-			screens.h.load("Client/Controllers/PopupController").show("GroupChestOpened", { coins, snowCoins })
-			screens.h.layout(gui)
-			screens.h.finishTweens()
-			local size = drawn(screens, gui.Popup.Body.Text)
-			T.isTrue(size >= 18, `{name(s)} chest: {size} px`)
-			local px, py, pw, ph = screens.h.rect(gui.Popup)
-			for _, id in { "Coins", "SnowCoins" } do
-				local gain = gui:FindFirstChild(id).Gain
-				if gain.Visible then
-					local x, y, _, h = screens.h.rect(gain)
-					local w = TextMetrics.width(gain.Font.Name, gain.Text, gain.TextSize)
-					local free = x + w <= px or px + pw <= x or y + h <= py or py + ph <= y
-					T.isTrue(free, `{name(s)} {id} {gain.Text} at {x}+{w}, pop-up {px},{py} {pw}x{ph}`)
+	test("the chest: its pop-up is readable and covers no balance and no +X, at every size", function()
+		-- Each size as a phone or tablet. From a usual height on every fifth one also as a window on a
+		-- computer, where only the touch zones differ.
+		local sizes: { Size } = {
+			{ width = 592, height = 360, touch = true },
+			{ width = 592, height = 360, touch = false },
+			{ width = 800, height = 600, touch = true },
+			{ width = 800, height = 600, touch = false },
+		}
+		for index, s in SWEEP do
+			if s.width >= 568 then
+				table.insert(sizes, s)
+				if s.height >= 320 and index % 5 == 0 then
+					table.insert(sizes, { width = s.width, height = s.height, touch = false })
 				end
+			end
+		end
+		local coins, snowCoins = Economy.GroupChestCoins, Economy.GroupChestSnowCoins
+		local values = { Coins = LOADED.Coins + coins, SnowCoins = LOADED.SnowCoins + snowCoins }
+		for _, touch in { true, false } do
+			local screens, gui = start({ width = PHONE.width, height = PHONE.height, touch = touch })
+			screens.set("Coins", values.Coins)
+			screens.set("SnowCoins", values.SnowCoins)
+			screens.h.load("Client/Controllers/PopupController").show("GroupChestOpened", { coins, snowCoins })
+			screens.h.finishTweens()
+			for _, s in sizes do
+				if s.touch ~= touch then
+					continue
+				end
+				screens.h.resize(gui, s.width, s.height)
+				local label = `{name(s)} touch={touch}`
+				local size = drawn(screens, gui.Popup.Body.Text)
+				T.isTrue(size >= 18, `{label} chest: {size} px`)
+				local popup = { screens.h.rect(gui.Popup) }
+				for _, id in { "Coins", "SnowCoins" } do
+					local panel = gui:FindFirstChild(id)
+					T.isTrue(apart(popup, { screens.h.rect(panel) }), `{label} covers {id}`)
+					local gain = panel.Gain
+					if gain.Visible then
+						local x, y, _, h = screens.h.rect(gain)
+						local width = TextMetrics.width(gain.Font.Name, gain.Text, drawn(screens, gain))
+						T.isTrue(apart(popup, { x, y, width, h }), `{label} covers {gain.Text}`)
+					end
+				end
+			end
+		end
+	end)
+
+	test("a balance that goes takes its +X along, so nothing stands under the hint", function()
+		local screens, gui = start({ width = 667, height = 375, touch = true })
+		screens.set("SnowCoins", 145)
+		T.equal(gui.SnowCoins.Gain.Visible, true)
+		screens.set("DataLoadStatus", "Failed")
+		T.equal(gui.SnowCoins.Gain.Visible, false)
+		T.equal(gui.LoadHint.Visible, true)
+	end)
+
+	test("what else shows over the Lobby can read the places to keep free", function()
+		for _, s in SWEEP do
+			local hud = Layout.lobbyHud(s, Ui)
+			local expected = 2 + (if hud.coinsGain then 1 else 0) + (if hud.snowCoinsGain then 1 else 0)
+			T.equal(#hud.taken, expected, name(s))
+			for _, r in { hud.coins, hud.snowCoins, hud.coinsGain or hud.coins, hud.snowCoinsGain or hud.coins } do
+				T.isTrue(table.find(hud.taken, r) ~= nil, name(s))
 			end
 		end
 	end)

@@ -19,6 +19,7 @@ export type Harness = {
 	finishTweens: () -> (),
 	tweens: () -> { any }, -- playing now
 	layout: (root: any) -> (), -- call after placing, before reading sizes
+	resize: (gui: any, width: number, height: number) -> (), -- another screen size, laid out
 	rect: (item: any) -> (number, number, number, number),
 	services: { [string]: any }, -- stand-ins a test may add to
 	stubs: { [string]: any }, -- source path -> value that replaces the module
@@ -181,6 +182,13 @@ local function layout(root: any)
 	end
 end
 
+local function resize(gui: any, width: number, height: number)
+	screens[idOf(gui)] = { width = width, height = height }
+	gui.AbsoluteSize = roblox.Vector2.new(width, height)
+	signalOf(gui, "prop:AbsoluteSize").fire()
+	layout(gui)
+end
+
 -- A script or folder of src/, as the game tree the place files build.
 local function node(name: string, path: string?, parent: any): any
 	local self: any = { Name = name, path = path, Parent = parent, mounts = {} }
@@ -323,6 +331,10 @@ function Harness.new(): Harness
 						end,
 					})
 				end,
+				-- Runs with the next advance(), also advance(0).
+				defer = function(callback: () -> ())
+					table.insert(timers, { at = now, callback = callback })
+				end,
 				spawn = function(callback: (...any) -> (), ...: any)
 					callback(...)
 				end,
@@ -387,6 +399,7 @@ function Harness.new(): Harness
 		end,
 		rect = rect,
 		layout = layout,
+		resize = resize,
 		services = services,
 		stubs = stubs,
 		screenSize = screenSize,
