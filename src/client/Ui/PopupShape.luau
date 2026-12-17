@@ -43,14 +43,15 @@ function PopupShape.symbolBox(limit: Size, shape: any, scale: number): number
 end
 
 -- A rarity: symbol and name in one centred row, and a text under it. `symbol`, `name` and `detail`
--- are the sizes the texts take; a detail of height 0 means there is none. `symbolBox` is the width
--- of the symbol's own box.
+-- are the sizes the texts take; a nil detail means there is none. `symbolBox` is the width of the
+-- symbol's own box. Where the height is short both lines give way, the row first, but never below
+-- half: on the smallest phone each line then still has 14 px.
 function PopupShape.rarity(
 	limit: Size,
 	symbol: Size,
 	symbolBox: number,
 	name: Size,
-	detail: Size,
+	detail: Size?,
 	lineHeight: number, -- of the font, in text sizes
 	shape: any,
 	scale: number
@@ -58,10 +59,17 @@ function PopupShape.rarity(
 	local pad = px(shape.PaddingRight, scale)
 	local padY = px(shape.PaddingY, scale)
 	local gap = px(shape.IconGap, scale)
-	local head = math.min(math.ceil(px(shape.HeadSize, scale) * lineHeight), limit.height - 2 * padY)
+	local room = limit.height - 2 * padY
+	local detailWidth, detailHeight = 0, 0
+	local head = math.min(math.ceil(px(shape.HeadSize, scale) * lineHeight), room)
+	if detail then
+		detailWidth, detailHeight = detail.width, math.ceil(detail.height)
+		local full = math.ceil(px(shape.DetailSize, scale) * lineHeight)
+		head = math.min(head, math.max(math.floor(room / 2), room - full))
+	end
 	local row = symbol.width + gap + name.width
-	local width = math.min(limit.width, math.ceil(math.max(row, detail.width)) + 2 * pad)
-	local content = head + math.ceil(detail.height)
+	local width = math.min(limit.width, math.ceil(math.max(row, detailWidth)) + 2 * pad)
+	local content = head + detailHeight
 	local height = math.min(limit.height, math.max(px(shape.BannerMinHeight, scale), content + 2 * padY))
 	local top = math.floor((height - content) / 2)
 	local x = math.floor((width - row) / 2)

@@ -13,6 +13,7 @@ local Badge = require(script:WaitForChild("Badge"))
 local Button = require(script:WaitForChild("Button"))
 local Card = require(script:WaitForChild("Card"))
 local CurrencyDisplay = require(script:WaitForChild("CurrencyDisplay"))
+local Hint = require(script:WaitForChild("Hint"))
 local Icon = require(script:WaitForChild("Icon"))
 local IconButton = require(script:WaitForChild("IconButton"))
 local MessageLine = require(script:WaitForChild("MessageLine"))
@@ -31,6 +32,7 @@ local WindowFrame = require(script:WaitForChild("Window"))
 type Rect = Layout.Rect
 
 export type Window = WindowFrame.Window
+export type IconButton = IconButton.IconButton
 export type ProgressBar = Progress.ProgressBar
 export type ValuePanel = { frame: Frame, caption: TextLabel, value: TextLabel }
 
@@ -84,6 +86,7 @@ return table.freeze({
 	Button = Button,
 	Card = Card,
 	CurrencyDisplay = CurrencyDisplay,
+	Hint = Hint,
 	Icon = Icon,
 	IconButton = IconButton,
 	MessageLine = MessageLine,

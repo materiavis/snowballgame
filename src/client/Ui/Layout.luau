@@ -10,12 +10,16 @@ export type HudLayout = {
 	scale: number,
 	button: number,
 	coins: Rect,
+	gain: Rect?, -- "+3.4K" right of Coins; nil where there is no room
 	ballSize: Rect,
-	progress: Rect,
-	zoneName: Rect,
+	ballCovered: number, -- how much of its right side an open window hides
+	zoneName: Rect, -- right under the ball size
 	hint: Rect,
 	menuButtons: { Rect },
+	-- Free for features that do not exist yet. Nothing draws here.
+	reserved: { events: { Rect }, rebirth: Rect? },
 }
+export type BallPanelLayout = { caption: Rect, value: Rect, bar: Rect, goal: Rect }
 export type LobbyLayout = {
 	scale: number,
 	button: number,
@@ -101,96 +105,161 @@ function Layout.zoneList(zones: Zones): { Rect }
 	return list
 end
 
--- Left-edge buttons (#90): one column under the coins. If the column would reach yLimit (the
--- joystick zone on touch screens), the buttons wrap into more columns, narrowed so the block
--- ends at xLimit (left of the ball zone and the top-centre parts). Every button keeps the
--- 44 px floor. Order runs down a column, then to the next one.
+-- Left-edge buttons (#90): squares in one column under the coins. If the column would reach yLimit
+-- (the joystick zone on touch screens), they wrap into more columns. Order runs down a column, then
+-- to the next one. `beside` is the row of Coins: where only one row fits, the button after the
+-- first `rowMax` goes there.
 local function menuGrid(
 	count: number,
-	top: number,
-	margin: number,
-	gap: number,
+	first: { x: number, y: number },
+	beside: { x: number, y: number },
 	button: number,
-	preferredWidth: number,
+	gap: number,
 	yLimit: number,
-	xLimit: number
+	rowMax: number
 ): { Rect }
+	local step = button + gap
+	local rowsFit = math.max(1, math.floor((yLimit - first.y + gap) / step))
+	local up = if rowsFit == 1 and count > rowMax then 1 else 0
+	local rows = math.min(count - up, rowsFit)
 	local result = {}
-	if count <= 0 then
-		return result
-	end
-	local rowsFit = math.max(1, math.floor((yLimit - top + gap) / (button + gap)))
-	local rows = math.min(count, rowsFit)
-	local columns = math.ceil(count / rows)
-	local width = preferredWidth
-	if columns > 1 then
-		local fit = math.floor((xLimit - margin - (columns - 1) * gap) / columns)
-		width = math.max(button, math.min(preferredWidth, fit))
-	end
 	for index = 1, count do
-		local column = (index - 1) // rows
-		local row = (index - 1) % rows
-		table.insert(result, rect(margin + column * (width + gap), top + row * (button + gap), width, button))
+		if up == 1 and index == rowMax + 1 then
+			table.insert(result, rect(beside.x, beside.y, button, button))
+			continue
+		end
+		local place = if up == 1 and index > rowMax then index - 2 else index - 1
+		table.insert(result, rect(first.x + place // rows * step, first.y + place % rows * step, button, button))
 	end
 	return result
 end
 
--- Coins top left, ball size top centre with the progress bar and the zone name under it, the
--- load hint in the top row right of the ball size, menu buttons down the left edge under the
--- coins (concept 10.2). menuButtonCount is the number of visible (registered) buttons.
+-- Coins top left, ball size top centre with the zone name under it, the load hint in the top row
+-- against the right margin, menu buttons down the left edge under the coins (concept 10.2).
+-- menuButtonCount is the number of visible (registered) buttons.
 function Layout.hud(screen: Screen, ui: any, menuButtonCount: number): HudLayout
 	local scale = Layout.scale(screen, ui)
 	local button = Layout.button(screen, ui)
 	local margin = Layout.px(ui.Margin, scale)
 	local gap = Layout.px(ui.Gap, scale)
 	local hud = ui.Hud
-	local w = screen.width
+	local w, h = screen.width, screen.height
 	local zones = Layout.zones(screen, ui)
-	local ball = zones.ball
 
-	local ballW = math.min(Layout.px(hud.BallSizeWidth, scale), w - 2 * margin)
-	local ballSize = rect(math.floor((w - ballW) / 2), margin, ballW, button)
+	local coins = rect(margin, margin, math.min(Layout.px(hud.CoinsWidth, scale), w - 2 * margin), button)
+	local secondRow = margin + button + gap
+	local right = coins.x + coins.width -- of the parts in the top row so far
+	local menuButtons = menuGrid(
+		menuButtonCount,
+		{ x = margin, y = secondRow },
+		{ x = right + gap, y = margin },
+		button,
+		gap,
+		if zones.joystick then zones.joystick.y else h - margin,
+		hud.MenuRowMax
+	)
+	local coinsRight = right
+	for _, r in menuButtons do
+		if r.y == margin then
+			right = r.x + r.width
+		end
+	end
 
-	-- Coins never run into the centred ball size on narrow screens.
-	local coinsW = math.min(Layout.px(hud.CoinsWidth, scale), ballSize.x - gap - margin)
-	local coins = rect(margin, margin, math.max(coinsW, button), button)
+	-- The ball size stays centred. It gives way to its left neighbour down to its smallest width,
+	-- then it takes the second row.
+	local ballW = Layout.px(hud.BallSizeWidth, scale)
+	local room = math.floor(2 * (w / 2 - right - gap))
+	local ballY = margin
+	if room < ballW then
+		if room >= Layout.px(hud.BallSizeMinWidth, scale) then
+			ballW = room
+		else
+			ballY = secondRow
+		end
+	end
+	local inner = hud.BallPanel
+	local ballH = Layout.px(inner.Top, scale)
+		+ Layout.px(inner.Value, scale)
+		+ Layout.px(inner.Bar, scale)
+		+ Layout.px(inner.Bottom, scale)
+	local ballSize = rect(math.floor((w - ballW) / 2), ballY, ballW, ballH)
+	local inset = Layout.px(hud.ZoneNameInset, scale)
+	local zoneName = rect(ballSize.x + inset, ballY + ballH, ballW - 2 * inset, Layout.px(hud.ZoneNameHeight, scale))
 
-	-- Progress bar and zone name under the ball size. The zone name gets flatter on short
-	-- screens rather than reach into the ball area.
-	local progressGap = Layout.px(hud.ProgressGap, scale)
-	local barY = ballSize.y + ballSize.height + progressGap
-	local progress = rect(ballSize.x, barY, ballW, Layout.px(hud.ProgressBarHeight, scale))
-	local zoneY = progress.y + progress.height + progressGap
-	local zoneH = math.min(Layout.px(hud.ZoneNameHeight, scale), math.floor(ball.y - gap - zoneY))
-	local zoneName = rect(ballSize.x, zoneY, ballW, math.max(zoneH, Layout.px(hud.ZoneNameMinHeight, scale)))
+	-- A docked window may reach over the panel's edge; with its stroke and snow.
+	local ballCovered = 0
+	if screen.touch then
+		local edge = Layout.window(screen, ui).rect.x - Layout.px(hud.WindowEdge, scale)
+		ballCovered = math.max(0, ballSize.x + ballSize.width - edge)
+	end
 
-	-- The hint: top row, right of the ball size, against the right margin.
-	local hintLeft = ballSize.x + ballSize.width + gap
+	local hintLeft = (if ballY == margin then ballSize.x + ballSize.width else right) + gap
 	local hintW = math.max(0, math.min(Layout.px(hud.HintWidth, scale), w - margin - hintLeft))
 	local hint = rect(w - margin - hintW, margin, hintW, button)
 
-	local menuW = math.max(button, Layout.px(hud.MenuButtonWidth, scale))
-	local yLimit = if zones.joystick then zones.joystick.y else screen.height - margin
-	local menuButtons = menuGrid(
-		menuButtonCount,
-		coins.y + coins.height + gap,
-		margin,
-		gap,
-		button,
-		menuW,
-		yLimit,
-		math.min(ball.x, ballSize.x) - gap
-	)
+	-- Up to the next part in the row. The hint does not count: it only shows without a balance.
+	local gain: Rect? = nil
+	if right == coinsRight then
+		local nextX = if ballY == margin then ballSize.x else w - margin + gap
+		local gainW = math.min(Layout.px(hud.GainWidth, scale), nextX - right - 2 * gap)
+		if gainW >= Layout.px(hud.GainMinWidth, scale) then
+			gain = rect(right + gap, margin, gainW, button)
+		end
+	end
+
+	-- Event rows as in #46: under the top row (and under the ball size where that has the second
+	-- row), against the right margin. As many as fit.
+	local reserved = hud.Reserved
+	local events = {}
+	local eventW = Layout.px(reserved.EventWidth, scale)
+	local eventY = if ballY == margin then secondRow else zoneName.y + zoneName.height + gap
+	for index = 0, reserved.EventRows - 1 do
+		local y = eventY + index * (button + Layout.px(reserved.EventRowGap, scale))
+		local row = rect(w - margin - eventW, y, eventW, button)
+		local blocked = false
+		for _, zone in Layout.zoneList(zones) do
+			blocked = blocked or Layout.overlaps(row, zone)
+		end
+		if not blocked then
+			table.insert(events, row)
+		end
+	end
+	local half = Layout.px(reserved.RebirthWidth, scale) / 2
+	if zones.joystick and zones.jump then
+		half = math.min(half, w / 2 - zones.joystick.width - gap, zones.jump.x - gap - w / 2)
+	end
+	half = math.floor(half)
+	local rebirth = if 2 * half >= button then rect(w / 2 - half, h - margin - button, 2 * half, button) else nil
 
 	return {
 		scale = scale,
 		button = button,
 		coins = coins,
+		gain = gain,
 		ballSize = ballSize,
-		progress = progress,
+		ballCovered = ballCovered,
 		zoneName = zoneName,
 		hint = hint,
 		menuButtons = menuButtons,
+		reserved = { events = events, rebirth = rebirth },
+	}
+end
+
+-- Inside the ball size panel, from its top left corner: caption left and value right on one line,
+-- the bar under them, and the goal at the end of the bar (its rect is inside the bar). The value
+-- ends above the goal, and both end before the part that an open window hides (`covered`).
+function Layout.ballPanel(width: number, scale: number, ui: any, covered: number?): BallPanelLayout
+	local inner = ui.Hud.BallPanel
+	local padding = Layout.px(inner.PaddingX, scale)
+	local top, line = Layout.px(inner.Top, scale), Layout.px(inner.Value, scale)
+	local full = width - 2 * padding
+	local words = width - 2 * padding - math.max(2 * padding, covered or 0)
+	local caption = math.floor(words * inner.CaptionShare)
+	return {
+		caption = rect(2 * padding, top, caption, line),
+		value = rect(2 * padding + caption, top, words - caption, line),
+		bar = rect(padding, top + line, full, Layout.px(inner.Bar, scale)),
+		goal = rect(padding, 0, words, Layout.px(inner.Bar, scale)),
 	}
 end
 

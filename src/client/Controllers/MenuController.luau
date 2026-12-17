@@ -52,6 +52,7 @@ local buttons = ButtonRegistry.new(UiConfig.LeftButtons)
 local buttonSpecs: { [string]: ButtonSpec } = {}
 local buttonListeners: { [number]: () -> () } = {}
 local nextButtonListener = 0
+local badges: { [string]: number | boolean } = {}
 local windowListeners: { [number]: (anyOpen: boolean) -> () } = {}
 local nextWindowListener = 0
 
@@ -103,6 +104,20 @@ local function updateCloseBinding()
 	end
 end
 
+local function notifyButtons()
+	for _, listener in table.clone(buttonListeners) do
+		task.spawn(listener)
+	end
+end
+
+-- The player opened the content, so its "new" mark goes.
+local function clearBadge(id: string)
+	if badges[id] ~= nil then
+		badges[id] = nil
+		notifyButtons()
+	end
+end
+
 stack = WindowStack.new(function(id: string, isOpen: boolean)
 	local spec = specs[id]
 	if spec then
@@ -123,6 +138,13 @@ stack = WindowStack.new(function(id: string, isOpen: boolean)
 	end
 	updateCloseBinding()
 	selectTop(stack.top())
+	if isOpen then
+		for buttonId, button in table.clone(buttonSpecs) do
+			if button.window == id then
+				clearBadge(buttonId)
+			end
+		end
+	end
 	for _, listener in table.clone(windowListeners) do
 		task.spawn(listener, stack.count() > 0)
 	end
@@ -176,12 +198,6 @@ local function windowActions(window: string): KeyActions
 	}
 end
 
-local function notifyButtons()
-	for _, listener in table.clone(buttonListeners) do
-		task.spawn(listener)
-	end
-end
-
 function MenuController.open(id: string)
 	assert(specs[id], `MenuController: unknown window {id}`)
 	if not stack.open(id) then
@@ -211,6 +227,12 @@ function MenuController.top(): string?
 	return stack.top()
 end
 
+-- The root of the window on top, or nil.
+function MenuController.topRoot(): GuiObject?
+	local id = stack.top()
+	return if id then specs[id].root else nil
+end
+
 function MenuController.register(spec: WindowSpec)
 	assert(specs[spec.id] == nil, `MenuController: window {spec.id} registered twice`)
 	specs[spec.id] = spec
@@ -235,7 +257,11 @@ function MenuController.registerButton(spec: ButtonSpec): () -> ()
 	if window then
 		actions = windowActions(window)
 	else
-		local activate = spec.activate :: () -> ()
+		local run = spec.activate :: () -> ()
+		local function activate()
+			clearBadge(spec.id)
+			run()
+		end
 		actions = {
 			toggle = activate,
 			open = activate,
@@ -270,6 +296,7 @@ function MenuController.activateButton(id: string)
 	if spec.window then
 		stack.toggle(spec.window)
 	elseif spec.activate then
+		clearBadge(id)
 		spec.activate()
 	end
 end
@@ -279,7 +306,28 @@ function MenuController.visibleButtons(): { string }
 	return buttons.visible()
 end
 
--- Calls fn() after a button was registered or unregistered. Returns a disconnect function.
+-- Whether the window this button opens is open.
+function MenuController.isButtonOpen(id: string): boolean
+	local spec = buttonSpecs[id]
+	return spec ~= nil and spec.window ~= nil and stack.isOpen(spec.window)
+end
+
+-- The mark for new content on a left-edge button: true for a dot, a number, nil for none. Goes by
+-- itself once the player opens the window or uses the button. Not saved.
+function MenuController.setBadge(id: string, value: (number | boolean)?)
+	assert(buttons.isKnown(id), `MenuController: unknown button {tostring(id)}`)
+	if badges[id] ~= value then
+		badges[id] = value :: any
+		notifyButtons()
+	end
+end
+
+function MenuController.badge(id: string): (number | boolean)?
+	return badges[id]
+end
+
+-- Calls fn() after a button was registered or unregistered, or its badge changed. Returns a
+-- disconnect function.
 function MenuController.onButtonsChanged(fn: () -> ()): () -> ()
 	nextButtonListener += 1
 	local id = nextButtonListener

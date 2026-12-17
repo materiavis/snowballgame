@@ -301,6 +301,7 @@ function Harness.new(): Harness
 			ColorSequence = roblox.ColorSequence,
 			ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 			NumberSequence = roblox.NumberSequence,
+			NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 			TweenInfo = {
 				new = function(time: number, style: any, direction: any, repeats: number?, reverses: boolean?): any
 					return {
@@ -321,6 +322,10 @@ function Harness.new(): Harness
 							callback(table.unpack(args, 1, args.n))
 						end,
 					})
+				end,
+				-- Runs with the next advance(), also advance(0).
+				defer = function(callback: () -> ())
+					table.insert(timers, { at = now, callback = callback })
 				end,
 				spawn = function(callback: (...any) -> (), ...: any)
 					callback(...)

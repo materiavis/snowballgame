@@ -124,13 +124,12 @@ return T.suite("Ui pop-up rules (ADR 0020)", function(test)
 		local limit = { width = 180, height = 50 }
 		local line = PopupShape.line(limit, { width = 900, height = 90 }, PopupUi.Shape, 1)
 		T.isTrue(line.panel.width <= 180 and line.panel.height <= 50)
-		local none = { width = 0, height = 0 }
 		local head = PopupShape.rarity(
 			limit,
 			{ width = 90, height = 0 },
 			60,
 			{ width = 300, height = 0 },
-			none,
+			nil,
 			1.21,
 			PopupUi.Shape,
 			1

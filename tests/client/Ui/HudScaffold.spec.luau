@@ -58,7 +58,6 @@ local function simulatorParts(s: Screen, count: number): { [string]: Rect }
 	local parts: { [string]: Rect } = {
 		coins = hud.coins,
 		ballSize = hud.ballSize,
-		progress = hud.progress,
 		zoneName = hud.zoneName,
 		hint = hud.hint,
 	}
@@ -145,9 +144,12 @@ return T.suite("Ui HUD scaffold (#90, 10.2)", function(test)
 			local first = hud.menuButtons[1]
 			T.equal(first.x, hud.coins.x, `first button at the left edge {name(s)}`)
 			T.isTrue(first.y >= hud.coins.y + hud.coins.height, `first button under Coins {name(s)}`)
-			for index = 2, #hud.menuButtons do
-				local before, r = hud.menuButtons[index - 1], hud.menuButtons[index]
-				T.isTrue(r.x > before.x or r.y > before.y, `button {index} follows {index - 1} {name(s)}`)
+			for index, r in hud.menuButtons do
+				T.equal(r.width, r.height, `button {index} is square {name(s)}`)
+				local before = hud.menuButtons[index - 1]
+				if before then
+					T.isTrue(r.x > before.x or r.y > before.y, `button {index} follows {index - 1} {name(s)}`)
+				end
 			end
 		end)
 	end)
@@ -170,16 +172,24 @@ return T.suite("Ui HUD scaffold (#90, 10.2)", function(test)
 		end)
 		local small = Layout.hud(screen(568, 262, true), Ui, 4).menuButtons
 		T.isTrue(small[2].x > small[1].x, "568x262 wraps")
+		local hud = Layout.hud(screen(568, 262, true), Ui, 4)
+		T.equal(small[3].y, small[1].y, "three in the row above the joystick")
+		T.equal(small[4].y, hud.coins.y, "the fourth beside Coins")
 	end)
 
-	test("progress bar: same width as the ball size, under it; zone name under the bar", function()
+	test("the bar lies inside the ball size panel, the zone name right under it", function()
 		each({ PHONES, TABLETS, DESKTOPS }, function(s)
 			local hud = Layout.hud(s, Ui, 1)
-			T.equal(hud.progress.x, hud.ballSize.x, `bar x {name(s)}`)
-			T.equal(hud.progress.width, hud.ballSize.width, `bar width {name(s)}`)
-			T.isTrue(hud.progress.y >= hud.ballSize.y + hud.ballSize.height, `bar under size {name(s)}`)
-			T.isTrue(hud.zoneName.y >= hud.progress.y + hud.progress.height, `name under bar {name(s)}`)
-			T.isTrue(hud.zoneName.height >= Layout.px(Ui.Hud.ZoneNameMinHeight, hud.scale), `name height {name(s)}`)
+			local panel = hud.ballSize
+			local inner = Layout.ballPanel(panel.width, hud.scale, Ui)
+			for part, r in { caption = inner.caption, value = inner.value, bar = inner.bar } do
+				local fits = r.x >= 0 and r.y >= 0 and r.x + r.width <= panel.width and r.y + r.height <= panel.height
+				T.isTrue(fits, `{part} inside {name(s)}`)
+			end
+			T.isTrue(inner.bar.y >= inner.value.y + inner.value.height, `bar under the size {name(s)}`)
+			T.isTrue(inner.value.x >= inner.caption.x + inner.caption.width, `value right of caption {name(s)}`)
+			T.equal(hud.zoneName.y, panel.y + panel.height, `name hangs from the panel {name(s)}`)
+			T.near(hud.zoneName.x + hud.zoneName.width / 2, s.width / 2, 1, `name centred {name(s)}`)
 		end)
 	end)
 
