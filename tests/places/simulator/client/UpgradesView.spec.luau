@@ -208,6 +208,7 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 			rows = #Upgrades.Order,
 			config = CONFIG,
 			textSize = Ui.TextSize,
+			tag = UpgradeUi.Tag,
 			bar = UiTheme.Scroll.Thickness,
 		}),
 			width,
@@ -385,6 +386,19 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 							else 0
 						local box = { width = r.unit.width - level, height = r.unit.height }
 						check("unit", 12, medium, effect[3], caption, box)
+						-- Beside "MAX" the level is a digit longer, and the unit ends where "MAX" starts.
+						local full = if level > 0
+							then TextMetrics.width(medium, "100/100", r.captionSize) + 3 * r.dot
+							else 0
+						local free = r.unit.width + r.max.x - r.buy.x - full
+						check(
+							"unit beside MAX",
+							12,
+							medium,
+							effect[3],
+							caption,
+							{ width = free, height = r.unit.height }
+						)
 					end
 				end
 				-- The sign of the message stands before the sentence only on wide cards.

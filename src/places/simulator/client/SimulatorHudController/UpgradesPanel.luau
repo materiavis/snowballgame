@@ -154,6 +154,7 @@ function UpgradesPanel.build(content: Frame): Panel
 			rows = #UpgradesConfig.Order,
 			config = UpgradeUi.UpgradesWindow,
 			textSize = Ui.TextSize,
+			tag = UpgradeUi.Tag,
 			bar = Components.ScrollArea.BAR,
 		})
 		for index, id in UpgradesConfig.Order do

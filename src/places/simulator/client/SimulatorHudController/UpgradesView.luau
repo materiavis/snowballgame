@@ -181,6 +181,7 @@ export type ListInput = {
 	scale: number,
 	rows: number,
 	config: any, -- Config.UpgradeUi.UpgradesWindow
+	tag: any, -- Config.UpgradeUi.Tag
 	textSize: any, -- Config.Ui.TextSize
 	bar: number, -- width of the scrollbar
 }
@@ -240,8 +241,14 @@ function UpgradesView.layout(input: ListInput): ListLayout
 	-- little room for that.
 	local shared = config.LevelUnitEms * config.CaptionFloor + 3 * px(config.Dot)
 	local narrowInfo = padding + column
+	local textRoom = scrollWidth - inset - column - narrowInfo
+	-- At level 100 the level has one digit more, and "MAX" with its check mark stands there.
+	local maxLeast = math.max(button, math.ceil(button * input.tag.IconFraction) + config.NarrowMaxWord)
 	local stacked = narrow
-		and scrollWidth - inset - math.max(button, config.NarrowBuyLeast) - column - narrowInfo < shared
+		and (
+			textRoom - math.max(button, config.NarrowBuyLeast) < shared
+			or textRoom - maxLeast < shared + config.LevelDigitEms * config.CaptionFloor
+		)
 
 	-- How far down the next line starts. Only compact cards set their lines closer than the boxes are
 	-- high; the boxes then overlap by `lap`, which is empty in both.
@@ -294,13 +301,21 @@ function UpgradesView.layout(input: ListInput): ListLayout
 		local room = math.floor(width - inset - column - info - need)
 		buy = right(math.clamp(room, math.min(config.NarrowBuyLeast, narrowButton), narrowButton))
 	end
-	local max = if narrow then right(px(config.NarrowMaxWidth)) else buy
+	local max = buy
+	if narrow then
+		-- Never wider than the button it replaces: the unit reaches up to it.
+		max = right(math.min(maxLeast, buy.width))
+	end
 
 	-- The first line's top, high enough for the message to end inside the card.
 	local top =
 		math.min(math.floor((height - math.max(block, if narrow then messageEnd else 0)) / 2), height - messageEnd)
 	local nameY = math.max(0, top - math.floor((nameH - nameStep) / 2))
 	local effectY = top + nameStep - lap
+	-- On compact cards the name's descenders reach down to the sentence: lower where the card has room.
+	local messageDrop = if mode == "Compact"
+		then math.clamp(math.floor(height - effectY - message), 0, px(config.MessageDrop))
+		else 0
 	local captionY = top + nameStep + effectStep - math.floor((captionH - captionStep) / 2)
 	local picture: Rect
 	local level: Rect
@@ -338,14 +353,23 @@ function UpgradesView.layout(input: ListInput): ListLayout
 		captionSize = if narrow and not stacked
 			then math.min(
 				px(input.textSize.Caption),
-				math.floor((infoWidth - 3 * px(config.Dot)) / config.LevelUnitEms)
+				math.floor((infoWidth - 3 * px(config.Dot)) / config.LevelUnitEms),
+				-- At level 100 the level has one digit more, and "MAX" leaves more room than the button.
+				math.floor(
+					(infoWidth + max.x - buy.x - 3 * px(config.Dot)) / (config.LevelUnitEms + config.LevelDigitEms)
+				)
 			)
 			else px(input.textSize.Caption),
 		effectSize = math.min(hint, math.floor((infoWidth - textGap) / config.EffectEms)),
 		unit = if wide
 			then effect
 			else rect(info, if stacked then captionY + captionStep else captionY, infoWidth, captionH),
-		message = rect(info, effectY, infoWidth, if wide then effectH else height - effectY),
+		message = rect(
+			info,
+			effectY + messageDrop,
+			infoWidth,
+			if wide then effectH else height - effectY - messageDrop
+		),
 		buy = buy,
 		max = max,
 	}

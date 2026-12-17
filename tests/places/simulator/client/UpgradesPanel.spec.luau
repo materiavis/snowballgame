@@ -340,6 +340,7 @@ return T.suite("Upgrades window (7.8, #198)", function(test)
 				rows = #Upgrades.Order,
 				config = config,
 				textSize = Ui.TextSize,
+				tag = UpgradeUi.Tag,
 				bar = UiTheme.Scroll.Thickness,
 			})
 			local price = math.floor(Ui.TextSize.KeyValue * scale + 0.5)
