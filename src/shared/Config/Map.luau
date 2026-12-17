@@ -60,6 +60,9 @@ local Map = {
 		HoldDuration = 0, -- seconds
 		KeyboardKeyCode = "E", -- Enum.KeyCode name
 		GamepadKeyCode = "ButtonX", -- Enum.KeyCode name
+		-- false like Config.Ui.Prompts.Default (#202): the prompt sits on the low PrimaryPart and
+		-- the stand's own roof and counter block the line from the fixed camera.
+		RequiresLineOfSight = false,
 	}),
 
 	-- Barrier stations (#39, ADR 0014). The server writes the attributes on every bound barrier
