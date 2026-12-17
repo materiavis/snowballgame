@@ -21,7 +21,7 @@ Replaces the place rules of [ADR 0020](0020-ui-component-set.md): point 8 "Place
 
 **5. A held-back text can come back.** `PopupController.unmute` ends a mute early and says whether a text waited. The hatch reveal uses it when it is interrupted, so every hatch still has one visible message ([ADR 0023](0023-egg-station-card-and-reveal.md), decision 5).
 
-**6. Headless UI tests free what they build.** `RobloxHarness` keeps the trees and signals of a spec file and frees them after it (`TestKit.afterFile`). A sweep that builds a setup per screen calls `RobloxHarness.release()` between two screens. `layout()` goes from the top down and stops when nothing changes, and each module is compiled once per run. The result: 98 s and 0.5 GB with every screen size still on the real windows.
+**6. Headless UI tests free what they build.** `RobloxHarness` keeps the trees and signals of a spec file and frees them after it (`TestKit.afterFile`). A sweep that builds a setup per screen calls `RobloxHarness.release()` between two screens. `layout()` goes from the top down and stops when nothing changes, and each module is compiled once per run. The result: 77 s and 0.5 GB with every screen size still on the real windows.
 
 ## Reason
 
