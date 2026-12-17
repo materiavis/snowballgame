@@ -1,6 +1,6 @@
 # 0024: Lobby signs: portal boards, portal countdown and news board
 
-**Status:** Accepted with merge of the PR for #198 (Lobby signs).
+**Status:** Accepted with merge of PR #256.
 
 Replaces the display part of [ADR 0015](0015-lobby-portals.md). Server behaviour, attributes, tags and Studio switches of 0015 stay. Builds on [ADR 0020](0020-ui-component-set.md). Source: #198, part of #195.
 
