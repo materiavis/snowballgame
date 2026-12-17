@@ -61,7 +61,6 @@ NOT_READY = {
 }
 
 FLOOR_NAME = "SquareFloor_1"
-FLOOR_SCALE_MIN = 0.74
 FLOOR_ROLE = "look-only ground of the village square, under the three stations; not an obstacle, not a station"
 
 
@@ -120,10 +119,8 @@ def floor_entry(out: Path, png: bytes) -> dict:
         "diameter": floor.DIAMETER,
         "meshSize": mesh_size,
         "meshCentre": mesh_centre,
-        # Zone 1 places the floor at scale 0.74 (74 studs, ends at the scale's outer corners; owner
-        # decision Marco 2026-12-16, #245). Scaling the uploaded mesh needs no new mesh or upload.
-        "scaleMin": FLOOR_SCALE_MIN,
-        "scaleMax": 1.0,
+        "scaleMin": None,
+        "scaleMax": None,
         # The slab pattern is colour only (no height difference): joints in rings and rays.
         "slabs": len(slabs),
         "jointRings": [floor.CENTRE_R] + [radius for radius, _, _, _ in floor.RINGS[:-1]],
