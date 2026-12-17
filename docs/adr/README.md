@@ -23,7 +23,7 @@ Every ADR contains (see `CLAUDE.md`, "What a decision contains"):
 
 ## Status
 
-An ADR written in the build loop gets its final status in its own PR: `**Status:** Accepted with merge of PR #263.` (filled in once the PR exists). The human merge is the acceptance, so nothing changes after the playtests. If the PR closes unmerged, the ADR never reaches `main`.
+An ADR written in the build loop gets its final status in its own PR: `**Status:** Accepted with merge of PR #NN.` (filled in once the PR exists). The human merge is the acceptance, so nothing changes after the playtests. If the PR closes unmerged, the ADR never reaches `main`.
 
 An accepted ADR is not rewritten. If a decision changes, write a new ADR and set the old one to `Superseded by ADR NNNN`.
 
