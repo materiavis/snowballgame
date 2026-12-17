@@ -37,9 +37,10 @@ local screens: { [string]: { width: number, height: number } } = {}
 local trees: { () -> any } = {} -- the top Instance of everything a test built, or nil
 local nextId = 0
 
--- All of it belongs to one spec file: a signal holds its callbacks, and through them every module and
--- Instance of its tests. Lune frees an Instance only when it is destroyed.
-TestKit.afterFile(function()
+-- Frees everything built so far. A signal holds its callbacks, and through them every module and
+-- Instance of a test, and Lune frees an Instance only when it is destroyed. Runs after every spec
+-- file; a sweep that builds a setup per screen calls it between two screens.
+function Harness.release()
 	for _, treeOf in trees do
 		local tree = treeOf()
 		if type(tree) == "userdata" then -- a test may use a plain table as the player
@@ -49,7 +50,8 @@ TestKit.afterFile(function()
 	table.clear(trees)
 	table.clear(signals)
 	table.clear(screens)
-end)
+end
+TestKit.afterFile(Harness.release)
 
 -- Lune hands out a new userdata on each access, so state hangs on an id attribute.
 local function idOf(item: any): string

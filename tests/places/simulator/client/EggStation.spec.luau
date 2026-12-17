@@ -6,6 +6,7 @@
 local T = require("../../../TestKit")
 local roblox = require("@lune/roblox") :: any
 local TextMetrics = require("../../../client/Ui/TextMetrics")
+local RobloxHarness = require("../../../client/Ui/RobloxHarness")
 local ScreenHarness = require("../../../client/Ui/ScreenHarness")
 local EggsConfig = require("../../../../src/shared/Config/Eggs") :: any
 local MapConfig = require("../../../../src/shared/Config/Map") :: any
@@ -585,6 +586,7 @@ return T.suite("Egg station (ADR 0023)", function(test)
 
 	test("real text sizes on every screen: card with each message, station, reveal", function()
 		for _, size in SIZES do
+			RobloxHarness.release()
 			local what = `{size.width}x{size.height}`
 			local e = start(size, RICH)
 			for _, name in { "EggStationLabel", "EggStationChances" } do
@@ -760,6 +762,7 @@ return T.suite("Egg station (ADR 0023)", function(test)
 		local points = { { 0.5, 0.336 }, { 0.72, 0.5 }, { 3, 0.5 } }
 		local hosts: { [string]: number } = { Station = 0, Screen = 0 }
 		for _, size in SIZES do
+			RobloxHarness.release()
 			for index, share in points do
 				local point = roblox.Vector3.new(size.width * share[1], size.height * share[2], 20)
 				local what = `{size.width}x{size.height} point {index}`

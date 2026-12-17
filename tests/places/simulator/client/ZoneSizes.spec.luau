@@ -299,10 +299,12 @@ return T.suite("Zone window sizes (#198)", function(test)
 			sign.set("Locked", 4, "3.6K")
 			local last = 0
 			for _ = 1, 2 do
-				for step = 0, 80 do
-					measure(studPixels(height, 25 + step / 10))
+				-- To the far end: from 99 studs on no screen draws the sign any smaller (signLimit).
+				for step = 0, 296 do
+					local distance = 25 + step / 4
+					measure(studPixels(height, distance))
 					local width = root.Outline.Size.X.Scale
-					T.isTrue(width >= last, `{height} px, {25 + step / 10} studs: {last} to {width}`)
+					T.isTrue(width >= last, `{height} px, {distance} studs: {last} to {width}`)
 					last = width
 				end
 			end
