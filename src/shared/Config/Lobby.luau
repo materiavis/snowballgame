@@ -67,6 +67,9 @@ local Lobby = {
 			-- A board of a locked or closed portal shows up to this many times the distance from which
 			-- boards keep their size. Two boards 28 studs apart touch at 28 / WidthStuds = 1.82 times.
 			ShutReach = 1.8,
+			-- Up to this many times its own reach a board counts in the check, so one that comes nearer is
+			-- judged before it shows.
+			CountReach = 1.1,
 			-- Boards that would touch (BoardSight): studs of air round each, the air a hidden one needs
 			-- to come back, how much nearer it has to be than an equal one, and seconds between checks.
 			Air = 0.4,

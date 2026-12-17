@@ -20,9 +20,10 @@ The portals, the countdown and the news board showed plain text labels. On low p
 | Closed | `PortalClosed` | Grey band, lock, "Coming soon", no count |
 
 **2. No board covers another** (`BoardSight`). Boards keep a readable size while far portals move together on the screen, so they would lie over each other.
-- A locked or closed board shows up to 1.8 times the distance from which boards keep their size. Two boards 28 studs apart would touch at 1.82 times, seen from in front.
+- The first board by the rule below shows up to `MaxDistance`, so one board can be found from far away also after a failed load. Any other locked or closed board shows up to 1.8 times the distance from which boards keep their size. Two boards 28 studs apart would touch at 1.82 times, seen from in front.
 - Seen from the side, boards meet at any distance. So the client also compares their places on the screen and hides a board that would touch a shown one. Open goes before locked, locked before closed, and between equals the nearer board wins. This needs no change when several portals are open: one of two boards that meet hides, and one open board always shows.
-- The check runs at most every 0.1 s and only while the camera moves, and when a board changes. Some air round the boards covers the time between two checks.
+- The check runs at most every 0.1 s and only while the camera moves, and when a board changes. Some air round the boards covers the time between two checks, and a board more than 10 % out of its reach is switched off, so one that comes nearer is judged before it shows.
+- Each pair is judged as if the camera looked at the middle between the two, where boards are closest together on the screen. So turning the camera on the spot never switches a board.
 
 **3. Countdown ring.** Two clipped halves, each with a hard-edged gradient on its stroke that one linear tween turns. A countdown costs two tweens and three text changes, and nothing runs per frame. It starts only when `PortalCountdownEnds` lies ahead, because the state attribute arrives before the new end. The last second stays until the server changes the state.
 

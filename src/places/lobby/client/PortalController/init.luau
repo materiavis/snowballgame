@@ -65,11 +65,10 @@ local function startBoards(player: Player)
 		if camera == nil or camera.ViewportSize.Y <= 1 then
 			return
 		end
-		local height, fieldOfView, cframe = camera.ViewportSize.Y, camera.FieldOfView, camera.CFrame
+		local height, fieldOfView = camera.ViewportSize.Y, camera.FieldOfView
 		local limit = BoardSight.limit(height, fieldOfView, Display.Board)
 		local boards: { BoardSight.Board } = {}
 		for key, entry in bound do
-			entry.board.setDistances(limit, BoardSight.maxDistance(entry.state, limit, Display.Board))
 			if entry.inUse then
 				local parent = entry.parent
 				table.insert(boards, {
@@ -80,14 +79,14 @@ local function startBoards(player: Player)
 				})
 			end
 		end
-		hidden = BoardSight.hidden({
+		local reach: { [any]: number }
+		hidden, reach = BoardSight.check({
 			height = height,
 			fieldOfView = fieldOfView,
-			toCamera = function(position: Vector3): Vector3
-				return cframe:PointToObjectSpace(position)
-			end,
+			position = camera.CFrame.Position,
 		}, boards, hidden, Display.Board)
 		for key, entry in bound do
+			entry.board.setDistances(limit, reach[key] or Display.Board.MaxDistance)
 			entry.board.gui.Enabled = entry.inUse and not hidden[key]
 		end
 	end
