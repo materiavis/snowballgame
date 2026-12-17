@@ -10,8 +10,9 @@ local TestKit = {}
 
 local cleanups: { () -> () } = {}
 
--- For a helper that keeps state for the length of one test: the runner calls it after every test.
-function TestKit.afterEach(callback: () -> ())
+-- For a helper that keeps state: the runner calls it after every spec file, because the tests of one
+-- file may share what they build.
+function TestKit.afterFile(callback: () -> ())
 	table.insert(cleanups, callback)
 end
 

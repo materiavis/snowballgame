@@ -79,10 +79,10 @@ local Ui = {
 		-- Where it stands: the first place in which these read at Size px (Layout.popup), else the one
 		-- where they read best. Words in characters: the longest message, "Load failed. Back to the
 		-- Lobby…", and the same 40 % longer. A worse place must be worth WorthMoving of the size.
-		References = {
-			{ Words = { 4, 7, 4, 2, 3, 7 }, Size = 14 },
-			{ Words = { 6, 10, 6, 3, 4, 10 }, Size = 14 },
-		},
+		References = table.freeze({
+			table.freeze({ Words = table.freeze({ 4, 7, 4, 2, 3, 7 }), Size = 14 }),
+			table.freeze({ Words = table.freeze({ 6, 10, 6, 3, 4, 10 }), Size = 14 }),
+		}),
 		FixedLinesWidth = 240, -- for a pop-up with two fixed lines: a rarity, two currencies
 		CharacterWidth = 0.51, -- of the display font on average, in text sizes
 		WorthMoving = 0.03,

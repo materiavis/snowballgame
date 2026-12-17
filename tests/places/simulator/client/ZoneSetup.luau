@@ -26,7 +26,7 @@ end
 
 function ZoneSetup.start(screen: Screen, attributes: { [string]: any }?): any
 	local h = RobloxHarness.new()
-	local player = roblox.Instance.new("Folder")
+	local player = h.own(roblox.Instance.new("Folder"))
 	local playerGui = roblox.Instance.new("Folder")
 	playerGui.Name = "PlayerGui"
 	playerGui.Parent = player
@@ -43,7 +43,7 @@ function ZoneSetup.start(screen: Screen, attributes: { [string]: any }?): any
 			end,
 		}
 	end
-	local workspace = roblox.Instance.new("Folder")
+	local workspace = h.own(roblox.Instance.new("Folder"))
 	local balls = roblox.Instance.new("Folder")
 	balls.Name = "SnowBalls"
 	balls.Parent = workspace

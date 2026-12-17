@@ -66,13 +66,16 @@ for _, specPath in specs do
 		local name = `{suite.name} > {test.name}`
 		local testStart = os.clock()
 		local ok, err = xpcall(test.fn, debug.traceback)
-		TestKit.cleanUp()
 		if ok then
 			passed += 1
 			print(string.format("PASS  %s (%.0f ms)", name, (os.clock() - testStart) * 1000))
 		else
 			fail(name, tostring(err))
 		end
+	end
+	local cleaned, problem = pcall(TestKit.cleanUp)
+	if not cleaned then
+		fail(specPath, `could not clean up: {problem}`)
 	end
 end
 

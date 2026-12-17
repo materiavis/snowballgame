@@ -14,6 +14,7 @@ type Signal = { Connect: (any, (...any) -> ()) -> any, fire: (...any) -> () }
 
 export type Harness = {
 	load: (path: string) -> any, -- e.g. "Client/Ui/Components"
+	own: (item: any) -> any, -- an Instance the test made itself: destroyed after the spec file
 	screen: (width: number, height: number) -> any, -- a ScreenGui of that size
 	fire: (item: any, signal: string, ...any) -> (), -- "Activated", "prop:AbsoluteSize" ...
 	advance: (seconds: number) -> (),
@@ -36,12 +37,12 @@ local screens: { [string]: { width: number, height: number } } = {}
 local trees: { () -> any } = {} -- the top Instance of everything a test built, or nil
 local nextId = 0
 
--- All of it belongs to one test: a signal holds its callbacks, and through them every module and
--- Instance of that test. Lune frees an Instance only when it is destroyed.
-TestKit.afterEach(function()
+-- All of it belongs to one spec file: a signal holds its callbacks, and through them every module and
+-- Instance of its tests. Lune frees an Instance only when it is destroyed.
+TestKit.afterFile(function()
 	for _, treeOf in trees do
 		local tree = treeOf()
-		if tree then
+		if type(tree) == "userdata" then -- a test may use a plain table as the player
 			tree:Destroy()
 		end
 	end
@@ -471,6 +472,12 @@ function Harness.new(): Harness
 				current = if current == nil then roots[part] else current:WaitForChild(part)
 			end
 			return requireNode(current)
+		end,
+		own = function(item: any): any
+			table.insert(trees, function()
+				return item
+			end)
+			return item
 		end,
 		screen = function(width: number, height: number): any
 			local gui = create("ScreenGui", { width = width, height = height })
