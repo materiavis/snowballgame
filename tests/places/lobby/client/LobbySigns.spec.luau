@@ -40,13 +40,16 @@ end
 local function camera(x: number, z: number, look: any): any
 	return roblox.CFrame.lookAt(roblox.Vector3.new(x, 10, z), look)
 end
-local function sight(cframe: any, height: number, boards: { any }, last: { [any]: boolean }): { [any]: boolean }
-	return BoardSight.hidden({
+local function sight(
+	cframe: any,
+	height: number,
+	boards: { any },
+	last: { [any]: boolean }
+): ({ [any]: boolean }, { [any]: number })
+	return BoardSight.check({
 		height = height,
 		fieldOfView = 70,
-		toCamera = function(position: any)
-			return cframe:PointToObjectSpace(position)
-		end,
+		position = cframe.Position,
 	}, boards, last, Board)
 end
 local function row(states: { string }): { any }
@@ -60,8 +63,14 @@ local function row(states: { string }): { any }
 	end
 	return boards
 end
--- The boards a player sees, after hiding and MaxDistance.
-local function shownBoards(cframe: any, height: number, boards: { any }, hidden: { [any]: boolean }): { any }
+-- The boards a player sees, after hiding and MaxDistance (`reach`, or the one of the state alone).
+local function shownBoards(
+	cframe: any,
+	height: number,
+	boards: { any },
+	hidden: { [any]: boolean },
+	reach: { [any]: number }
+): { any }
 	local shown = {}
 	for _, board in boards do
 		local distance = (board.position - cframe.Position).Magnitude
@@ -69,12 +78,21 @@ local function shownBoards(cframe: any, height: number, boards: { any }, hidden:
 		if
 			rect
 			and not hidden[board.key]
-			and distance <= BoardSight.maxDistance(board.state, limitAt(height), Board)
+			and distance <= (reach[board.key] or BoardSight.maxDistance(board.state, limitAt(height), Board))
 		then
 			table.insert(shown, { board = board, rect = rect })
 		end
 	end
 	return shown
+end
+-- Whether two drawn boards lie over each other on a screen of 20 : 9, the widest phones.
+local function covers(one: { number }, two: { number }, height: number): boolean
+	local halfWidth, halfHeight = height * 10 / 9, height / 2
+	local left = math.max(one[1], two[1], -halfWidth)
+	local right = math.min(one[1] + one[3], two[1] + two[3], halfWidth)
+	local bottom = math.max(one[2], two[2], -halfHeight)
+	local top = math.min(one[2] + one[4], two[2] + two[4], halfHeight)
+	return right > left and top > bottom
 end
 local HEIGHTS = { 320, 360, 390, 430, 768, 1080, 1440, 2160 }
 
@@ -181,7 +199,7 @@ return T.suite("Lobby signs (#198)", function(test)
 		T.equal(withAnchor.AlwaysOnTop, false)
 	end)
 
-	test("board texts: 14 px from any distance  whole and inside the board, also 40 % longer", function()
+	test("board texts: 14 px from any distance, whole and inside the board, also 40 % longer", function()
 		local cases = {
 			{ "Singleplayer", 12, "Loaded" },
 			{ "Singleplayer", 99900, "Loaded" },
@@ -226,7 +244,8 @@ return T.suite("Lobby signs (#198)", function(test)
 		local layouts = {
 			{ "Open", "Closed" },
 			{ "Closed", "Open" },
-			{ "Locked", "Closed" },
+			{ "Locked", "Closed" }, -- after a failed load
+			{ "Closed", "Closed" },
 			{ "Open", "Open" }, -- one day
 			{ "Open", "Closed", "Open", "Locked" },
 		}
@@ -235,13 +254,30 @@ return T.suite("Lobby signs (#198)", function(test)
 			local boards = row(states)
 			for _, height in HEIGHTS do
 				for angle = -85, 85, 17 do
-					local hidden = {}
+					local hidden, reach = {}, {}
 					for distance = 5, 150, 2.5 do
 						local a = math.rad(angle)
 						local cframe =
 							camera(math.sin(a) * distance, math.cos(a) * distance, roblox.Vector3.new(0, 8, 0))
-						hidden = sight(cframe, height, boards, hidden)
-						local shown = shownBoards(cframe, height, boards, hidden)
+						hidden, reach = sight(cframe, height, boards, hidden)
+						local shown = shownBoards(cframe, height, boards, hidden, reach)
+						-- Wherever the camera turns: what lies apart when looked at lies apart at the edge.
+						for _, turn in { { 50, 0 }, { -50, 0 }, { 25, -35 }, { -25, 35 } } do
+							-- Yaw and pitch, never roll, as a Roblox camera.
+							local yaw, pitch = math.rad(angle + turn[1]), math.rad(turn[2])
+							local from = cframe.Position
+							local ahead = roblox.Vector3.new(-math.sin(yaw), math.tan(pitch), -math.cos(yaw))
+							local turned = roblox.CFrame.lookAt(from, from + ahead)
+							local drawn = shownBoards(turned, height, boards, hidden, reach)
+							for i, one in drawn do
+								for j = i + 1, #drawn do
+									T.isTrue(
+										not covers(one.rect, drawn[j].rect, height),
+										`{height} px, {distance} studs, {angle} degrees, turned {turn[1]} {turn[2]}`
+									)
+								end
+							end
+						end
 						local label = `{table.concat(states, " ")} {height} px, {distance} studs, {angle} degrees`
 						checked += 1
 						for i, one in shown do
@@ -249,7 +285,7 @@ return T.suite("Lobby signs (#198)", function(test)
 								T.isTrue(not LobbySignSetup.overlaps(one.rect, shown[j].rect), label)
 							end
 						end
-						local all = shownBoards(cframe, height, boards, {})
+						local all = shownBoards(cframe, height, boards, {}, {})
 						if #all >= 2 and LobbySignSetup.overlaps(all[1].rect, all[2].rect) then
 							without += 1
 						end
@@ -263,7 +299,16 @@ return T.suite("Lobby signs (#198)", function(test)
 								end
 							end
 						end
-						T.isTrue(shownOpen >= math.min(1, open), `{label}: no open board left`)
+						-- With the camera inside an open portal, the board around it is the one that shows.
+						local inside = false
+						for _, board in boards do
+							local away = (board.position - cframe.Position).Magnitude
+							inside = inside or away < Board.WidthStuds / 2 + Board.AirBack
+						end
+						T.isTrue(inside or shownOpen >= math.min(1, open), `{label}: no open board left`)
+						if #all > 0 and distance > 2 * Lobby.Test.PortalOffsetX * #boards then -- all in front
+							T.isTrue(#shown > 0, `{label}: no board at all`)
+						end
 					end
 				end
 			end
@@ -278,7 +323,7 @@ return T.suite("Lobby signs (#198)", function(test)
 			local limit = limitAt(height)
 			for distance = 10, 240, 0.5 do
 				local cframe = camera(0, distance, roblox.Vector3.new(0, 10, 0))
-				local shown = shownBoards(cframe, height, boards, {})
+				local shown = shownBoards(cframe, height, boards, {}, {})
 				if #shown == 2 then
 					T.isTrue(not LobbySignSetup.overlaps(shown[1].rect, shown[2].rect), `{height} px, {distance} studs`)
 				end
@@ -289,34 +334,68 @@ return T.suite("Lobby signs (#198)", function(test)
 			T.equal(BoardSight.maxDistance("Loading", limit, Board), 250)
 			if height >= 390 then
 				local spawnView = camera(0, Lobby.Test.PortalDistance + 12, roblox.Vector3.new(0, 10, 0))
-				local hidden = sight(spawnView, height, boards, {})
-				T.equal(#shownBoards(spawnView, height, boards, hidden), 2, `{height} px: both at the spawn`)
+				local hidden, reach = sight(spawnView, height, boards, {})
+				T.equal(#shownBoards(spawnView, height, boards, hidden, reach), 2, `{height} px: both at the spawn`)
 			end
 		end
 		T.near(limitAt(1080), 98.9, 0.1, "as the barrier sign")
 	end)
 
-	test("walking between two checks opens no gap in the rule, and nothing flickers", function()
-		local boards = row({ "Open", "Open" })
-		for _, height in { 360, 390, 1080 } do
-			local hidden, changes = {}, 0
-			for distance = 20, 200, 1.6 do -- 16 studs a second, 10 checks a second
-				local before = hidden
-				local cframe = camera(0, distance, roblox.Vector3.new(0, 10, 0))
-				local shown = shownBoards(cframe, height, boards, before) -- just before the check
-				if #shown == 2 then
-					T.isTrue(not LobbySignSetup.overlaps(shown[1].rect, shown[2].rect), `{height} px, {distance} studs`)
+	test("walking and turning: boards cover nothing between two checks either, and nothing flickers", function()
+		local FRAMES = 6 -- at 60 a second, between two checks
+		local STEP = 1.6 / FRAMES -- 16 studs a second
+		local V = roblox.Vector3.new
+		local shows, blinks, changesMost = 0, {}, 0
+		-- `path(t)` is the camera after t frames; nil at the end. Checked every sixth frame, drawn in all.
+		local function run(label: string, height: number, states: { string }, late: number, path: (number) -> any)
+			local boards = row(states)
+			local hidden, reach, changes = {}, {}, 0
+			local t, cframe = 0, path(0)
+			while cframe do
+				if t == 0 or (t + late) % FRAMES == 0 then
+					local before = next(hidden)
+					hidden, reach = sight(cframe, height, boards, hidden)
+					changes += if t > 0 and next(hidden) ~= before then 1 else 0
 				end
-				hidden = sight(cframe, height, boards, before)
-				changes += if next(hidden) ~= next(before) then 1 else 0
-				-- A trembling camera changes nothing.
-				for _, shift in { 0.3, -0.3 } do
-					local again = sight(camera(shift, distance, roblox.Vector3.new(0, 10, 0)), height, boards, hidden)
-					T.equal(next(again), next(hidden), `{height} px, {distance} studs, {shift}`)
+				local shown = shownBoards(cframe, height, boards, hidden, reach)
+				shows += if #shown == 2 then 1 else 0
+				if #shown == 2 and covers(shown[1].rect, shown[2].rect, height) then
+					table.insert(blinks, `{table.concat(states, " ")} {height} px, {label}, frame {t}`)
+				end
+				t += 1
+				cframe = path(t)
+			end
+			changesMost = math.max(changesMost, changes)
+		end
+		for _, states in { { "Open", "Closed" }, { "Locked", "Closed" }, { "Open", "Open" } } do
+			for _, height in { 320, 390, 1080 } do
+				local far = 1.25 * Board.ShutReach * limitAt(height)
+				for late = 0, 4, 2 do
+					for angle = -80, 80, 16 do
+						local a = math.rad(angle)
+						run(`towards them from {angle} degrees`, height, states, late, function(t: number): any
+							local d = far - t * STEP
+							return if d > 20 then camera(math.sin(a) * d, math.cos(a) * d, V(0, 8, 0)) else nil
+						end)
+					end
+					for _, depth in { 30, 60 } do
+						run(`past them at {depth} studs`, height, states, late, function(t: number): any
+							local x = -far + t * STEP
+							return if x < far then camera(x, depth, V(x, 8, 0)) else nil
+						end)
+						run(`turning at {depth} studs`, height, states, late, function(t: number): any
+							local yaw = math.rad(t * 3) -- twice around in 4 s
+							local from = V(40, 12, depth)
+							local to = from + V(math.sin(yaw), -0.1, math.cos(yaw))
+							return if t < 240 then roblox.CFrame.lookAt(from, to) else nil
+						end)
+					end
 				end
 			end
-			T.isTrue(changes <= 1, `{height} px: {changes} changes`)
 		end
+		T.equal(#blinks, 0, `{#blinks} frames, first {blinks[1]}`)
+		T.isTrue(shows > 10000, `{shows} frames with two boards`)
+		T.isTrue(changesMost <= 4, `{changesMost} changes on one way`)
 	end)
 
 	test("the controller hides the closed board beside the open one, only while the camera moves", function()
@@ -341,7 +420,8 @@ return T.suite("Lobby signs (#198)", function(test)
 		T.equal(closed.Enabled, false)
 		setup.set("DataLoadStatus", "Loading")
 		T.equal(open.Enabled, true, "locked still goes before closed")
-		T.near(open.MaxDistance, closed.MaxDistance, 1e-3)
+		T.equal(open.MaxDistance, Board.MaxDistance, "the first board keeps its reach")
+		T.near(closed.MaxDistance, 1.8 * limitAt(390), 1e-3)
 		setup.set("DataLoadStatus", "Loaded")
 		setup.look(camera(0, 30, middle), 1080)
 		T.equal(closed.Enabled, true, "back again")
