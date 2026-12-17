@@ -1,6 +1,6 @@
 # 0025: Travel message in the shared pop-up, and the look of the onboarding hints
 
-**Status:** Accepted with merge of the PR for #198 (travel message and tutorial).
+**Status:** Accepted with merge of PR #257.
 
 Replaces the client part of [ADR 0011](0011-travel-service.md) ("Client") and the look in [ADR 0017](0017-onboarding.md) ("Look"). Builds on the component set and the pop-ups of [ADR 0020](0020-ui-component-set.md). When a hint shows, its steps, its saving and everything on the server stay as they are.
 
@@ -33,4 +33,4 @@ The travel message was a plain label of its own and could stand on top of anothe
 - A fixed time for "Trying again": attempts take from two seconds to more than half a minute.
 - A smaller arrow between two buttons on phones: there are 4 px.
 
-Source: #198.
+Source: #198, PR #257.
