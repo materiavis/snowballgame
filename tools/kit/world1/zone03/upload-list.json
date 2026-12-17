@@ -1,0 +1,46 @@
+{
+  "FencePiece_1": {
+    "meshId": 140545622555141,
+    "textureId": 100698422265621
+  },
+  "FencePiece_2": {
+    "meshId": 97079932454043,
+    "textureId": 100698422265621
+  },
+  "WoodPile_Z03_1": {
+    "meshId": 129219228021516,
+    "textureId": 100698422265621
+  },
+  "WoodPile_Z03_2": {
+    "meshId": 114110027351693,
+    "textureId": 100698422265621
+  },
+  "HayBale_Z03_1": {
+    "meshId": 90479926278390,
+    "textureId": 100698422265621
+  },
+  "HayBale_Z03_2": {
+    "meshId": 133732791829427,
+    "textureId": 100698422265621
+  },
+  "HayBarn_1": {
+    "meshId": 85600416603958,
+    "textureId": 100698422265621
+  },
+  "HayBarn_2": {
+    "meshId": 71197622946020,
+    "textureId": 100698422265621
+  },
+  "LargeWoodStack_1": {
+    "meshId": 73890615794366,
+    "textureId": 100698422265621
+  },
+  "LargeWoodStack_2": {
+    "meshId": 126164766519089,
+    "textureId": 100698422265621
+  },
+  "AlpineHut_1": {
+    "meshId": 112120451599771,
+    "textureId": 100698422265621
+  }
+}
