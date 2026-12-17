@@ -195,6 +195,7 @@ function SimulatorHudController.Start()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
 	MenuController.onButtonsChanged(relayout)
 	MenuController.onWindowsChanged(refreshWindows)
+	PopupController.onMessageChanged(hint.setMessage)
 	player:GetAttributeChangedSignal(COINS_ATTRIBUTE):Connect(refreshBalances)
 	player:GetAttributeChangedSignal(STATUS_ATTRIBUTE):Connect(refreshBalances)
 	for _, name in

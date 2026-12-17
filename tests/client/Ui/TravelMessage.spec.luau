@@ -107,6 +107,32 @@ return T.suite("Travel message (ADR 0025)", function(test)
 		T.equal(text(s, "simulator"), nil)
 	end)
 
+	test("in the Simulator the load hint is gone while a travel message is there, in either order", function()
+		for _, open in { false, true } do
+			for _, statusFirst in { true, false } do
+				local s = start("simulator", PHONE, if statusFirst then "Failed" else "Loaded")
+				if open then
+					s.menu.open("Teleport") -- shows no error itself, so the hint would stand beside it
+				end
+				local hint = s.gui("SimulatorHud").LoadHint
+				T.equal(hint.Visible, statusFirst)
+				s.notice("LoadFailedReturn")
+				s.set("DataLoadStatus", "Failed")
+				s.settle()
+				T.equal(hint.Visible, false, "only the travel message")
+				s.popup.show("PetInventoryFull")
+				s.settle()
+				T.equal(hint.Visible, false, "also while a pop-up shows in front of it")
+				s.h.advance(Travel.MessageMaxSeconds + 0.1)
+				s.h.advance(Ui.Popup.DurationSeconds)
+				s.settle()
+				T.equal(text(s, "simulator"), nil)
+				s.h.fire(s.gui("SimulatorHud").Popup, "prop:Visible")
+				T.equal(hint.Visible, true, "back when the message is over and the load still failed")
+			end
+		end
+	end)
+
 	test("one message at a time: the portal's own, and a newer one stays when a travel ends", function()
 		local s = start()
 		s.set("PortalState", "Travelling")

@@ -21,6 +21,8 @@ export type PopupQueue<T> = {
 	removeWhere: (matches: (entry: T) -> boolean, now: number) -> (),
 	-- The entry showing at `now` (advancing past expired ones), or nil.
 	current: (now: number) -> T?,
+	-- Whether an entry shows, waits or is the message.
+	has: (entry: T) -> boolean,
 	-- When the showing timed entry ends, or nil if none shows.
 	endsAt: () -> number?,
 	waiting: () -> number,
@@ -106,6 +108,18 @@ function PopupQueue.new<T>(duration: number, maxQueued: number): PopupQueue<T>
 	function popups.current(now: number): T?
 		advance(now)
 		return if showing then showing.entry else message
+	end
+
+	function popups.has(entry: T): boolean
+		if entry == message or (showing ~= nil and showing.entry == entry) then
+			return true
+		end
+		for _, item in queue do
+			if item.entry == entry then
+				return true
+			end
+		end
+		return false
 	end
 
 	function popups.endsAt(): number?

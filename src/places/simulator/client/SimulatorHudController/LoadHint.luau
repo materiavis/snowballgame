@@ -2,7 +2,8 @@
 -- The load hint of the Simulator HUD and its place (ADR 0020 "Simulator HUD"). It stands in the top
 -- row. An open window that covers that place takes it over if it shows an error itself (its
 -- StatePanel says so). If not, the hint moves beside the window, where the pop-ups are; while one
--- of those shows, the hint makes room. Display only: the text comes from the caller.
+-- of those shows, the hint makes room. While PopupController has a message, e.g. of a travel, the hint
+-- is gone: "Trying again…" and "Back to the Lobby…" would contradict each other. Display only: the text comes from the caller.
 
 local UiFolder = script.Parent.Parent.Parent:WaitForChild("Ui")
 local Components = require(UiFolder:WaitForChild("Components"))
@@ -17,6 +18,8 @@ export type LoadHint = {
 	layout: (screen: Layout.Screen, hud: Layout.HudLayout, parts: { Layout.Rect }) -> (),
 	-- The root of the window on top, or nil for none.
 	setWindow: (window: Instance?) -> (),
+	-- Whether PopupController has a message.
+	setMessage: (hasMessage: boolean) -> (),
 	-- Looks at the window and the pop-up again.
 	refresh: () -> (),
 }
@@ -37,6 +40,7 @@ function LoadHint.new(parent: Instance, popup: GuiObject): LoadHint
 	local hint = Components.Hint.new("LoadHint", Ui.ZIndex.Hud)
 	hint.root.Parent = parent
 	local window: Instance? = nil
+	local hasMessage = false
 	local scale = 1
 	local home: Layout.Rect? = nil
 	local beside: Layout.Rect? = nil -- nil where no window covers the home place
@@ -47,10 +51,10 @@ function LoadHint.new(parent: Instance, popup: GuiObject): LoadHint
 		end
 		local current = window
 		if current and beside then
-			hint.setCovered(popup.Visible or showsError(current))
+			hint.setCovered(hasMessage or popup.Visible or showsError(current))
 			hint.layout(beside, scale)
 		else
-			hint.setCovered(false)
+			hint.setCovered(hasMessage)
 			hint.layout(home, scale)
 		end
 	end
@@ -74,6 +78,10 @@ function LoadHint.new(parent: Instance, popup: GuiObject): LoadHint
 		end,
 		setWindow = function(next: Instance?)
 			window = next
+			refresh()
+		end,
+		setMessage = function(present: boolean)
+			hasMessage = present
 			refresh()
 		end,
 		refresh = refresh,

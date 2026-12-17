@@ -66,6 +66,8 @@ local fallbackGui: ScreenGui? = nil
 local timerToken = 0
 local messageToken = 0
 local messageEntry: Entry? = nil
+local messageKnown = false -- what the listeners heard last
+local messageListeners: { (hasMessage: boolean) -> () } = {}
 local started = false
 local mutedUntil: { [string]: number } = {}
 
@@ -119,6 +121,13 @@ local function render()
 			current.show(entry)
 		else
 			current.hide()
+		end
+	end
+	local hasMessage = messageEntry ~= nil and queue.has(messageEntry)
+	if hasMessage ~= messageKnown then
+		messageKnown = hasMessage
+		for _, listener in messageListeners do
+			listener(hasMessage)
 		end
 	end
 	local endsAt = queue.endsAt()
@@ -270,6 +279,13 @@ function PopupController.message(spec: MessageSpec): Message
 			end
 		end,
 	})
+end
+
+-- Runs `callback` with true when a message comes, also while a timed pop-up shows in front of it, and
+-- with false when none is left. For a HUD text that must not say something else meanwhile.
+function PopupController.onMessageChanged(callback: (hasMessage: boolean) -> ())
+	table.insert(messageListeners, callback)
+	callback(messageKnown)
 end
 
 -- Keeps the pop-ups of one text key away for `seconds`, and takes away those that show or wait, for
