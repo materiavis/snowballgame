@@ -199,7 +199,7 @@ return T.suite("Lobby signs (#198)", function(test)
 		T.equal(withAnchor.AlwaysOnTop, false)
 	end)
 
-	test("board texts: 14 px from any distance  whole and inside the board, also 40 % longer", function()
+	test("board texts: 14 px from any distance, whole and inside the board, also 40 % longer", function()
 		local cases = {
 			{ "Singleplayer", 12, "Loaded" },
 			{ "Singleplayer", 99900, "Loaded" },
