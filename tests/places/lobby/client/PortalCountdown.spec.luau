@@ -388,7 +388,8 @@ return T.suite("Portal countdown (#198)", function(test)
 					T.equal(setup.gui("PortalCountdown").Ring.Visible, false, `{label}: ring`)
 					for _, screen in hud.Parent:GetChildren() do
 						for _, item in screen:GetDescendants() do
-							if item:IsA("TextLabel") and item.Text == text and item.Name ~= "Text" then
+							local seen = item:IsA("TextLabel") and item.TextTransparency < 1 -- not the pop-up's ruler
+							if seen and item.Text == text and item.Name ~= "Text" then
 								error(`{label}: a second one, {item:GetFullName()}`)
 							end
 						end
