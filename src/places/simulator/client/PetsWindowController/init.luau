@@ -1,7 +1,7 @@
 --!strict
 -- Pets window (concept 7.9, 10.2, ADR 0008, ADR 0013): the inventory grid with equip and unequip,
--- slots used/total and the pet multiplier. Opens with P, D-pad left and the left-edge "Pets"
--- button (MenuController.registerButton, Config.Ui.Keybinds.Pets); closes with X, P or B.
+-- slots used/total, the pet multiplier and the pet count. Opens with P, D-pad left and the
+-- left-edge "Pets" button (MenuController.registerButton, Config.Ui.Keybinds.Pets); closes with X, P or B.
 --
 -- The window lives in its own ScreenGui "PetsHud" above the HUD and takes its size and place from
 -- Layout.window, like the Upgrades window. Simulator only in the Vertical Slice; the Lobby window
@@ -37,7 +37,7 @@ function PetsWindowController.Start()
 	gui.DisplayOrder = Ui.DisplayOrder.PetsHud
 
 	local window = Components.window("PetsWindow", Ui.Text.Pets)
-	local panel = PetsPanel.build(window.content)
+	local panel = PetsPanel.build(window)
 	window.root.Parent = gui
 
 	local function relayout()
@@ -65,6 +65,7 @@ function PetsWindowController.Start()
 		selection = window.close,
 		setOpen = function(open: boolean)
 			window.root.Visible = open
+			panel.setOpen(open)
 		end,
 	})
 	MenuController.registerButton({ id = WINDOW, window = WINDOW })
