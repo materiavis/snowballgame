@@ -34,6 +34,49 @@
         }
       }
     },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Unified",
+        "LightingStyle": "Soft",
+        "PrioritizeLightingQuality": false,
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.35,
+        "TimeOfDay": "14:30:00",
+        "Brightness": 2,
+        "ExposureCompensation": -0.1,
+        "Ambient": [0.353, 0.384, 0.588],
+        "OutdoorAmbient": [0.478, 0.525, 0.769],
+        "ColorShift_Top": [0.961, 0.824, 0.627],
+        "ColorShift_Bottom": [0.157, 0.196, 0.392],
+        "EnvironmentDiffuseScale": 0,
+        "EnvironmentSpecularScale": 0
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.2,
+          "Offset": 0.25,
+          "Color": [0.769, 0.863, 1.0],
+          "Decay": [0.588, 0.667, 0.902],
+          "Glare": 0.15,
+          "Haze": 0.3
+        }
+      },
+      "Sky": {
+        "$className": "Sky",
+        "$properties": {
+          "CelestialBodiesShown": true,
+          "StarCount": 0
+        }
+      },
+      "ColorCorrection": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Saturation": 0.1,
+          "Contrast": 0.05
+        }
+      }
+    },
     "Workspace": {
       "$properties": {
         "StreamingEnabled": true
