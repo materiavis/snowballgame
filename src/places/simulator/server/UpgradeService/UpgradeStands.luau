@@ -107,6 +107,7 @@ function UpgradeStands.start(options: Options): Stands
 		prompt.HoldDuration = promptConfig.HoldDuration
 		prompt.KeyboardKeyCode = (Enum.KeyCode :: any)[promptConfig.KeyboardKeyCode]
 		prompt.GamepadKeyCode = (Enum.KeyCode :: any)[promptConfig.GamepadKeyCode]
+		prompt.RequiresLineOfSight = promptConfig.RequiresLineOfSight
 		CollectionService:AddTag(prompt, promptConfig.PromptTag)
 		prompt.Parent = primary
 		prompts[instance] = prompt
