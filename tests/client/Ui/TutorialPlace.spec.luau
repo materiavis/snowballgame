@@ -10,13 +10,27 @@ local Tutorial = require("../../../src/shared/Config/Tutorial") :: any
 local Ui = require("../../../src/shared/Config/Ui") :: any
 
 local Display = Tutorial.Display
-local CAPTION, TEXT = 12, 14
+local TEXT = 14
 
 local LANDSCAPE = table.clone(HudSetup.SWEEP)
 table.insert(LANDSCAPE, { width = 592, height = 360, touch = true })
 local ALL = table.clone(LANDSCAPE)
 for _, size in HudSetup.PORTRAIT do
 	table.insert(ALL, size)
+end
+
+local UPRIGHT = table.clone(HudSetup.PORTRAIT)
+for width = 320, 500 do
+	for _, shape in { 1.6, 1.78, 2.03, 2.2 } do
+		table.insert(UPRIGHT, { width = width, height = math.floor(width * shape), touch = true })
+	end
+end
+
+local function letterOf(kind: string, place: any): number
+	local size = if kind == "Keys"
+		then Layout.px(Display.KeySize, place.scale)
+		else math.floor(place.width * Display.StickKnobFraction)
+	return size * Display.KeyTextShare
 end
 
 local function inside(r: any, screen: any): boolean
@@ -115,10 +129,7 @@ return T.suite("TutorialPlace", function(test)
 						T.equal(Layout.overlaps(place, zone), false, `{at} off the touch controls`)
 					end
 				end
-				local letter = if kind == "Keys"
-					then Layout.px(Display.KeySize, place.scale) * Display.KeyTextShare
-					else math.floor(place.width * Display.StickKnobFraction) * Display.KeyTextShare
-				T.isTrue(letter >= TEXT, `{at}: letter {letter}`)
+				T.isTrue(letterOf(kind, place) >= TEXT, `{at}: letter {letterOf(kind, place)}`)
 			end
 		end
 	end)
@@ -134,13 +145,14 @@ return T.suite("TutorialPlace", function(test)
 		end
 	end)
 
-	test("held upright: keys and stick stay on the screen and off the ball", function()
-		for _, screen in HudSetup.PORTRAIT do
+	test("held upright, 320 to 500 wide: keys and stick are readable, on the screen and off the ball", function()
+		for _, screen in UPRIGHT do
 			for _, kind in { "Keys", "Stick" } do
 				local place = TutorialPlace.controls(kind, screen, Ui, Display, Layout)
-				T.isTrue(inside(place, screen), HudSetup.name(screen))
-				T.equal(Layout.overlaps(place, Layout.zones(screen, Ui).ball), false, HudSetup.name(screen))
-				T.isTrue(Layout.px(Display.KeySize, place.scale) * Display.KeyTextShare >= CAPTION)
+				local at = `{HudSetup.name(screen)} {kind}`
+				T.isTrue(inside(place, screen), at)
+				T.equal(Layout.overlaps(place, Layout.zones(screen, Ui).ball), false, at)
+				T.isTrue(letterOf(kind, place) >= TEXT, `{at}: letter {letterOf(kind, place)}`)
 			end
 		end
 	end)

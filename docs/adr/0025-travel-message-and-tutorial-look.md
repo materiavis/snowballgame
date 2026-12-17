@@ -12,7 +12,7 @@ The travel message was a plain label of its own and could stand on top of anothe
 
 **1. A travel speaks through `PopupController.message`.** There is one message at a time in the whole game, so two can never overlap. `Config.Travel.MessageLooks` gives each message key its kind and says whether it stays. "Trying again" stays until the next message. A failure shows for `MessageSeconds`. While the profile is handed over (`DataLoadStatus` "Teleported") the client shows "Teleporting…", except at a Lobby portal, which has its own message.
 
-**2. The client ends a standing message itself.** It ends when `DataLoadStatus` is "Loaded" again and no notice follows within `MessageGraceSeconds`, at the latest after `MessageMaxSeconds`. The server already writes that attribute on every server, so this needs no new remote.
+**2. The client ends a standing message itself.** It ends when `DataLoadStatus` is "Loaded" again and no notice follows within `MessageGraceSeconds`, at the latest after `MessageMaxSeconds`. In Studio it also ends with `TravelState` "Done", because there both statuses change in one step. The server already writes that attribute on every server, so this needs no new remote.
 
 **3. `TutorialPlace` is the one place for hint positions.** It is pure and takes the places from `Layout.hud`. The key or D-pad sits on the top left corner of the ringed button, a hand taps it on touch, and the arrow shows only where nothing stands beside the button. While the hint shows, `PopupController.avoid` keeps pop-ups away.
 
@@ -26,6 +26,7 @@ The travel message was a plain label of its own and could stand on top of anothe
 
 - `PlayerGui.TravelMessage` is gone. A playtest reads the pop-up in the HUD (`<Hud>.Popup`, or `PlayerGui.PopupHud` in a Place without a HUD). The attributes of ADR 0011 and all handles of ADR 0017 stay.
 - `Messages.ResumeFailed` is also the text of the kick dialog, so its new wording shows there too.
+- The messages are English now (`Config.Travel.Messages`). This replaces the German texts in the test table of ADR 0011.
 
 ## Rejected
 

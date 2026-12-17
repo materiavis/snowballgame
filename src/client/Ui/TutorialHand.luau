@@ -220,8 +220,9 @@ local function stick(root: Frame, glyph: any, size: number, scale: number, tween
 	knob.Position = UDim2.fromScale(0.5, 0.5)
 	knob.Size = UDim2.fromOffset(knobSize, knobSize)
 	Style.stroke(knob, DARK, EDGE)
-	-- Up and back: "walk forward" on either stick.
-	loop(tweens, knob, { Position = UDim2.new(0.5, 0, 0.5, -math.floor((size - knobSize) / 2)) })
+	-- Up and back: "walk forward" on either stick. With its edge it stays inside the ring.
+	local way = math.floor((size - knobSize) / 2) - thickness - 2 * EDGE
+	loop(tweens, knob, { Position = UDim2.new(0.5, 0, 0.5, -way) })
 	if glyph.kind == "Stick" then
 		local cap = Style.label("Cap", glyph.cap, math.floor(knobSize * Display.KeyTextShare), Z + 3, {
 			display = true,
@@ -250,14 +251,16 @@ function TutorialHand.controls(parent: Instance, glyph: any, place: TutorialPlac
 	return finish(root, tweens, appear)
 end
 
--- A plus on a light cap; the arm of the direction is lit.
-local function dPad(root: Frame, size: number, direction: string, tweens: { Tween })
+-- A plus on a light cap; the whole arm of the direction is lit. It does not pulse: it is the only
+-- sign of what to press, and the ring round the button already does.
+local function dPad(root: Frame, size: number, direction: string)
 	local cap = box("DPad", root, DARK, Z, UDim.new(0, px(Display.KeyRadius, size / Display.KeySize)))
 	cap.Size = UDim2.fromScale(1, 1)
 	local face =
 		box("Face", cap, Theme.Colours.Snow, Z + 1, UDim.new(0, px(Display.KeyRadius, size / Display.KeySize) - EDGE))
 	inset(face, EDGE)
-	local arm = math.floor((size - 2 * EDGE - 2) / 3)
+	-- 3: the line round the lit arm on both sides, and some white beyond it.
+	local arm = math.floor((size - 2 * EDGE - 3) / 3)
 	local start = math.floor((size - 3 * arm) / 2)
 	local radius = UDim.new(0, EDGE)
 	local across = box("Across", cap, DARK, Z + 2, radius)
@@ -269,10 +272,14 @@ local function dPad(root: Frame, size: number, direction: string, tweens: { Twee
 	local spots: { [string]: { number } } = { Up = { 1, 0 }, Left = { 0, 1 }, Right = { 2, 1 }, Down = { 1, 2 } }
 	local spot = spots[direction]
 	if spot then
-		local lit = box(`Lit{direction}`, cap, GUIDE, Z + 3, radius)
-		lit.Position = UDim2.fromOffset(start + spot[1] * arm + 1, start + spot[2] * arm + 1)
-		lit.Size = UDim2.fromOffset(arm - 2, arm - 2)
-		loop(tweens, lit, { BackgroundTransparency = Display.PulseTransparency })
+		local x, y = start + spot[1] * arm, start + spot[2] * arm
+		-- Yellow on the white cap needs the dark line round it.
+		local edge = box("LitEdge", cap, DARK, Z + 3, radius)
+		edge.Position = UDim2.fromOffset(x - 1, y - 1)
+		edge.Size = UDim2.fromOffset(arm + 2, arm + 2)
+		local lit = box(`Lit{direction}`, cap, GUIDE, Z + 4)
+		lit.Position = UDim2.fromOffset(x, y)
+		lit.Size = UDim2.fromOffset(arm, arm)
 	end
 end
 
@@ -294,7 +301,7 @@ function TutorialHand.menuKey(
 			local cap = keyCap("Key", glyph.label, root, size, Display.BadgeTextShare, true)
 			cap.Position = UDim2.new()
 		else
-			dPad(root, size, glyph.direction, tweens)
+			dPad(root, size, glyph.direction)
 		end
 	else
 		local size = place.hand.size

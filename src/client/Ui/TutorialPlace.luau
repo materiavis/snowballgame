@@ -53,8 +53,9 @@ end
 -- The "how to move" symbol. Touch: centred in the joystick zone, because it shows the joystick; the
 -- symbol takes no input, so the thumb still reaches the real one. Keys and the gamepad stick:
 -- bottom centre, under the ball zone and between joystick and jump button. Where that is too small
--- the symbol gets smaller. A phone held upright with a keyboard or a gamepad has nothing free
--- between joystick and jump button: only there it stands over the (then unused) touch controls.
+-- the symbol gets smaller. A phone held upright with a keyboard or a gamepad has too little between
+-- joystick and jump button for a readable letter: only there it stands over the (then unused) touch
+-- controls.
 function TutorialPlace.controls(kind: string, screen: Screen, ui: any, display: any, Layout: any): Symbol
 	local full = Layout.scale(screen, ui)
 	local zones = Layout.zones(screen, ui)
@@ -77,23 +78,35 @@ function TutorialPlace.controls(kind: string, screen: Screen, ui: any, display: 
 		local size = px(display.StickSize, scale)
 		return size, size
 	end
+	-- The letter on a key, or the one on the knob of the stick.
+	local function letterAt(scale: number): number
+		local size = if kind == "Keys"
+			then px(display.KeySize, scale)
+			else math.floor(px(display.StickSize, scale) * display.StickKnobFraction)
+		return size * display.KeyTextShare
+	end
 	local centre = screen.width / 2
-	local gap = px(ui.Gap, full)
 	local margin = px(ui.Margin, full)
-	local top = math.ceil(zones.ball.y + zones.ball.height + gap)
-	local half = centre - margin
+	local top = math.ceil(zones.ball.y + zones.ball.height + px(ui.Gap, full))
+	-- The largest scale with the symbol between the ball and the bottom, `half` wide to each side.
+	local function fit(half: number): number
+		local scale = full
+		local width, height = sizeAt(scale)
+		while scale > 0.1 and (height > screen.height - margin - top or width + 2 > 2 * half) do
+			scale -= 0.01
+			width, height = sizeAt(scale)
+		end
+		return scale
+	end
+	local scale = fit(centre - margin)
 	if joystick and jump then
 		local between = math.min(centre - joystick.width, jump.x - centre)
-		if between > 0 then
-			half = between
+		local narrow = if between > 0 then fit(between) else 0
+		if letterAt(narrow) >= display.MinLetter then
+			scale = narrow
 		end
 	end
-	local scale = full
 	local width, height = sizeAt(scale)
-	while scale > 0.1 and (height > screen.height - margin - top or width + 2 > 2 * half) do
-		scale -= 0.01
-		width, height = sizeAt(scale)
-	end
 	return {
 		x = math.floor(centre - width / 2),
 		y = math.max(top, screen.height - px(display.BottomMargin, full) - height),
