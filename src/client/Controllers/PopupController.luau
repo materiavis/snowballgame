@@ -70,6 +70,7 @@ local messageKnown = false -- what the listeners heard last
 local messageListeners: { (hasMessage: boolean) -> () } = {}
 local started = false
 local mutedUntil: { [string]: number } = {}
+local heldBack: { [string]: boolean } = {} -- muted keys of which a pop-up was kept away
 
 -- The layout the HUD reported last, extra parts by name, and whether a window is open.
 local screen: Layout.Screen? = nil
@@ -190,6 +191,7 @@ function PopupController.show(key: string, numbers: { number }?, seconds: number
 	end
 	local mutedTo = mutedUntil[key]
 	if mutedTo and os.clock() < mutedTo then
+		heldBack[key] = true
 		return false
 	end
 	local list = numbers or {}
@@ -294,9 +296,20 @@ function PopupController.mute(key: string, seconds: number)
 	local now = os.clock()
 	mutedUntil[key] = math.max(mutedUntil[key] or 0, now + seconds)
 	queue.removeWhere(function(entry: Entry)
-		return entry.key == key
+		local isMuted = entry.key == key
+		heldBack[key] = heldBack[key] or isMuted
+		return isMuted
 	end, now)
 	render()
+end
+
+-- Ends that at once. Returns whether a pop-up was kept away since the last unmute, so the feature can
+-- show it after all.
+function PopupController.unmute(key: string): boolean
+	local held = heldBack[key] == true
+	mutedUntil[key] = nil
+	heldBack[key] = nil
+	return held
 end
 
 -- Builds the pop-up in a Place HUD's ScreenGui. One HUD per Place; a second attach moves the

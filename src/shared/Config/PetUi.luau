@@ -114,9 +114,11 @@ local PetUi = {
 			CompactRowHeight = 21,
 			MessageHeight = 27,
 			Paw = 16,
-			StarsWidth = 60, -- five stars at the caption size
+			StarsWidth = 48, -- five stars at the caption size
+			StarsLeast = 51, -- real pixels: the caption size does not shrink with the screen
 			Crown = 18,
-			ChanceWidth = 46, -- "0.01%"
+			ChanceWidth = 50, -- "59.99%"
+			ChanceLeast = 47, -- real pixels, 14 px text
 			RarityWidth = 88, -- the word, only on the wide world card
 			WorldWidth = 280,
 			WideWorldWidth = 372,
@@ -139,7 +141,8 @@ local PetUi = {
 
 		Dock = table.freeze({
 			TouchWidth = 280,
-			TouchMinWidth = 240, -- where the ball area leaves less room
+			MinWidth = 240, -- where the ball area leaves less room
+			LeastWidth = 236, -- and where that would still reach into it
 			Width = 330,
 			-- The boosts and events at the top right (#46, PR #165): as many rows of this size as can
 			-- run, under the top row. The card moves below them. Where there is no room for that
@@ -182,8 +185,7 @@ local PetUi = {
 		BonusSize = 19,
 		LineIcon = 18,
 		LineGap = 5,
-		-- The running reveal keeps the server's "New Pet!" pop-up away this long at a time, so it is
-		-- never away for longer than this after the end.
+		-- The running reveal keeps the server's "New Pet!" pop-up away this long at a time.
 		MuteSeconds = 0.3,
 		PopScale = 0.6,
 		PulseScale = 1.08, -- with fewer effects, instead of the wobble

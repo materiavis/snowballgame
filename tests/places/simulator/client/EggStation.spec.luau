@@ -39,6 +39,7 @@ for _, size in
 		{ 780, 360 },
 		{ 800, 360 },
 		{ 800, 542 },
+		{ 667, 428 },
 		{ 812, 375 },
 		{ 844, 332 },
 		{ 844, 390 },
@@ -58,11 +59,11 @@ for _, size in
 do
 	table.insert(SIZES, { width = size[1], height = size[2], touch = true })
 end
-for _, size in { { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 } } do
+for _, size in { { 800, 540 }, { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 } } do
 	table.insert(SIZES, { width = size[1], height = size[2], touch = false })
 end
 -- Larger touch screens without room for the card under the events, like every phone.
-local EVENTS_YIELD = { "800x542", "960x540", "1024x744", "1080x752", "1133x686", "1180x762", "1280x742" }
+local EVENTS_YIELD = { "800x542", "800x540", "960x540", "1024x744", "1080x752", "1133x686", "1180x762", "1280x742" }
 
 local RICH = {
 	DataLoadStatus = "Loaded",
@@ -503,6 +504,38 @@ return T.suite("Egg station (ADR 0023)", function(test)
 				T.isTrue(r.width <= size.width * 2 / 3 and r.height <= size.height * 2 / 3, what)
 			end
 		end
+	end)
+
+	test("the chance column has 14 px for 59.99%, the stars 12 px", function()
+		for _, size in SIZES do
+			local scale = Layout.scale(size, Ui)
+			local row = EggLayout.card(Layout, scale, 300, 5, true, false, false, Station.Card).rows[1]
+			for _, case in
+				{
+					{ row.chance, "59.99%", "FredokaOne", Station.Card.ChanceSize, 14 },
+					{ row.stars, "★★★★★", "BuilderSansBold", Station.Card.StarSize, 12 },
+				} :: { any }
+			do
+				local maximum = Layout.px(case[4], scale)
+				local fitted = TextMetrics.fit(case[3], case[2], maximum, case[1].width, case[1].height)
+				T.isTrue(fitted >= case[5], `{size.width}x{size.height} {case[2]}: {fitted} px`)
+			end
+		end
+	end)
+
+	test("a reveal is still seen while the HUD hides none of the pet", function()
+		local scale = Layout.scale(PHONE, Ui)
+		local Look = PetUi.EggReveal
+		local hud = EggLayout.hudParts(Layout, PHONE, Ui)[1]
+		local function seen(above: number): boolean
+			-- The circle's top edge this far above the lower edge of the HUD's top centre.
+			local box = EggLayout.revealBox(Layout, scale, { x = PHONE.width / 2, y = 0 }, Look)
+			box.y = hud.y + hud.height - above
+			return EggLayout.stillSeen(Layout, PHONE, Ui, box, Look)
+		end
+		T.equal(seen(0), true)
+		T.equal(seen(10), true, "the edge of the circle may slip behind it")
+		T.equal(seen(40), false, "the picture may not")
 	end)
 
 	test("the events step aside only while the card needs their place", function()

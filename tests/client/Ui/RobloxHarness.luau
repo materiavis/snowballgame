@@ -307,10 +307,13 @@ function Harness.new(): Harness
 		end
 		function tween.finish()
 			if leave() then
-				for name, value in goal do
-					item[name] = value
-				end
-				if goal.Value and item:IsA("NumberValue") then
+				-- A tween of a destroyed instance ends like any other in Roblox.
+				local alive = pcall(function()
+					for name, value in goal do
+						item[name] = value
+					end
+				end)
+				if alive and goal.Value and item:IsA("NumberValue") then
 					signalOf(item, "Changed").fire(goal.Value)
 				end
 				tween.Completed.fire(roblox.Enum.PlaybackState.Completed)
