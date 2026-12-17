@@ -25,7 +25,7 @@ Every ADR contains (see `CLAUDE.md`, "What a decision contains"):
 
 An ADR written in the build loop gets its final status in its own PR: `**Status:** Accepted with merge of PR #NN.` (filled in once the PR exists). The human merge is the acceptance, so nothing changes after the playtests. If the PR closes unmerged, the ADR never reaches `main`.
 
-An accepted ADR is not rewritten. If a decision changes, write a new ADR and set the old one to `Superseded by ADR NNNN`.
+An accepted ADR is not rewritten. If a decision changes, write a new ADR and set the old one to `Superseded by ADR NNNN`. If a newer ADR replaces only a part, the old one gets a pointer line to it at that part, and nothing else changes.
 
 ## Index
 
@@ -56,4 +56,4 @@ An accepted ADR is not rewritten. If a decision changes, write a new ADR and set
 | 0025 | [Travel message in the shared pop-up, and the look of the onboarding hints](0025-travel-message-and-tutorial-look.md) | Accepted with merge of PR #257 |
 | 0026 | [Rarity markers of finds in the world and in the ball](0026-find-rarity-markers.md) | Accepted with merge of PR #213 |
 | 0027 | [Lobby signs: portal boards, portal countdown and news board](0027-lobby-signs.md) | Accepted with merge of PR #256 |
-| 0028 | [Where pop-ups stand, and what a headless UI test frees](0028-popup-place-and-test-memory.md) | Accepted with merge of the polish PR of #196 |
+| 0028 | [Only the top window is drawn, where pop-ups stand, and what a headless UI test frees](0028-windows-popup-place-and-test-memory.md) | Accepted with merge of the polish PR of #196 |

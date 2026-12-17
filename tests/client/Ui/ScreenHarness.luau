@@ -11,7 +11,7 @@ export type Screens = {
 	menu: any, -- MenuController
 	gui: (name: string) -> any,
 	set: (attribute: string, value: any) -> (),
-	bound: { [string]: boolean }, -- bound ContextActionService actions
+	bound: { [string]: any }, -- bound ContextActionService actions: name -> handler
 }
 export type Place = "simulator" | "lobby"
 
@@ -37,7 +37,7 @@ function ScreenHarness.start(
 	playerGui.Name = "PlayerGui"
 	playerGui.Parent = player
 
-	local bound: { [string]: boolean } = {}
+	local bound: { [string]: any } = {}
 	local nothing = {
 		Connect = function()
 			return { Disconnect = function() end }
@@ -48,8 +48,8 @@ function ScreenHarness.start(
 	h.services.CollectionService = {}
 	h.services.ProximityPromptService = { PromptTriggered = nothing }
 	h.services.ContextActionService = {
-		BindActionAtPriority = function(_self: any, name: string)
-			bound[name] = true
+		BindActionAtPriority = function(_self: any, name: string, callback: any)
+			bound[name] = callback
 		end,
 		UnbindAction = function(_self: any, name: string)
 			bound[name] = nil

@@ -22,7 +22,8 @@ local UiConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 export type WindowSpec = {
 	id: string,
 	root: GuiObject,
-	-- Shows or hides the window. Called by the stack only. The open and close animation is added
+	-- Opens or closes the window. Called by the stack only. While another window is on top this one
+	-- stays open and only its root is hidden (ADR 0028). The open and close animation is added
 	-- here (Components.Motion, ADR 0020): setOpen(false) comes when the window is gone.
 	setOpen: (open: boolean) -> (),
 	-- What gamepad selection jumps to when the window opens (e.g. its close button).
@@ -118,42 +119,99 @@ local function clearBadge(id: string)
 	end
 end
 
-stack = WindowStack.new(function(id: string, isOpen: boolean)
-	local spec = specs[id]
-	if spec then
-		if isOpen then
-			-- Ends a close animation still running first, so its setOpen(false) cannot come late.
-			Components.Motion.settle(spec.root)
-			spec.setOpen(true)
-			Components.Motion.openWindow(spec.root)
-		else
-			Components.Motion.closeWindow(spec.root, function()
-				spec.setOpen(false)
-			end)
-			local selected = GuiService.SelectedObject
-			if selected and (selected == spec.root or selected:IsDescendantOf(spec.root)) then
-				GuiService.SelectedObject = nil
-			end
-		end
+-- Only the window on top is drawn (ADR 0028). One below it stays open: its setOpen(false) does not
+-- run, so it keeps its state and comes back as it was. Two windows are never drawn at once, not even
+-- during an animation: the one that leaves goes at once where another one takes its place.
+local drawn: string? = nil
+local closing: GuiObject? = nil -- the last window, while its close animation may still run
+
+local function dropSelection(root: GuiObject)
+	local selected = GuiService.SelectedObject
+	if selected and (selected == root or selected:IsDescendantOf(root)) then
+		GuiService.SelectedObject = nil
 	end
+end
+
+-- Returns whether another window is on the screen now.
+local function drawTop(): boolean
+	local top = stack.top()
+	if top == drawn then
+		return false
+	end
+	if closing then
+		Components.Motion.settle(closing)
+		closing = nil
+	end
+	local before = drawn and specs[drawn]
+	if before and stack.isOpen(before.id) then
+		Components.Motion.settle(before.root)
+		before.root.Visible = false
+		dropSelection(before.root)
+	end
+	drawn = top
+	local spec = top and specs[top]
+	if spec then
+		spec.root.Visible = true
+		Components.Motion.openWindow(spec.root)
+	end
+	return true
+end
+
+local function windowsChanged(moved: boolean)
 	updateCloseBinding()
-	selectTop(stack.top())
-	if isOpen then
-		for buttonId, button in table.clone(buttonSpecs) do
-			if button.window == id then
-				clearBadge(buttonId)
-			end
-		end
+	-- A window that closes behind the visible one leaves the selection where it is.
+	if moved then
+		selectTop(stack.top())
 	end
 	for _, listener in table.clone(windowListeners) do
 		task.spawn(listener, stack.count() > 0)
 	end
+end
+
+-- The player sees the window of this button now.
+local function clearWindowBadge(id: string)
+	for buttonId, button in table.clone(buttonSpecs) do
+		if button.window == id then
+			clearBadge(buttonId)
+		end
+	end
+end
+
+stack = WindowStack.new(function(id: string, isOpen: boolean)
+	local spec = specs[id]
+	local moved = false
+	if spec and isOpen then
+		-- Ends a close animation still running first, so its setOpen(false) cannot come late.
+		Components.Motion.settle(spec.root)
+		spec.setOpen(true)
+		moved = drawTop()
+	elseif spec then
+		dropSelection(spec.root)
+		if id == drawn and stack.top() == nil then
+			drawn, closing, moved = nil, spec.root, true
+			Components.Motion.closeWindow(spec.root, function()
+				spec.setOpen(false)
+			end)
+		else
+			Components.Motion.settle(spec.root)
+			spec.setOpen(false)
+			moved = drawTop()
+		end
+	end
+	if isOpen then
+		clearWindowBadge(id)
+	end
+	windowsChanged(moved)
+end, function(id: string)
+	local moved = drawTop()
+	clearWindowBadge(id)
+	windowsChanged(moved)
 end)
 
 type KeyActions = {
 	toggle: () -> (),
 	open: () -> (),
-	-- Open keys pass (do nothing) while this is false, e.g. while the window is already open.
+	-- Open keys pass (do nothing) while this is false, e.g. while the window is already on top.
 	canOpen: () -> boolean,
 }
 
@@ -193,7 +251,7 @@ local function windowActions(window: string): KeyActions
 			stack.open(window)
 		end,
 		canOpen = function(): boolean
-			return not stack.isOpen(window)
+			return stack.top() ~= window
 		end,
 	}
 end
@@ -201,7 +259,6 @@ end
 function MenuController.open(id: string)
 	assert(specs[id], `MenuController: unknown window {id}`)
 	if not stack.open(id) then
-		-- Already open: it moved to the top, so selection follows it.
 		selectTop(stack.top())
 	end
 end
@@ -219,6 +276,7 @@ function MenuController.closeTop(): string?
 	return stack.closeTop()
 end
 
+-- Also true for a window behind another one.
 function MenuController.isOpen(id: string): boolean
 	return stack.isOpen(id)
 end
@@ -287,7 +345,8 @@ function MenuController.registerButton(spec: ButtonSpec): () -> ()
 	end
 end
 
--- What a click on the button does: toggles its window or runs its action.
+-- What a click on the button does: toggles its window, or brings it to the top if it is open behind
+-- another one, or runs its action.
 function MenuController.activateButton(id: string)
 	local spec = buttonSpecs[id]
 	if spec == nil then
@@ -306,7 +365,7 @@ function MenuController.visibleButtons(): { string }
 	return buttons.visible()
 end
 
--- Whether the window this button opens is open.
+-- Whether the window this button opens is open, also behind another one.
 function MenuController.isButtonOpen(id: string): boolean
 	local spec = buttonSpecs[id]
 	return spec ~= nil and spec.window ~= nil and stack.isOpen(spec.window)
@@ -337,7 +396,7 @@ function MenuController.onButtonsChanged(fn: () -> ()): () -> ()
 	end
 end
 
--- Calls fn(anyOpen) after a window opened or closed. Returns a disconnect function.
+-- Calls fn(anyOpen) after a window opened, closed or came to the top. Returns a disconnect function.
 function MenuController.onWindowsChanged(fn: (anyOpen: boolean) -> ()): () -> ()
 	nextWindowListener += 1
 	local id = nextWindowListener
