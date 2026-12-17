@@ -55,7 +55,8 @@ export type Options = {
 	kind: string,
 	owner: number,
 	simplified: boolean,
-	colour: Color3,
+	colour: Color3, -- readable rarity tone, for the label
+	fill: Color3, -- full rarity hue, for the placeholder body
 	labelText: string?, -- own pets: "Snow Hare ★"
 	follow: any, -- Config.Pets.Follow
 	models: any, -- Config.Pets.Models
@@ -99,18 +100,18 @@ end
 local function placeholder(options: Options, model: Model): Visual
 	local follow = options.follow
 	if options.simplified then
-		local body = ball("Body", follow.ForeignBodySize, options.colour)
+		local body = ball("Body", follow.ForeignBodySize, options.fill)
 		body.Parent = model
 		model.PrimaryPart = body
 		return { model = model, parts = { body }, offsets = { CFrame.new(0, follow.ForeignBodySize / 2, 0) } }
 	end
 
 	local bodySize, headSize = follow.OwnBodySize, follow.OwnHeadSize
-	local body = ball("Body", bodySize, options.colour)
+	local body = ball("Body", bodySize, options.fill)
 	body.Parent = model
 	local bodyOffset = CFrame.new(0, bodySize / 2, 0)
 	local headOffset = bodyOffset * CFrame.new(0, (bodySize + headSize) * 0.4, -bodySize * 0.15)
-	local head = ball("Head", headSize, options.colour:Lerp(Color3.new(1, 1, 1), 0.25))
+	local head = ball("Head", headSize, options.fill:Lerp(Color3.new(1, 1, 1), 0.25))
 	head.Parent = model
 	model.PrimaryPart = body
 	nameLabel(options, head, headSize)

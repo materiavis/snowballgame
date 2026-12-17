@@ -275,8 +275,8 @@ def check_floor(parts, out, problem, rows):
         if old in entry:
             problem(FLOOR, f"{old} belongs to the floor of round 0 (paving stones) and must be gone")
 
-    if entry.get("scaleMin") is not None or entry.get("scaleMax") is not None:
-        problem(FLOOR, "the floor gets no scale range")
+    if (entry.get("scaleMin"), entry.get("scaleMax")) != (0.74, 1.0):
+        problem(FLOOR, "the floor's scale range must be 0.74-1.0 (zone 1 uses 0.74, #245)")
     boxes = entry.get("boxes", [])
     want = {
         "name": "Foot",

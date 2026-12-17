@@ -13,6 +13,7 @@ local FindsConfig = require(Config:WaitForChild("Finds")) :: any
 local Rarity = require(Shared:WaitForChild("Rarity")) :: any
 
 local FindView = require(script.Parent:WaitForChild("FindView"))
+local Theme = require(script.Parent.Parent.Parent:WaitForChild("Ui"):WaitForChild("Theme"))
 
 local Visual = FindsConfig.Visual
 
@@ -31,7 +32,9 @@ end
 function FindMarker.create(findId: string, size: number, parent: Instance, slot: number?, model: boolean): BillboardGui
 	local item = FindsConfig.Items[findId]
 	local info = Rarity.get(item.Rarity)
+	-- Text takes the readable tone, surfaces the full hue (ADR 0020).
 	local colour = Rarity.color3(item.Rarity)
+	local fill = Theme.RarityFill[item.Rarity]
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "FindBillboard"
@@ -60,7 +63,7 @@ function FindMarker.create(findId: string, size: number, parent: Instance, slot:
 		plate.AnchorPoint = Vector2.new(0.5, 0.5)
 		plate.Position = UDim2.fromScale(0.5, 0.5)
 		plate.Size = UDim2.fromScale(1, 1)
-		plate.BackgroundColor3 = colour
+		plate.BackgroundColor3 = fill
 		plate.BorderSizePixel = 0
 		plate.ZIndex = 1
 		local aspect = Instance.new("UIAspectRatioConstraint")
@@ -86,7 +89,7 @@ function FindMarker.create(findId: string, size: number, parent: Instance, slot:
 		local disc = Instance.new("Frame")
 		disc.Name = "Disc"
 		disc.Size = UDim2.fromScale(1, 1 - Visual.SymbolHeightShare)
-		disc.BackgroundColor3 = colour
+		disc.BackgroundColor3 = fill
 		disc.BorderSizePixel = 0
 		ring(disc)
 		disc.Parent = gui

@@ -109,8 +109,12 @@ return T.suite("FindController view (7.7, 8.5)", function(test)
 		T.isTrue(string.find(source, "attachment.Parent = Workspace.Terrain", 1, true) ~= nil)
 		T.isTrue(string.find(marker, "symbol.Text = info.symbol", 1, true) ~= nil, "stars or crown")
 		T.isTrue(string.find(marker, "symbol.TextColor3 = colour", 1, true) ~= nil, "in the colour under a disc")
-		T.isTrue(string.find(marker, "plate.BackgroundColor3 = colour", 1, true) ~= nil, "on a plate over a model")
-		T.isTrue(string.find(marker, "disc.BackgroundColor3 = colour", 1, true) ~= nil, "and the placeholder disc")
+		T.isTrue(string.find(marker, "plate.BackgroundColor3 = fill", 1, true) ~= nil, "on a plate over a model")
+		T.isTrue(string.find(marker, "disc.BackgroundColor3 = fill", 1, true) ~= nil, "and the placeholder disc")
+		T.isTrue(
+			string.find(marker, "fill = Theme.RarityFill[item.Rarity]", 1, true) ~= nil,
+			"surfaces in the full hue"
+		)
 		T.isTrue(string.find(marker, "gui.MaxDistance = Visual.MaxDistance", 1, true) ~= nil)
 		T.isTrue(string.find(source, "<= Visual.MaxDistance", 1, true) ~= nil, "models beyond MaxDistance hidden")
 		T.isTrue(

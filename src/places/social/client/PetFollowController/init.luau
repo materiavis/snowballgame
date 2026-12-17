@@ -33,6 +33,7 @@ local Rarity = require(Shared:WaitForChild("Rarity")) :: any
 local PetFormation = require(script:WaitForChild("PetFormation"))
 local PetModels = require(script:WaitForChild("PetModels"))
 local PetVisuals = require(script:WaitForChild("PetVisuals"))
+local Theme = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Theme"))
 
 local FOLDER = "ClientPets"
 local PREVIEW_ATTRIBUTE = "PetFollowForeignPreview"
@@ -121,6 +122,7 @@ function PetFollowController.Start()
 						owner = group.owner.UserId,
 						simplified = group.simplified,
 						colour = colour,
+						fill = Theme.RarityFill[info.rarity],
 						labelText = if group.simplified then nil else `{info.name} {Rarity.get(info.rarity).symbol}`,
 						follow = follow,
 						models = models,
