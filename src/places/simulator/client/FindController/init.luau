@@ -3,13 +3,14 @@
 -- Display only: the server spawns, rolls and picks up, and tells this client on FindUpdate.
 -- Nothing here is sent back.
 --
--- * Spawned finds: the find's kit model (FindModels, #232) standing on the point with its stars
---   or crown in the rarity colour over it; a find without a model shows the placeholder (a disc
---   in the rarity colour with its stars or crown under it). Never colour alone (8.5). The marker
---   is a BillboardGui on an Attachment in Terrain; models beyond MaxDistance are hidden.
--- * Finds in the own ball: the same model (or placeholder) on its place on the ball's surface,
---   sized with the ball, until the server says the ball was sold. Models are anchored and moved
---   with the ball every frame, so they never touch the ball's mass or collision.
+-- * Spawned finds: the find's kit model (FindModels, #232) standing on the point; a find without a
+--   model shows the placeholder token. Over both the plate with the stars or the crown, never
+--   colour alone (8.5; FindMarker, ADR 0026), a BillboardGui on an Attachment in Terrain. Models
+--   beyond MaxDistance are hidden, like their plates.
+-- * Finds in the own ball: the same model (or a token) on its place on the ball's surface, sized
+--   with the ball, until the server says the ball was sold, with a plate that shrinks with it.
+--   Models are anchored and moved with the ball every frame, so they never touch the ball's mass
+--   or collision.
 -- * Secret find ball effect: Sparkles (built in, no asset) on every ball whose owner has the
 --   server-written Config.Finds.BallEffectAttribute.
 -- Other players' finds stuck in their balls are not drawn (ADR 0003 R2).
@@ -27,11 +28,13 @@ local BallConfig = require(Config:WaitForChild("Ball")) :: any
 local FindsConfig = require(Config:WaitForChild("Finds")) :: any
 local NetConfig = require(Config:WaitForChild("Net")) :: any
 local Net = require(Shared:WaitForChild("Net")) :: any
+local PetUi = require(Config:WaitForChild("PetUi")) :: any
 
 local FindView = require(script:WaitForChild("FindView"))
 local Theme = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Theme"))
 local FindMarker = require(script:WaitForChild("FindMarker"))
 local FindModels = require(script:WaitForChild("FindModels"))
+local MarkerScale = require(script:WaitForChild("MarkerScale"))
 
 local REMOTE = "FindUpdate"
 local SECRET = "Secret"
@@ -39,6 +42,7 @@ local MODEL = "Model"
 local PLACEHOLDER = "Placeholder"
 
 local Visual = FindsConfig.Visual
+local InBallLook = PetUi.FindMarker.InBall
 local names = FindsConfig.DiagnosticAttributes
 
 local FindController = {}
@@ -52,10 +56,13 @@ type Drawn = {
 	model: FindModels.Shown?,
 	point: Vector3, -- spawned finds: the server position
 	origin: CFrame, -- finds in the ball: the model's origin in the ball's space
+	marker: FindMarker.WorldMarker?, -- spawned finds
+	ballMarker: FindMarker.BallMarker?, -- finds in the ball
 }
 local spawned: { [number]: Drawn } = {}
 local ballFinds: { string } = {}
 local inBall: { Drawn } = {}
+local markerScale = 1 -- of the plates, the scale of the rest of the UI
 local ownBall: BasePart? = nil
 local ballSizeConnection: RBXScriptConnection? = nil
 local followConnection: RBXScriptConnection? = nil
@@ -136,17 +143,24 @@ local function showSpawned(slot: number, findId: string, position: Vector3)
 	attachment.Parent = Workspace.Terrain
 	if model then
 		FindModels.place(model, CFrame.new(position))
-		local lift = FindModels.height(model) + Visual.MarkerGap + FindView.markerHeight(Visual, Visual.SizeStuds) / 2
-		attachment.WorldPosition = position + Vector3.new(0, lift, 0)
+		attachment.WorldPosition = position + Vector3.new(0, FindModels.height(model) + Visual.MarkerGap, 0)
 	else
-		attachment.WorldPosition = position + Vector3.new(0, Visual.HeightAboveGround, 0)
+		-- The lower edge of the token, whose centre is HeightAboveGround over the point.
+		attachment.WorldPosition = position + Vector3.new(0, Visual.HeightAboveGround - Visual.SizeStuds / 2, 0)
 	end
 	attachment:SetAttribute("FindId", findId)
 	attachment:SetAttribute("Point", position)
 	attachment:SetAttribute(names.ClientVisual, if model then MODEL else PLACEHOLDER)
-	FindMarker.create(findId, Visual.SizeStuds, attachment, slot, model ~= nil)
-	local drawn: Drawn =
-		{ attachment = attachment, findId = findId, model = model, point = position, origin = CFrame.identity }
+	local marker = FindMarker.world(findId, slot, model ~= nil, markerScale)
+	marker.gui.Parent = attachment
+	local drawn: Drawn = {
+		attachment = attachment,
+		findId = findId,
+		model = model,
+		point = position,
+		origin = CFrame.identity,
+		marker = marker,
+	}
 	spawned[slot] = drawn
 	local from = cameraPosition()
 	if from then
@@ -208,26 +222,23 @@ local function placeInBall()
 	end
 	local diameter = ball.Size.X
 	local size = FindView.inBallSize(Visual, diameter)
-	local markerHeight = FindView.markerHeight(Visual, size)
 	for index, drawn in inBall do
 		local d = FindView.inBallDirection(index, Visual.MaxInBall)
 		local direction = Vector3.new(d.x, d.y, d.z)
-		local gui = drawn.attachment:FindFirstChildOfClass("BillboardGui")
-		local model = drawn.model
+		local model, marker = drawn.model, drawn.ballMarker
 		if model then
 			FindModels.setSize(model, size)
 			drawn.origin = FindModels.inBallOrigin(Visual, model, direction, diameter)
 			local height = FindModels.height(model)
-			local base = FindView.inBallBase(Visual, diameter, height)
-			drawn.attachment.Position = direction * (base + height + Visual.MarkerGap + markerHeight / 2)
-			if gui then
-				gui.Size = UDim2.fromScale(size, markerHeight)
+			local top = FindView.inBallBase(Visual, diameter, height) + height
+			drawn.attachment.Position = direction * (top + Visual.MarkerGap + size * InBallLook.Plate / 2)
+			if marker then
+				marker.resize(size)
 			end
-		else
-			drawn.attachment.Position = direction * (diameter / 2)
-			if gui then
-				gui.Size = UDim2.fromScale(size, FindView.billboardHeight(Visual, size))
-			end
+		elseif marker then
+			local place = FindView.inBallToken(InBallLook, size, diameter)
+			drawn.attachment.Position = direction * place.distance
+			marker.resize(place.size)
 		end
 	end
 	followBall()
@@ -249,7 +260,8 @@ local function rebuildBall()
 			attachment.Name = name
 			attachment:SetAttribute("FindId", findId)
 			attachment:SetAttribute(names.ClientVisual, if model then MODEL else PLACEHOLDER)
-			FindMarker.create(findId, size, attachment, nil, model ~= nil)
+			local marker = FindMarker.inBall(findId, model ~= nil)
+			marker.gui.Parent = attachment
 			attachment.Parent = ball
 			if model then
 				model.model.Parent = folderForModels()
@@ -260,6 +272,7 @@ local function rebuildBall()
 				model = model,
 				point = Vector3.zero,
 				origin = CFrame.identity,
+				ballMarker = marker,
 			}
 			table.insert(inBall, drawn)
 		end
@@ -374,6 +387,14 @@ function FindController.Start()
 	end
 	started = true
 	publish()
+	MarkerScale.watch(player:WaitForChild("PlayerGui"), function(scale)
+		markerScale = scale
+		for _, drawn in spawned do
+			if drawn.marker then
+				drawn.marker.rescale(scale)
+			end
+		end
+	end)
 	local remote = Net.waitForRemote(REMOTE) :: any
 	remote.OnClientEvent:Connect(onUpdate)
 	task.spawn(watchBalls)

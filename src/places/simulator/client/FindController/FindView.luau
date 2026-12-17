@@ -42,15 +42,27 @@ function FindView.inBallSize(visual: any, diameter: number): number
 	return math.clamp(diameter * visual.InBallShare, visual.InBallMinStuds, visual.InBallMaxStuds)
 end
 
--- Billboard height for a disc of `size` with the stars or crown under it.
-function FindView.billboardHeight(visual: any, size: number): number
-	return size / (1 - visual.SymbolHeightShare)
+-- A placeholder token in a ball of `diameter` studs: never more than its share of the ball, however
+-- small the ball is, and moved outwards so the ball's curve hides less of it. `size` is the size
+-- of a find in this ball.
+function FindView.inBallToken(look: any, size: number, diameter: number): { size: number, distance: number }
+	local token = math.min(size, diameter * look.MaxShare)
+	return { size = token, distance = diameter / 2 + token * look.Lift }
 end
 
--- Height of the stars or crown alone, the same as under a placeholder disc of `size`, so a
--- model's marker reads as large as a placeholder's.
-function FindView.markerHeight(visual: any, size: number): number
-	return FindView.billboardHeight(visual, size) - size
+-- Size in studs of the plate over a model of `size` studs in the ball. Every rarity has stars of
+-- the same size; more stars make it wider.
+function FindView.inBallPlate(visual: any, look: any, size: number, glyphs: number): { width: number, height: number }
+	local height = size * look.Plate
+	return { width = height * FindView.plateAspect(visual, glyphs), height = height }
+end
+
+-- A token with its plate, in token sizes: the width and height of both together.
+function FindView.inBallPair(visual: any, look: any, glyphs: number): { width: number, height: number }
+	return {
+		width = math.max(1, look.TokenPlate * FindView.plateAspect(visual, glyphs)),
+		height = 1 + look.TokenPlate - look.Overlap,
+	}
 end
 
 -- Width / height of the plate behind `glyphs` stars or a crown over a model: the symbol plus
@@ -58,11 +70,6 @@ end
 function FindView.plateAspect(visual: any, glyphs: number): number
 	local share = visual.PlateSymbolShare
 	return math.max(1, math.max(glyphs, 1) * visual.GlyphAspect * share + (1 - share))
-end
-
--- Width of the symbol as a share of its plate's width.
-function FindView.symbolWidthShare(visual: any, glyphs: number): number
-	return math.max(glyphs, 1) * visual.GlyphAspect * visual.PlateSymbolShare / FindView.plateAspect(visual, glyphs)
 end
 
 -- Name of the kit template a find is drawn with, or nil: then it is drawn as the placeholder.
