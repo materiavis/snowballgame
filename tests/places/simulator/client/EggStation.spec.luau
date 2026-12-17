@@ -382,6 +382,25 @@ return T.suite("Egg station (ADR 0023)", function(test)
 		end
 	end)
 
+	test("enough coins: a check mark behind the price, inside the pill, not only the colour", function()
+		for _, size in SIZES do
+			for coins, enough in { [5] = false, [1e30] = true } :: { [any]: any } do
+				local values = table.clone(RICH)
+				values.Coins = coins
+				local e = start(size, values)
+				local pill = e.find("EggStationLabel").Pill
+				T.equal(pill.CheckSlot.Visible, enough, `{coins} coins`)
+				if enough then
+					local px, _, pw = e.s.h.rect(pill)
+					local x, _, w = e.s.h.rect(pill.CheckSlot)
+					local rx, _, rw = e.s.h.rect(pill.Price)
+					T.isTrue(x >= rx + rw and x + w <= px + pw, `{size.width}x{size.height}`)
+					T.isTrue(px >= 0, "the pill fits its label")
+				end
+			end
+		end
+	end)
+
 	test("walking away during a request keeps the card until it ends", function()
 		local e = start(PHONE, RICH)
 		e.near(true)

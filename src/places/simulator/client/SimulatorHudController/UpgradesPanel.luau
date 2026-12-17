@@ -92,7 +92,7 @@ function UpgradesPanel.build(content: Frame): Panel
 			if row.missingText then
 				view.say(row.missingText, false)
 			else
-				view.say(Ui.Text.PortalLocked) -- the one sentence for "still loading"
+				view.say(Ui.Text.StillLoading, nil, "Waiting") -- orange means failure (ADR 0020)
 			end
 		end)
 	end

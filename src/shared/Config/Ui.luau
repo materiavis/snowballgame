@@ -353,7 +353,7 @@ local Ui = {
 		BarrierNeedMore = "Need {1} more",
 		ZoneUnlocked = "Zone {1} unlocked!",
 		ZoneTeleportWait = "Teleport ready in {1} s",
-		ZoneTeleportFailed = "Teleport failed",
+		ZoneTeleportFailed = "Zone teleport failed",
 		-- Finds (#40, concept 7.7 "Sehr seltene Funde lösen eine kurze Einblendung aus"). The
 		-- rarity is in words and stars, never colour alone (8.5).
 		FindRockCrystal = "★★★★ Epic: Rock Crystal!",
@@ -364,7 +364,6 @@ local Ui = {
 		PortalSingleplayer = "Singleplayer",
 		PortalMultiplayer = "Multiplayer",
 		PortalClosed = "Coming soon",
-		PortalLocked = "Your progress is still loading…",
 		PortalTravelling = "Teleporting…",
 		-- Group chest prompt and pop-ups (#37). {1} Coins, {2} Snow Coins.
 		GroupChestAction = "Open",

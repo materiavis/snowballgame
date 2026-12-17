@@ -328,7 +328,7 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 			table.insert(prices, price)
 		end
 		local sentences = {
-			known(Ui.Text.PortalLocked),
+			known(Ui.Text.StillLoading),
 			known(UiTheme.Text.TimedOut),
 			known((string.gsub(Ui.Text.UpgradeNeedMore, "{amount}", "203.4Qa"))),
 		}

@@ -15,13 +15,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
-local LobbyConfig = require(Config:WaitForChild("Lobby")) :: any
 local MapConfig = require(Config:WaitForChild("Map")) :: any
 local LobbyAttributes = require(Shared:WaitForChild("LobbyAttributes"))
 
 local GuideArrow = require(script:WaitForChild("GuideArrow"))
 
-local Display = LobbyConfig.Display
 local A = LobbyAttributes
 
 local MODE = "Singleplayer"
@@ -30,15 +28,7 @@ local RIM_NAME = "LobbyGuideRim"
 
 local GuideArrowController = {}
 
--- GuideArrow.Style (types of WaitForChild requires are not visible here).
-local style = {
-	colour = Color3.fromRGB(Display.ArrowRGB[1], Display.ArrowRGB[2], Display.ArrowRGB[3]),
-	spacing = Display.ArrowSpacing,
-	armSize = Display.ArrowSize,
-	height = Display.ArrowHeight,
-	gap = Display.ArrowStartGap,
-	pulseSeconds = Display.ArrowPulseSeconds,
-}
+local style = GuideArrow.style()
 
 function GuideArrowController.Start()
 	local player = Players.LocalPlayer

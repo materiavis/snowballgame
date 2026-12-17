@@ -133,6 +133,7 @@ local PetUi = {
 			PaddingX = 12,
 			Gap = 10,
 			Icon = 24,
+			CheckIcon = 18, -- "enough coins", behind the price
 			NameWidth = 120, -- "Egg Station", an egg without a name
 			TextWidth = 130, -- "Coming soon"
 			Pointer = 12,

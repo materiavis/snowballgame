@@ -226,7 +226,7 @@ return T.suite("Zone window sizes (#198)", function(test)
 			s.openTeleport()
 		end, function(s, _, where)
 			local state = s.teleport.Content.ListState
-			for _, text in { Ui.Text.PortalLocked, Ui.Text.LoadFailed, ZoneUi.Text.NoZones } do
+			for _, text in { Ui.Text.StillLoading, Ui.Text.LoadFailed, ZoneUi.Text.NoZones } do
 				state.Message.Text = text
 				atLeast(state.Message, TEXT, where)
 			end

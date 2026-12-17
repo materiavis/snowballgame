@@ -3,13 +3,20 @@
 -- reusable: the first-join arrow uses it now, #42 (onboarding) the Multiplayer arrow later.
 -- Spielraum 7.1: the shape of the arrow. Chevrons from ArrowPath, made of two thin arms each.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+local LobbyDisplay = (require(Config:WaitForChild("Lobby")) :: any).Display
+local TutorialDisplay = (require(Config:WaitForChild("Tutorial")) :: any).Display
+local Theme = require(script.Parent.Parent.Parent:WaitForChild("Ui"):WaitForChild("Theme")) :: any
 local ArrowPath = require(script.Parent:WaitForChild("ArrowPath"))
 
 export type Style = {
 	colour: Color3,
+	edgeColour: Color3, -- round every arm, so it stands out on snow
+	edge: number, -- studs
 	spacing: number,
 	armSize: { number }, -- studs {length, thickness, width}
 	height: number,
@@ -29,6 +36,21 @@ local function pulse(instance: Instance, property: string, from: number, to: num
 	local tween = TweenService:Create(instance, info, { [property] = to })
 	tween:Play()
 	return tween
+end
+
+-- The look of both Lobby arrows: the guide yellow with its dark edge, like the trail of the
+-- Simulator (ADR 0025).
+function GuideArrow.style(): Style
+	return {
+		colour = Theme.Colours[TutorialDisplay.Colour],
+		edgeColour = Theme.Colours[TutorialDisplay.EdgeColour],
+		edge = TutorialDisplay.ArmEdge,
+		spacing = LobbyDisplay.ArrowSpacing,
+		armSize = LobbyDisplay.ArrowSize,
+		height = LobbyDisplay.ArrowHeight,
+		gap = LobbyDisplay.ArrowStartGap,
+		pulseSeconds = LobbyDisplay.ArrowPulseSeconds,
+	}
 end
 
 -- A ground arrow from `from` to `to` (heights: `from.Y` + style.height). The folder lives in
@@ -55,7 +77,15 @@ function GuideArrow.ground(name: string, from: Vector3, to: Vector3, style: Styl
 			arm.Size = Vector3.new(style.armSize[3], style.armSize[2], style.armSize[1])
 			arm.CFrame = base * CFrame.Angles(0, side * ARM_ANGLE, 0) * CFrame.new(0, 0, style.armSize[1] / 2)
 			arm.Parent = folder
-			table.insert(tweens, pulse(arm, "Transparency", 0, 0.6, style.pulseSeconds))
+			-- A larger dark arm, half inside this one, as in TutorialWorld.trail.
+			local under = arm:Clone()
+			under.Name = "ArmEdge"
+			under.Material = Enum.Material.SmoothPlastic
+			under.Color = style.edgeColour
+			under.Size += Vector3.new(2 * style.edge, 0, 2 * style.edge)
+			under.CFrame = arm.CFrame * CFrame.new(0, -style.armSize[2] / 2, 0)
+			under.Parent = folder
+			table.insert(tweens, pulse(arm, "Transparency", 0, TutorialDisplay.PulseTransparency, style.pulseSeconds))
 		end
 	end
 	folder.Parent = Workspace

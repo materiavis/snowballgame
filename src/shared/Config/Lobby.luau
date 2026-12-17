@@ -134,7 +134,6 @@ local Lobby = {
 
 		SingleplayerRGB = { 70, 150, 255 }, -- portals of the test layout
 		MultiplayerRGB = { 230, 60, 60 },
-		ArrowRGB = { 255, 220, 70 },
 		ArrowSpacing = 6, -- studs between two chevrons
 		ArrowSize = { 3, 0.2, 0.6 }, -- studs: length, thickness, width of one chevron arm
 		ArrowHeight = 0.15, -- studs above the spawn's top surface

@@ -54,6 +54,7 @@ function StatePanel.new(name: string, zIndex: number): StatePanel
 				icon.set(if kind == "Error" then "Warning" else iconName or "Star")
 			end
 			label.Text = text or (if kind == "Error" then Tokens.Text.Failed else Tokens.Text.Loading)
+			label.TextColor3 = if kind == "Error" then Theme.Colours.Warning else Theme.TextMuted
 			root:SetAttribute("Kind", kind)
 			root.Visible = true
 		end,

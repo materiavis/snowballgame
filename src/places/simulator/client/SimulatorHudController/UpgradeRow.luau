@@ -29,7 +29,7 @@ export type UpgradeRow = {
 	set: (row: UpgradesView.Row) -> (),
 	layout: (layout: UpgradesView.ListLayout, index: number, scale: number) -> (),
 	-- A message of the row itself, gone after `seconds`. nil takes it away.
-	say: (text: string?, autoLocalize: boolean?) -> (),
+	say: (text: string?, autoLocalize: boolean?, kind: ("Warning" | "Waiting")?) -> (),
 	-- What is missing has changed: new text for that message, if it still shows; its time goes on.
 	-- Takes the place of the request's message.
 	update: (text: string, autoLocalize: boolean?) -> (),
@@ -187,10 +187,15 @@ function UpgradeRow.new(id: string, zIndex: number): UpgradeRow
 	-- one only takes its own away, so an old timer never ends a newer message.
 	local owner: "Request" | "Row" | nil = nil
 	local token = 0
-	local function show(nextOwner: "Request" | "Row", message: string, autoLocalize: boolean?)
+	local function show(
+		nextOwner: "Request" | "Row",
+		message: string,
+		autoLocalize: boolean?,
+		kind: ("Warning" | "Waiting")?
+	)
 		token += 1
 		owner = nextOwner
-		line.show("Warning", message, nil, autoLocalize)
+		line.show(kind or "Warning", message, nil, autoLocalize)
 		flow()
 	end
 	local function hide(from: "Request" | "Row")
@@ -201,12 +206,12 @@ function UpgradeRow.new(id: string, zIndex: number): UpgradeRow
 			flow()
 		end
 	end
-	local function say(message: string?, autoLocalize: boolean?)
+	local function say(message: string?, autoLocalize: boolean?, kind: ("Warning" | "Waiting")?)
 		if message == nil then
 			hide("Row")
 			return
 		end
-		show("Row", message, autoLocalize)
+		show("Row", message, autoLocalize, kind)
 		local mine = token
 		task.delay(UpgradeUi.UpgradesWindow.MissingMessageSeconds, function()
 			if token == mine then
