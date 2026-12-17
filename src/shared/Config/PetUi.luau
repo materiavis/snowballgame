@@ -278,11 +278,14 @@ local PetUi = {
 			-- holds the ball at 1.5.
 			Lift = 0.33,
 			Disc = 0.8, -- of the token; no white ring here, it would be about 1 px
-			-- Height of a plate. Its proportions are those of the plates in the world, its own dark
-			-- colour is the edge, and it has no rarity line (under 1 px on phones).
+			-- Height of a plate. Its proportions are those of the plates in the world and its own dark
+			-- colour is the edge. The stars carry the rarity colour; a line would be under 1 px.
 			Plate = 0.5, -- of a model's size
 			TokenPlate = 0.65, -- of the token, which is about 0.73 of a model's size
 			Overlap = 0.12, -- of the token, under its plate
+			-- The crown is gold for everyone, so its plate is in the rarity colour, with a dark face.
+			CrownFace = 0.72, -- of the plate; the rest is the rim
+			Crown = 0.64, -- of the plate
 		}),
 	}),
 }

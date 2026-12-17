@@ -118,20 +118,21 @@ local Finds = {
 		InBallSinkShare = 0.35,
 		-- Seconds between the checks that hide models at points beyond MaxDistance.
 		CullInterval = 0.5,
-		MarkerGap = 0.2, -- studs between a model's top and its stars or crown
-		-- Over a model the stars or crown sit on a small plate in the rarity colour (8.5: colour
-		-- and symbol): the crown emoji ignores TextColor3, so the plate carries the colour.
-		-- Symbol height as a share of the plate height; the rest is the padding round it.
+		MarkerGap = 0.2, -- studs between a model's top and its plate
+		-- The plate with the stars or the crown (8.5, ADR 0026; its look is in PetUi.FindMarker).
+		-- Its width comes from these two: the symbol's share of the plate height, the rest is the
+		-- padding round it.
 		PlateSymbolShare = 0.7,
 		-- Width of one star or crown per unit of its height, to fit the plate to the symbol
 		-- (1 crown -> a round disc, 5 stars -> a pill).
 		GlyphAspect = 1,
-		SizeStuds = 2.5,
-		StrokeThickness = 2, -- px, white ring round the disc
-		CornerShare = 0.5, -- UICorner radius as a share of the side: 0.5 draws a circle
-		SymbolHeightShare = 0.4, -- of the billboard height, under the disc
-		HeightAboveGround = 1.5, -- billboard centre above the point
-		MaxDistance = 150,
+		SizeStuds = 2.5, -- largest dimension of a model, diameter of a placeholder
+		-- Not read since ADR 0026 (look of the first placeholder).
+		StrokeThickness = 2,
+		CornerShare = 0.5,
+		SymbolHeightShare = 0.4,
+		HeightAboveGround = 1.5, -- centre of a placeholder above the point
+		MaxDistance = 150, -- studs, for models, placeholders and plates
 		-- Finds stuck in the own ball (7.7 "Man sieht die Funde im Ball stecken"), up to
 		-- MaxInBall of them; every find still counts for the sale. Size as a share of the ball's
 		-- diameter, clamped to the stud limits.

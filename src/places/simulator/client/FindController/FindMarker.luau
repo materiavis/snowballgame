@@ -73,10 +73,10 @@ local function token(rarity: string, inBall: boolean): Frame
 	return edge
 end
 
-local function addCrown(parent: Frame)
+local function addCrown(parent: Frame, share: number)
 	local crown = Components.Icon.new("Crown", 3).root
 	crown.Name = "Crown"
-	centre(crown, Look.Plate.Crown / Look.Plate.Height)
+	centre(crown, share)
 	crown.Parent = parent
 end
 
@@ -96,7 +96,7 @@ end
 local function face(info: any, colour: Color3): GuiObject
 	if info.stars == 0 then
 		local frame = Style.frame("Face", Theme.Surface, 2)
-		addCrown(frame)
+		addCrown(frame, Look.Plate.Crown / Look.Plate.Height)
 		return frame
 	end
 	local label = stars("Face", info, colour)
@@ -169,7 +169,9 @@ function FindMarker.inBall(findId: string, hasModel: boolean): BallMarker
 	local plate = Style.frame("Plate", Theme.Colours.Outline, 4)
 	Style.corner(plate, Style.Round)
 	if info.stars == 0 then
-		addCrown(plate)
+		plate.BackgroundColor3 = Theme.RarityFill[rarity]
+		circle("Face", Theme.Colours.Outline, look.CrownFace, 2, plate)
+		addCrown(plate, look.Crown)
 	else
 		local label = stars("Stars", info, Rarity.color3(rarity))
 		label.BackgroundTransparency = 1

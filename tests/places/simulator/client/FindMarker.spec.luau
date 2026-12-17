@@ -403,15 +403,21 @@ return T.suite("Find markers (#197, ADR 0026)", function(test)
 				T.equal(attachment:GetAttribute("FindId"), id)
 				local gui = attachment.FindBillboard
 				local plate = find(gui, "Plate")
-				sameColour(rgbOf(plate.BackgroundColor3), Ui.Colours.Outline, "the plate is its own dark edge")
 				if tier.Stars > 0 then
+					sameColour(rgbOf(plate.BackgroundColor3), Ui.Colours.Outline, "the plate is its own dark edge")
 					local label = find(plate, "Stars")
 					T.equal(label.Text, string.rep("★", tier.Stars), `{id}: stars`)
 					sameColour(rgbOf(label.TextColor3), tier.Color, `{id}: rarity colour`)
 					T.equal(label.Font.Name, Ui.Fonts.Bold, "theme font")
 					T.isTrue(contrast(tier.Color, Ui.Colours.Outline) >= 4.5, `{id}: contrast`)
 				else
+					-- The crown is gold, so the rarity colour is the rim round its dark face.
 					T.equal(find(plate, "Crown"):GetAttribute("Icon"), "Crown")
+					sameColour(rgbOf(plate.BackgroundColor3), tier.FillColor, `{id}: rarity colour`)
+					local crownFace = find(plate, "Face")
+					sameColour(rgbOf(crownFace.BackgroundColor3), Ui.Colours.Outline, "the crown stands on dark")
+					T.isTrue(crownFace.Size.Y.Scale <= 0.75, "a rim that is seen")
+					T.isTrue(find(plate, "Crown").Size.Y.Scale < crownFace.Size.Y.Scale, "inside the face")
 				end
 				local isModel = not withoutKit and Visual.Templates[id] ~= nil
 				T.equal(find(gui, "Token") == nil, isModel, `{id}: a token only without a model`)
@@ -504,7 +510,7 @@ return T.suite("Find markers (#197, ADR 0026)", function(test)
 	test("worst case: one billboard per find in the world, and the instances with the models", function()
 		local points = WorldRules.Worlds.world1.Counts.FindPoint.Max * ZonesConfig.ZonesPerWorld
 		-- Every find the same: without a model, with stars, with the crown.
-		for id, expected in { PineCone = 1920, Edelweiss = 1392, YetiFootprint = 1944 } do
+		for id, expected in { PineCone = 1920, Edelweiss = 1392, YetiFootprint = 1992 } do
 			local s = start(844, 390, true)
 			local ball = s.ball(8)
 			for slot = 1, points do

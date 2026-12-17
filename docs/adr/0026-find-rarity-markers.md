@@ -12,7 +12,7 @@ Replaces the paragraph "Rarity marker (8.5)" of ADR 0016, its description of the
 
 1. **In the world every find has a plate with a fixed pixel size**, scaled like the rest of the UI: dark edge, a line in the rarity colour, stars in the same colour on the dark surface, or the crown icon. Stars are 12 px or more at every distance. Plate and model disappear at the same `Visual.MaxDistance`.
 2. **A find without a model** (today `PineCone`) is a token in the rarity's full hue, sized in studs, with the same plate over it.
-3. **In the ball every find keeps its plate, and it shrinks with the ball.** Same proportions, dark plate, stars in the rarity colour or the crown. Its height is half the model's size, and the stars are equally large for every rarity. It has no rarity line, which would be under 1 px on phones. A find without a model keeps its token in the rarity colour, with its plate.
+3. **In the ball every find keeps its plate, and it shrinks with the ball.** Same proportions, dark plate, stars in the rarity colour or the crown. Its height is half the model's size, and the stars are equally large for every rarity. It has no rarity line, which would be under 1 px on phones. The crown is gold for everyone, so its plate is in the Secret colour, with a dark face under the crown. A find without a model keeps its token in the rarity colour, with its plate.
 4. **Edges that shrink are shares of the size**, never pixels. A token in the ball is at most 16 % of the ball's diameter, edge included.
 
 ## Reason
@@ -42,5 +42,6 @@ So on phones the stars in the ball are below the 12 px floor for captions. They 
 
 ## Consequences
 
-- Worst case, 120 finds in the world and 24 in the ball, models included: 1,392 instances if every find has a model and stars, 1,920 if all were finds without a model, 1,944 if all were secret. One BillboardGui per find. `FindMarker.spec` checks these numbers.
+- Worst case, 120 finds in the world and 24 in the ball, models included: 1,392 instances if every find has a model and stars, 1,920 if all were finds without a model, 1,992 if all were secret. One BillboardGui per find. `FindMarker.spec` checks these numbers.
+- In the ball, a plate on a find that faces the camera covers up to about half of its own model. It goes away as the ball rolls. Moving the plate a quarter of the model's size outwards still covers up to 47 % there, and puts the plates of a large ball 3.4 studs out, while the character holds the ball at 1.5.
 - `Visual.StrokeThickness`, `CornerShare` and `SymbolHeightShare` are no longer read by the markers.
