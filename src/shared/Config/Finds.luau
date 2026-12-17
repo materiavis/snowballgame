@@ -127,10 +127,6 @@ local Finds = {
 		-- (1 crown -> a round disc, 5 stars -> a pill).
 		GlyphAspect = 1,
 		SizeStuds = 2.5, -- largest dimension of a model, diameter of a placeholder
-		-- The markers do not read these three (look of the first placeholder, before ADR 0026).
-		StrokeThickness = 2,
-		CornerShare = 0.5,
-		SymbolHeightShare = 0.4,
 		HeightAboveGround = 1.5, -- centre of a placeholder above the point
 		MaxDistance = 150, -- studs, for models, placeholders and plates
 		-- Finds stuck in the own ball (7.7 "Man sieht die Funde im Ball stecken"), up to

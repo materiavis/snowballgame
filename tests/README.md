@@ -12,6 +12,11 @@ selene --config tests/selene.toml tests
 
 The runner exits non-zero if any test fails, a spec cannot load, or no test runs.
 
+The runner calls `TestKit.afterFile` callbacks after every spec file. `RobloxHarness` uses it to free
+its Instances; a sweep that builds a setup per screen also calls `RobloxHarness.release()` between
+two screens (ADR 0028). When memory runs out, lune aborts with a non-zero exit code. A pipe such as
+`| tail` hides that code, so check it before the pipe.
+
 ## Layout
 
 | Path | What |

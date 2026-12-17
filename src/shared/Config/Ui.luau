@@ -338,24 +338,17 @@ local Ui = {
 		PetsUnequip = "Unequip",
 		PetsSlotsFull = "Slots full",
 		PetsEmpty = "No pets yet. Hatch an egg at the Egg Station!",
-		PetsSlots = "Equipped {used}/{total}",
-		PetsMultiplier = "Coins ×{value}",
-		PetsCount = "{count}/{size} pets",
 		-- A pet's bonus as a multiplier, "×1.1" (concept 7.9 writes it this way).
 		PetsBonus = "×{value}",
 		-- Zones and barriers (#39, ADR 0014, concept 7.6). {zone}, {price} and {name} are filled
 		-- by the client (value labels, AutoLocalize off); {1} in pop-ups by PopupController.
 		BarrierLabel = "Zone {zone} · {price}",
-		-- A barrier that cannot open in this Place yet (map or Config.Zones.HighestOpenZone).
-		BarrierClosed = "Zone {zone} · Coming soon",
 		BarrierPromptAction = "Unlock",
 		BarrierPromptObject = "Barrier",
 		ZoneUnlockTitle = "Unlock zone",
-		ZoneUnlockQuestion = "Unlock Zone {zone} for {price}?",
 		ZoneUnlockYes = "Yes",
 		ZoneUnlockNo = "No",
 		ZoneTeleportTitle = "Zone teleport",
-		ZoneTeleportRow = "Zone {zone} · {name}",
 		-- Pop-ups. BarrierNeedMore is the missing amount, rounded up like a price (ADR 0014).
 		BarrierNeedMore = "Need {1} more",
 		ZoneUnlocked = "Zone {1} unlocked!",
@@ -368,10 +361,8 @@ local Ui = {
 		FindYetiFootprint = "👑 Secret: Yeti Footprint!",
 		FindNewTitle = "New title: Yeti Tracker",
 		-- Lobby portals (#37, ADR 0015). Mode names from the concept's English names appendix.
-		-- {count} is the number of players in the mode, formatted with NumberFormat.number.
 		PortalSingleplayer = "Singleplayer",
 		PortalMultiplayer = "Multiplayer",
-		PortalPlayers = "{count} playing",
 		PortalClosed = "Coming soon",
 		PortalLocked = "Your progress is still loading…",
 		PortalTravelling = "Teleporting…",
@@ -384,11 +375,8 @@ local Ui = {
 		GroupChestNoGroup = "Opens soon",
 		GroupChestTryLater = "Try again in a moment",
 		GroupChestNotReady = "Still loading…",
-		-- News board (#37). {title} is Config.Lobby.News.LastUpdate, {time} the countdown.
+		-- News board (#37).
 		NewsTitle = "News",
-		NewsLastUpdate = "Latest update: {title}",
-		NewsNextUpdate = "Next update in {time}",
-		NewsNextUpdateSoon = "Next update: coming soon",
 		-- VIP corner sign (#37).
 		VipCornerSign = "VIP",
 	},

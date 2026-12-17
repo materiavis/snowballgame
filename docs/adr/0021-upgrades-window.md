@@ -35,6 +35,8 @@ The affordability is a display hint from the `Coins` attribute; the server decid
 
 From 640 px screen width every English text keeps its floor: names, effects and messages 14 px, level and unit 12 px, price 18 px. The button is at least 44 px. The coin stands beside the price where `Placement.priced` has room for it, else beside "Buy".
 
+Correction (#196): beside "MAX" at level 100 the unit fell to 9 to 11 px on some narrow cards. Since the polish PR of #196 the sentence above holds there too, checked from 302 px height.
+
 **A list that scrolls always ends inside a card** (`Peek`, `UpgradesView.stretch`), so it never looks finished. The cards are built once, so the list keeps its place in every state. A card without a button can itself be selected with a gamepad.
 
 **Playtest handles.** Each card is a Frame named after the upgrade id under `UpgradesWindow.Content.Rows`, with children `Name`, `Level`, `Effect` (now), `EffectNext`, `Unit`, `Buy` (with `Label` and `Price`), `Max`, `ComingSoon` and `MessageLine`. The card has the attribute `State`: `Buy`, `TooFewCoins`, `Max`, `Locked` or `Unavailable`. The `Buy` button has the component's `State`: `Normal`, `Waiting` or `Disabled`. `MessageLine.Visible` and `MessageLine.Message.Text` show the message, and `Effect.Visible` is false meanwhile. `Content.LoadState` is the error state.
