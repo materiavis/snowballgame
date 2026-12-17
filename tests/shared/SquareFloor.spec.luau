@@ -83,9 +83,11 @@ return T.suite("Shared SquareFloor (#236, #246)", function(test)
 	test("the Studio stand-in matches the zone 1 placement and the rule", function()
 		local layout = MapConfig.TrailTest :: any
 		T.equal(layout.FloorDiameter, 74, "zone 1 places the floor at scale 0.74 of 100 studs (#243)")
-		-- The stand-in sits FloorRise above the ground: the snow under it is within the margin.
-		local underside = layout.FloorRise - layout.FloorThickness
-		T.isTrue(-underside <= SETTINGS.HeightMargin, "the ground below the stand-in counts")
+		-- The stand-in's Foot lies just under the ground top (round 2, F5): rays hit the snow, as
+		-- with the kit's non-colliding plate, and the snow's top is within the margin above it.
+		T.isTrue(layout.FloorSink > 0, "the Foot's top is below the ground: rays hit the snow first")
+		T.isTrue(layout.FloorSink <= SETTINGS.HeightMargin, "the ground above the stand-in counts")
+		T.isTrue(layout.DiscRise > 0 and layout.DiscRise < 0.05 + 1e-9, "the disc shows just above the snow")
 		T.isTrue(layout.PatchRise <= 0.05 + 1e-9, "patches stick out no more than the zone's deep snow")
 		local tags = {}
 		for _, patch in layout.Patches do

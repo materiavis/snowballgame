@@ -10,12 +10,14 @@
 -- One folder below Workspace.Map (the scope of the floor index, ADR 0009), from
 -- Config.Map.TrailTest.Origin along -Z: flat patches tagged Ice, Grass and DeepSnow, then
 -- a stand-in of the square floor: a Model named like a placed copy of the kit template, with an
--- invisible Foot and a visible grey disc, both with CanQuery and CanTouch off as in the kit
--- (world/kits/world1.rbxmx, SquareFloor_1). Simulator code never switches collision off (ADR
--- 0002), so everything is sunk into the ground: the patches stick out PatchRise studs like the
--- zone builder's deep snow patches, the floor FloorRise studs, so the ball rolls on as on the
--- snow and the ground ray passes the floor (CanQuery off) to the snow below, as with the kit.
--- Sizes come from Config.Map.TrailTest.
+-- invisible Foot (what shared/SquareFloor measures) and a grey disc. Simulator code never
+-- switches collision off (ADR 0002), so the patches are sunk into the ground and stick out
+-- PatchRise studs like the zone builder's deep snow patches. The kit's plate does not collide,
+-- so rays pass it to the snow; a colliding part is hit by rays whatever its CanQuery (a Roblox
+-- rule), which turned the ball's Surface to None on the first stand-in (round 2, F5). So the
+-- Foot lies FloorSink under the ground top, and the disc is a CylinderHandleAdornment DiscRise
+-- above it, which no ray and no physics sees: the ball rolls on the snow and the ground ray hits
+-- the snow, as on the real plate. Sizes come from Config.Map.TrailTest.
 
 local CollectionService = game:GetService("CollectionService")
 
@@ -44,14 +46,18 @@ local function buildFloor(parent: Instance, layout: any, centre: CFrame): Model
 	local foot = flatPart(model, "Foot", Vector3.new(diameter, thickness, diameter), centre)
 	foot.CanQuery = false
 	foot.Transparency = 1
-	-- A cylinder's axis is its X axis: turned 90° about Z it stands upright as a flat disc.
-	local disc =
-		flatPart(model, "Mesh", Vector3.new(thickness, diameter, diameter), centre * CFrame.Angles(0, 0, math.rad(90)))
-	disc.Shape = Enum.PartType.Cylinder
-	disc.CanQuery = false
-	disc.Material = Enum.Material.Concrete
+	-- The look: a flat disc whose top is DiscRise above the ground. A cylinder adornment's axis
+	-- is its Z axis, so it is turned 90° about X to lie flat.
+	local disc = Instance.new("CylinderHandleAdornment")
+	disc.Name = "Mesh"
+	disc.Adornee = foot
+	disc.Radius = diameter / 2
+	disc.Height = thickness
+	disc.CFrame = CFrame.new(0, layout.FloorSink + layout.DiscRise, 0) * CFrame.Angles(math.rad(90), 0, 0)
 	local rgb = layout.FloorColorRGB
-	disc.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+	disc.Color3 = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+	disc.AlwaysOnTop = false
+	disc.Parent = model
 	model.PrimaryPart = foot
 	model.Parent = parent
 	return model
@@ -92,7 +98,7 @@ function TrailTestGeometry.create(map: Instance, layout: any, groundParams: Rayc
 		table.insert(names, `{patch.Tag} {along}..{along + layout.PatchLength}`)
 		along += layout.PatchLength + layout.PatchGap
 	end
-	local lift = layout.FloorRise - layout.FloorThickness / 2
+	local lift = -layout.FloorSink - layout.FloorThickness / 2
 	local centre = frame * CFrame.new(0, lift, -(along + layout.FloorDiameter / 2))
 	buildFloor(folder, layout, centre)
 	folder.Parent = map

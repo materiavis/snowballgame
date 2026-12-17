@@ -139,9 +139,12 @@ local Map = {
 
 	-- Studio-only test geometry of the track (BallTrailTestGeometry, ADR 0024): a row of flat
 	-- patches along -Z from Origin on the open Placeholder ground, then a stand-in of the square
-	-- floor; the target is moved to Origin. Simulator
-	-- code never switches collision off (ADR 0002), so the patches are sunk into the ground like
-	-- the zone builder's deep snow patches and stick out only PatchRise / FloorRise studs.
+	-- floor; the target is moved to Origin. Simulator code never switches collision off (ADR
+	-- 0002), so the patches are sunk into the ground like the zone builder's deep snow patches and
+	-- stick out only PatchRise studs. The stand-in's Foot lies FloorSink below the ground top: a
+	-- colliding part is hit by rays whatever its CanQuery (a Roblox rule), so a Foot above the
+	-- ground turned the server's Surface to None (round 2, F5), unlike the kit's non-colliding
+	-- plate. Its look is a disc adornment DiscRise above the ground, which no ray hits.
 	-- Test fixtures, not design values.
 	TrailTest = table.freeze({
 		FolderName = "BallTrailTest",
@@ -164,7 +167,8 @@ local Map = {
 		FloorName = "SquareFloor_1_Test", -- matches SquareFloor.TemplatePrefix
 		FloorDiameter = 74, -- zone 1 places the floor at scale 0.74 (#243)
 		FloorThickness = 0.148,
-		FloorRise = 0.01, -- top above the ground: the ball rolls on as on the snow
+		FloorSink = 0.02, -- the Foot's top below the ground top: rays hit the snow first
+		DiscRise = 0.02, -- the disc's top above the ground top (an adornment, never hit)
 		FloorColorRGB = table.freeze({ 150, 150, 155 }),
 	}),
 }
