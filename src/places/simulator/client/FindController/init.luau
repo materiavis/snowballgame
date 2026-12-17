@@ -27,9 +27,9 @@ local BallConfig = require(Config:WaitForChild("Ball")) :: any
 local FindsConfig = require(Config:WaitForChild("Finds")) :: any
 local NetConfig = require(Config:WaitForChild("Net")) :: any
 local Net = require(Shared:WaitForChild("Net")) :: any
-local Rarity = require(Shared:WaitForChild("Rarity")) :: any
 
 local FindView = require(script:WaitForChild("FindView"))
+local Theme = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Theme"))
 local FindMarker = require(script:WaitForChild("FindMarker"))
 local FindModels = require(script:WaitForChild("FindModels"))
 
@@ -300,7 +300,7 @@ local function applyEffect(part: Instance)
 		if existing == nil then
 			local sparkles = Instance.new("Sparkles")
 			sparkles.Name = Visual.EffectName
-			sparkles.SparkleColor = Rarity.color3(SECRET)
+			sparkles.SparkleColor = Theme.RarityFill[SECRET]
 			sparkles.Parent = part
 		end
 	elseif existing then

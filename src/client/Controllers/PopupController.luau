@@ -1,47 +1,116 @@
 --!strict
--- Short centre pop-ups (concept 10.2, #90, ADR 0008), e.g. "MAX!", "+3.4K", "New Pet!" once the
--- features that trigger them exist (#109, #38, #41). Display only.
--- Two ways in, both with a text key from Config.Ui.PopupTexts and optional numbers (never free
--- text): PopupController.show() for client callers, and the server-to-client Popup remote that
--- PopupService fires. Nothing is sent to the server.
--- A Place HUD attaches its ScreenGui and places the pop-up from Layout.popup. Until a HUD
--- attaches (Arena: #91), pop-ups are dropped, so this controller shows nothing there.
+-- Short centre pop-ups (concept 10.2, #90, ADR 0008, look and layout in ADR 0020 "Pop-ups").
+-- Display only, nothing is sent to the server. Three ways in:
+--   show(key, numbers)  a text key of Config.Ui.PopupTexts with up to two numbers. The server's
+--                       Popup remote (PopupService) ends here too, so the server sends no free text.
+--   banner(rarity)      a Legendary or Secret moment.
+--   message(spec)       a client text that stays until its owner replaces or closes it, e.g. a
+--                       teleport that is being tried again.
+-- Timed pop-ups wait for each other (PopupQueue); a message shows whenever none of them does.
+-- A Place HUD attaches its ScreenGui and reports its layout with place(). Until a HUD attaches
+-- (Arena: #91) timed pop-ups are dropped; a message then gets its own ScreenGui.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local UiFolder = script.Parent.Parent:WaitForChild("Ui")
 local Components = require(UiFolder:WaitForChild("Components"))
 local Layout = require(UiFolder:WaitForChild("Layout"))
+local PopupLook = require(UiFolder:WaitForChild("PopupLook"))
 local PopupQueue = require(UiFolder:WaitForChild("PopupQueue"))
+local PopupShape = require(UiFolder:WaitForChild("PopupShape"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
+local MenuController = require(script.Parent:WaitForChild("MenuController"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local SharedConfig = Shared:WaitForChild("Config")
+local FindsConfig = require(SharedConfig:WaitForChild("Finds")) :: any
+local NetConfig = require(SharedConfig:WaitForChild("Net")) :: any
+local PopupUi = require(SharedConfig:WaitForChild("PopupUi")) :: any
 local Net = require(Shared:WaitForChild("Net")) :: any
-local NetConfig = require(Shared:WaitForChild("Config"):WaitForChild("Net")) :: any
 local NumberFormat = require(Shared:WaitForChild("NumberFormat")) :: any
 local PopupText = require(Shared:WaitForChild("PopupText"))
+local Rarity = require(Shared:WaitForChild("Rarity")) :: any
 
 local Ui = Theme.Config
 
 local REMOTE = "Popup"
-local LABEL_NAME = "Popup"
+local POPUP_NAME = "Popup"
 
-type Entry = { text: string, autoLocalize: boolean }
+type Entry = PopupLook.Entry
+
+-- `kind` is a key of Config.PopupUi.Kinds: "Waiting" (turning icon), "Cooldown" (clock), "Failed",
+-- "Warning", "Success", "Info" or "Gain". `autoLocalize` is false for a text with a value.
+export type MessageSpec = {
+	kind: string,
+	text: string,
+	seconds: number?, -- nil: stays until set() or close()
+	icon: string?,
+	autoLocalize: boolean?,
+}
+export type Message = {
+	-- Shows something else in its place, e.g. "Failed" after "Waiting". Returns false, and does
+	-- nothing, once another message replaced it.
+	set: (spec: MessageSpec) -> boolean,
+	close: () -> (),
+}
+export type BannerOptions = { text: string?, autoLocalize: boolean?, seconds: number? }
 
 local PopupController = {}
 
 local queue = PopupQueue.new(Ui.Popup.DurationSeconds, Ui.Popup.MaxQueued) :: PopupQueue.PopupQueue<Entry>
-local label: TextLabel? = nil
+local popup: Components.Popup? = nil
+local shown: Entry? = nil
+local hasHud = false
+local fallbackGui: ScreenGui? = nil
 local timerToken = 0
+local messageToken = 0
+local messageEntry: Entry? = nil
 local started = false
+local mutedUntil: { [string]: number } = {}
+
+-- The layout the HUD reported last, extra parts by name, and whether a window is open.
+local screen: Layout.Screen? = nil
+local hudParts: { Layout.Rect } = {}
+local extraParts: { [string]: Layout.Rect } = {}
+local windowOpen = false
+local area: Layout.PopupLayout? = nil
+
+local function position(width: number)
+	local current, space = popup, area
+	if current and space then
+		local x = PopupShape.left(space.rect, space.centre, width)
+		current.root.Position = UDim2.fromOffset(x, space.rect.y)
+	end
+end
+
+-- The pop-up's space, for `entry`: a rarity with a text under it needs two lines.
+local function layout(entry: Entry?)
+	local current, size = popup, screen
+	if current == nil or size == nil then
+		return
+	end
+	local avoid = table.clone(hudParts)
+	for _, part in extraParts do
+		table.insert(avoid, part)
+	end
+	local needed = if entry and entry.rarity and entry.text then PopupUi.Shape.RarityHeight else nil
+	local space = Layout.popup(size, Ui, avoid, windowOpen, needed)
+	area = space
+	current.limit(space.rect.width, space.rect.height, Layout.scale(size, Ui))
+	position(current.root.Size.X.Offset)
+end
 
 local function render()
 	local entry = queue.current(os.clock())
-	local current = label
-	if current then
-		current.Visible = entry ~= nil
+	local current = popup
+	if current and entry ~= shown then
+		shown = entry
 		if entry then
-			current.AutoLocalize = entry.autoLocalize
-			current.Text = entry.text
+			layout(entry)
+			current.show(entry)
+		else
+			current.hide()
 		end
 	end
 	local endsAt = queue.endsAt()
@@ -56,11 +125,54 @@ local function render()
 	end
 end
 
--- Shows Config.Ui.Text[key] with {1}, {2} replaced by `numbers` (NumberFormat.number). Returns
--- false, and shows nothing, for a key outside Config.Ui.PopupTexts, wrong numbers, or while
--- no HUD is attached.
-function PopupController.show(key: string, numbers: { number }?): boolean
-	if label == nil then
+local function build(gui: ScreenGui)
+	if popup then
+		popup.root:Destroy()
+	end
+	local created = Components.Popup.new(POPUP_NAME, Ui.ZIndex.Popup, position)
+	created.root.Parent = gui
+	popup = created
+	shown = nil
+	layout(shown)
+	render()
+end
+
+-- A ScreenGui for messages in a Place without a HUD.
+local function ensureGui()
+	if popup then
+		return
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = PopupUi.FallbackGuiName
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = false
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = Ui.DisplayOrder.Hud
+	local function measure()
+		local size = gui.AbsoluteSize
+		if not hasHud and size.X > 0 and size.Y > 0 then
+			screen = { width = size.X, height = size.Y, touch = UserInputService.TouchEnabled }
+			layout(shown)
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(measure)
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	fallbackGui = gui
+	build(gui)
+	measure()
+end
+
+-- Shows Config.Ui.Text[key] with {1}, {2} replaced by `numbers` (NumberFormat.number), in the look
+-- of Config.PopupUi.Keys, for `seconds` (default Config.Ui.Popup.DurationSeconds, banners
+-- BannerSeconds). Returns false, and shows nothing, for a key outside Config.Ui.PopupTexts, wrong
+-- numbers, a muted key, or while no HUD is attached.
+function PopupController.show(key: string, numbers: { number }?, seconds: number?): boolean
+	if not hasHud then
+		return false
+	end
+	local mutedTo = mutedUntil[key]
+	if mutedTo and os.clock() < mutedTo then
 		return false
 	end
 	local list = numbers or {}
@@ -69,30 +181,123 @@ function PopupController.show(key: string, numbers: { number }?): boolean
 		warn(`[PopupController] refused pop-up {tostring(key)}`)
 		return false
 	end
-	queue.push({ text = text, autoLocalize = not PopupText.hasNumbers(key, Ui) }, os.clock())
+	local entry = PopupLook.entry(key, text, PopupText.hasNumbers(key, Ui), PopupUi, FindsConfig, Rarity.get)
+	local banner = PopupLook.isBanner(entry, PopupUi)
+	queue.push(entry, os.clock(), {
+		seconds = seconds or if banner then PopupUi.BannerSeconds else nil,
+		keep = banner,
+	})
 	render()
 	return true
 end
 
--- Creates the pop-up label in a Place HUD's ScreenGui. One HUD per Place; a second attach moves
--- the pop-up to the new gui.
-function PopupController.attach(gui: ScreenGui)
-	if label then
-		label:Destroy()
+-- A banner with the rarity's stars or crown and name, and `text` under it if given. Waits its turn
+-- like show(). For "Legendary" and "Secret" (Config.PopupUi.Banners); any other rarity is an error.
+function PopupController.banner(rarityId: string, options: BannerOptions?): boolean
+	assert(PopupUi.Banners[rarityId], `PopupController: no banner for rarity {tostring(rarityId)}`)
+	if not hasHud then
+		return false
 	end
-	local created = Components.popup(LABEL_NAME)
-	created.Parent = gui
-	label = created
+	local given: BannerOptions = options or {}
+	local entry: Entry = {
+		kind = "Success",
+		rarity = rarityId,
+		text = given.text,
+		autoLocalize = given.autoLocalize,
+	}
+	queue.push(entry, os.clock(), { seconds = given.seconds or PopupUi.BannerSeconds, keep = true })
+	render()
+	return true
+end
+
+local function checkKind(spec: MessageSpec)
+	assert(PopupUi.Kinds[spec.kind], `PopupController: unknown kind {tostring(spec.kind)}`)
+end
+
+-- Shows a message that stays, or a timed one with `seconds`. There is one message at a time: a new
+-- one replaces the old. Client texts only; a server sends a key and the client picks the text.
+function PopupController.message(spec: MessageSpec): Message
+	checkKind(spec)
+	messageToken += 1
+	local mine = messageToken
+
+	local function clear()
+		queue.setMessage(nil)
+		if messageEntry then
+			queue.remove(messageEntry, os.clock())
+			messageEntry = nil
+		end
+	end
+
+	local function set(nextSpec: MessageSpec): boolean
+		if mine ~= messageToken then
+			return false
+		end
+		checkKind(nextSpec)
+		ensureGui()
+		clear()
+		local entry: Entry = {
+			kind = nextSpec.kind,
+			text = nextSpec.text,
+			icon = nextSpec.icon,
+			autoLocalize = nextSpec.autoLocalize,
+		}
+		messageEntry = entry
+		if nextSpec.seconds then
+			queue.push(entry, os.clock(), { seconds = nextSpec.seconds, keep = true, first = true })
+		else
+			queue.setMessage(entry)
+		end
+		render()
+		return true
+	end
+	set(spec)
+
+	return table.freeze({
+		set = set,
+		close = function()
+			if mine == messageToken then
+				clear()
+				render()
+			end
+		end,
+	})
+end
+
+-- Keeps the pop-ups of one text key away for `seconds`, and takes away those that show or wait, for
+-- a feature that shows the same thing itself. It ends by itself.
+function PopupController.mute(key: string, seconds: number)
+	local now = os.clock()
+	mutedUntil[key] = math.max(mutedUntil[key] or 0, now + seconds)
+	queue.removeWhere(function(entry: Entry)
+		return entry.key == key
+	end, now)
 	render()
 end
 
--- Called by the HUD's relayout with Layout.popup(...).rect.
-function PopupController.place(rect: Layout.Rect, scale: number)
-	local current = label
-	if current then
-		Components.place(current, rect)
-		Components.scaleText(current, scale)
+-- Builds the pop-up in a Place HUD's ScreenGui. One HUD per Place; a second attach moves the
+-- pop-up to the new gui.
+function PopupController.attach(gui: ScreenGui)
+	hasHud = true
+	build(gui)
+	if fallbackGui then
+		fallbackGui:Destroy()
+		fallbackGui = nil
 	end
+end
+
+-- Called by the HUD's relayout with the screen and every HUD part on it. The pop-up stays clear of
+-- them, of the touch zones and of an open window (Layout.popup).
+function PopupController.place(size: Layout.Screen, parts: { Layout.Rect })
+	screen = size
+	hudParts = parts
+	layout(shown)
+end
+
+-- One more part to stay clear of, e.g. a card that shows only now and then; nil takes it away.
+function PopupController.avoid(name: string, part: Layout.Rect?)
+	extraParts[name] = part
+	layout(shown)
 end
 
 function PopupController.Start()
@@ -109,5 +314,10 @@ function PopupController.Start()
 		PopupController.show(key, numbers :: { number })
 	end)
 end
+
+MenuController.onWindowsChanged(function(anyOpen: boolean)
+	windowOpen = anyOpen
+	layout(shown)
+end)
 
 return PopupController
