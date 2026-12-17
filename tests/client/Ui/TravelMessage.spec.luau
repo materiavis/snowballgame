@@ -97,6 +97,56 @@ return T.suite("Travel message (ADR 0025)", function(test)
 		T.equal(text(s), nil, "and at the latest after MessageMaxSeconds")
 	end)
 
+	test("the profile back right after a notice ends the message, if no attempt gave it away", function()
+		local s = start("simulator", PHONE, "Failed")
+		s.notice("TeleportRetry")
+		s.h.advance(0.2)
+		s.set("DataLoadStatus", "Loaded")
+		s.h.advance(GRACE + 0.1)
+		T.equal(text(s, "simulator"), nil)
+	end)
+
+	test("Studio: a retry that works ends its message, though no change of the status is seen", function()
+		for _, fires in { false, true } do
+			local s = start()
+			s.set("TravelState", "Waiting")
+			s.notice("TeleportRetry")
+			s.h.advance(Travel.TeleportRetryBase)
+			s.set("TravelState", "Teleporting")
+			if fires then
+				s.set("DataLoadStatus", "Loaded") -- given away and taken back: the same value again
+			end
+			T.equal(text(s), Travel.Messages.TeleportRetry)
+			s.set("TravelState", "Done")
+			s.h.advance(GRACE + 0.1)
+			T.equal(text(s), nil)
+		end
+	end)
+
+	test("the same status again right after a notice does not end the message", function()
+		local s = start()
+		s.notice("TeleportRetry")
+		s.set("DataLoadStatus", "Loaded")
+		s.h.advance(Travel.TeleportRetryBase)
+		T.equal(text(s), Travel.Messages.TeleportRetry)
+	end)
+
+	test("once the second save has worked it says teleporting, also from a portal", function()
+		for _, portal in { "", "Travelling" } do
+			local s = start()
+			s.set("PortalState", portal)
+			s.notice("SaveRetry")
+			s.h.advance(Travel.SaveRetryDelay)
+			T.equal(text(s), Travel.Messages.SaveRetry)
+			s.set("DataLoadStatus", "Teleported")
+			T.equal(text(s), Ui.Text.PortalTravelling)
+			s.set("DataLoadStatus", "Loaded")
+			s.notice("TeleportFailed")
+			s.h.advance(Travel.MessageSeconds + 0.1)
+			T.equal(text(s), nil)
+		end
+	end)
+
 	test("the load failure in the Simulator goes when the progress is there after all", function()
 		local s = start("simulator", PHONE, "Failed")
 		s.notice("LoadFailedReturn")
@@ -151,9 +201,9 @@ return T.suite("Travel message (ADR 0025)", function(test)
 
 	test("beside an open window every message is readable on phones held sideways", function()
 		for _, size in { SMALLEST, HudSetup.SMALL, PHONE, HudSetup.DESKTOP } do
+			local s = start("simulator", size)
+			s.menu.open("Upgrades")
 			for key, message in Travel.Messages do
-				local s = start("simulator", size)
-				s.menu.open("Upgrades")
 				s.notice(key)
 				T.equal(text(s, "simulator"), message)
 				local label = s.gui("SimulatorHud"):FindFirstChild("Popup"):FindFirstChild("Text", true)
@@ -173,8 +223,8 @@ return T.suite("Travel message (ADR 0025)", function(test)
 
 	test("every message at the edge sizes: readable, also 40 % longer, and clear of HUD and controls", function()
 		for _, size in { SMALLEST, HudSetup.SMALL, PHONE, HudSetup.DESKTOP } do
+			local s = start("simulator", size)
 			for key, message in Travel.Messages do
-				local s = start("simulator", size)
 				s.notice(key)
 				T.equal(text(s, "simulator"), message)
 				local gui = s.gui("SimulatorHud")

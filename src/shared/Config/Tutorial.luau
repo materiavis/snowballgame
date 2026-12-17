@@ -83,12 +83,13 @@ local Tutorial = {
 		EdgeColour = "Outline", -- round every yellow part, so it stands out on snow
 		Edge = 2, -- px of that edge, not scaled
 		PulseSeconds = 1.2,
-		PulseTransparency = 0.6, -- of a pulsing part at its faintest
+		PulseTransparency = 0.5, -- of a pulsing part at its faintest; 3:1 against its dark edge
 		-- Controls glyph: key caps (W A S D) or a stick.
 		KeySize = 44,
 		KeyGap = 6,
 		KeyRadius = 10,
 		KeyTextShare = 0.54, -- letter size in key sizes
+		MinLetter = 14, -- px; a symbol that would need a smaller letter goes elsewhere
 		KeyPress = 3, -- how far the pressed key goes down
 		StickSize = 96,
 		StickKnobFraction = 0.45,
