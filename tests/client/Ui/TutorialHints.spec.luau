@@ -22,6 +22,16 @@ local function start(place: any, size: any, active: string): TutorialSetup.Setup
 	return TutorialSetup.start(place, size, attributes)
 end
 
+-- One Simulator per size with both hints, for the tests that only change the device.
+local running: { [any]: TutorialSetup.Setup } = {}
+local function shared(size: any, input: string): TutorialSetup.Setup
+	local s = running[size] or start("simulator", size, "ZoneMove,UpgradesButton")
+	running[size] = s
+	s.device(input)
+	s.settle()
+	return s
+end
+
 local function hints(s: TutorialSetup.Setup): any
 	return s.gui("TutorialHints")
 end
@@ -128,9 +138,7 @@ return T.suite("Tutorial hints (ADR 0025)", function(test)
 	test("real parts at the edge sizes: on the button, off every other part, pop-ups stay away", function()
 		for _, size in EDGES do
 			for _, input in if size.touch then { TOUCH, KEYS, PAD } else { KEYS, PAD } do
-				local s = start("simulator", size, "UpgradesButton")
-				s.device(input)
-				s.settle()
+				local s = shared(size, input)
 				local hud = s.gui("SimulatorHud")
 				local at = `{HudSetup.name(size)} {input}`
 				local point, key = hints(s):FindFirstChild("PointAt"), hints(s):FindFirstChild("MenuKey")
@@ -154,12 +162,13 @@ return T.suite("Tutorial hints (ADR 0025)", function(test)
 						end
 					end
 				end
-				s.popup.message({ kind = "Failed", text = "Teleport failed. You stay here." })
+				local message = s.popup.message({ kind = "Failed", text = "Teleport failed. You stay here." })
 				s.settle()
 				local popup = rectOf(s, hud:FindFirstChild("Popup"))
 				for name, r in parts :: { [string]: any } do
 					T.equal(Layout.overlaps(r, popup), false, `{at}: pop-up over {name}`)
 				end
+				message.close()
 			end
 		end
 	end)
@@ -177,9 +186,7 @@ return T.suite("Tutorial hints (ADR 0025)", function(test)
 		local dark = Ui.Colours[Tutorial.Display.EdgeColour]
 		for _, size in EDGES do
 			for _, input in { TOUCH, KEYS, PAD } do
-				local s = start("simulator", size, "ZoneMove,UpgradesButton")
-				s.device(input)
-				s.settle()
+				local s = shared(size, input)
 				local edges, letters = 0, 0
 				for _, item in hints(s):GetDescendants() do
 					local at = `{HudSetup.name(size)} {input} {item.Name}`
@@ -215,6 +222,61 @@ return T.suite("Tutorial hints (ADR 0025)", function(test)
 				-- W A S D and U; the L of the stick; nothing to read on touch.
 				T.equal(letters, if input == KEYS then 5 elseif input == PAD then 1 else 0, input)
 				T.isTrue(edges >= 2, `{HudSetup.name(size)} {input}: dark edges {edges}`)
+			end
+		end
+	end)
+
+	test("D-pad: the whole arm of the direction is lit, with 3:1 to the dark at every moment", function()
+		for _, size in EDGES do
+			local s = shared(size, PAD)
+			local at = HudSetup.name(size)
+			local pad = hints(s):FindFirstChild("DPad", true)
+			local lit = rectOf(s, pad:FindFirstChild("LitRight"))
+			local across, down = rectOf(s, pad:FindFirstChild("Across")), rectOf(s, pad:FindFirstChild("Down"))
+			T.near(lit.x, down.x + down.width, 1e-6, `{at}: from the middle`)
+			T.near(lit.x + lit.width, across.x + across.width, 1e-6, `{at}: to the end of the arm`)
+			T.near(lit.y, across.y, 1e-6, at)
+			T.near(lit.height, across.height, 1e-6, `{at}: full width`)
+			local face, edge = rectOf(s, pad:FindFirstChild("Face")), rectOf(s, pad:FindFirstChild("LitEdge"))
+			T.isTrue(edge.x + edge.width < face.x + face.width, `{at}: the white cap goes round it`)
+
+			T.equal(pad:FindFirstChild("LitRight").BackgroundTransparency, 0, at)
+			for _, tween in s.h.tweens() do
+				T.equal(tween.Instance:IsDescendantOf(pad), false, `{at}: nothing on the D-pad pulses`)
+			end
+			T.isTrue(contrast(pad:FindFirstChild("LitRight").BackgroundColor3, Ui.Colours.Outline, 1) >= 3, at)
+		end
+	end)
+
+	test("a pulsing yellow part keeps 3:1 to its dark edge at its faintest", function()
+		local faint = Tutorial.Display.PulseTransparency
+		local yellow, dark = Ui.Colours.Max, Ui.Colours.Outline
+		local mixed = {}
+		for index = 1, 3 do
+			mixed[index] = (yellow[index] * (1 - faint) + dark[index] * faint) / 255
+		end
+		local ratio = contrast({ R = mixed[1], G = mixed[2], B = mixed[3] }, dark, 1)
+		T.isTrue(ratio >= 3, `{ratio}`)
+	end)
+
+	test("the knob with its edge stays inside the yellow ring at the top of its way", function()
+		for _, size in EDGES do
+			for _, input in { TOUCH, PAD } do
+				local s = shared(size, input)
+				local knob = hints(s):FindFirstChild("Knob", true)
+				local goal: any = nil
+				for _, tween in s.h.tweens() do
+					if tween.Instance == knob then
+						goal = tween.Goal.Position
+					end
+				end
+				T.isTrue(goal and goal.Y.Offset < 0, "moves up")
+				knob.Position = goal
+				-- The ring's stroke lies outside the base.
+				local base, top = rectOf(s, hints(s):FindFirstChild("Base", true)), rectOf(s, knob)
+				local at = `{HudSetup.name(size)} {input}: {top.y - base.y}`
+				T.isTrue(top.y - Tutorial.Display.Edge >= base.y, at)
+				T.isTrue(top.y - Tutorial.Display.Edge <= base.y + 2, `{at}: up to the ring`)
 			end
 		end
 	end)
