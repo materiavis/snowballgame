@@ -127,7 +127,7 @@ local Finds = {
 		-- (1 crown -> a round disc, 5 stars -> a pill).
 		GlyphAspect = 1,
 		SizeStuds = 2.5, -- largest dimension of a model, diameter of a placeholder
-		-- Not read since ADR 0026 (look of the first placeholder).
+		-- The markers do not read these three (look of the first placeholder, before ADR 0026).
 		StrokeThickness = 2,
 		CornerShare = 0.5,
 		SymbolHeightShare = 0.4,

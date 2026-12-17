@@ -389,6 +389,45 @@ return T.suite("Find markers (#197, ADR 0026)", function(test)
 		T.equal(#s.terrain:GetChildren(), 0)
 	end)
 
+	test("a token stands just over the snow, and its plate over the token", function()
+		local s = start(844, 390, true)
+		local gui = s.spawn(1, "PineCone")
+		T.equal(gui.SizeOffset.X, 0)
+		T.equal(gui.SizeOffset.Y, 0.5, "its lower edge is the anchor, so nothing is in the ground")
+		local bottom = gui.Parent.WorldPosition.Y
+		T.near(bottom, Visual.HeightAboveGround - Visual.SizeStuds / 2, 1e-3)
+		T.isTrue(bottom >= 0, "over the point")
+		local canvas = draw(s.h, gui, 20)
+		local _, y, _, height = s.h.rect(find(canvas, "Token"))
+		T.near(y + height, canvas.AbsoluteSize.Y, 1e-3, "the token is at the lower edge")
+	end)
+
+	test("in the ball: a plate stands outside its model, on the model's own place", function()
+		local s = start(844, 390, true)
+		local ball = s.ball(4)
+		for _, id in IDS do
+			s.send("Collect", nil, id)
+		end
+		for _, diameter in { 4, 12.46 } do
+			ball.Size = roblox.Vector3.one * diameter
+			s.h.fire(ball, "prop:Size")
+			local size = FindView.inBallSize(Visual, diameter)
+			for index, id in IDS do
+				local attachment = ball:FindFirstChild(`FindInBall_{index}`)
+				local d = FindView.inBallDirection(index, Visual.MaxInBall)
+				local direction = roblox.Vector3.new(d.x, d.y, d.z)
+				T.near(attachment.Position.Unit:Dot(direction), 1, 1e-4, `{id}: its direction`)
+				if Visual.Templates[id] then
+					-- Every model of the kit is as high as it is large.
+					local top = diameter / 2 + size * (1 - Visual.InBallSinkShare)
+					local lower = attachment.Position.Magnitude - attachment.FindBillboard.Size.Y.Scale / 2
+					T.near(lower, top + Visual.MarkerGap, 1e-3, `{id}: over the model's top`)
+					T.equal(attachment.FindBillboard.SizeOffset.Y, 0, "centred on the attachment")
+				end
+			end
+		end
+	end)
+
 	test("in the ball: every find keeps its rarity's colour and its stars or the crown", function()
 		for _, withoutKit in { false, true } do
 			local s = start(844, 390, true, withoutKit)
