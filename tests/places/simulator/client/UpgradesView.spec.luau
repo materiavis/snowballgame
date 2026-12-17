@@ -7,6 +7,7 @@ local fs = require("@lune/fs")
 local T = require("../../../TestKit")
 local E = require("../../../helpers/Economy")
 local Ui = require("../../../../src/shared/Config/Ui")
+local UpgradeUi = require("../../../../src/shared/Config/UpgradeUi")
 local Layout = require("../../../../src/client/Ui/Layout")
 local UpgradesView = require("../../../../src/places/simulator/client/SimulatorHudController/UpgradesView")
 
@@ -26,7 +27,7 @@ local function input(levels: { [string]: any }, coins: any, status: any?, upgrad
 		upgrades = upgrades or Upgrades,
 		formulas = E.Upgrades,
 		formatPrice = E.NumberFormat.price,
-		ui = Ui,
+		ui = { Text = Ui.Text, UpgradeRows = UpgradeUi.UpgradeRows },
 		status = if status == nil then "Loaded" else status,
 		coins = coins,
 		levels = levels,
@@ -44,12 +45,12 @@ local function byId(rows: { UpgradesView.Row }): { [string]: UpgradesView.Row }
 end
 
 return T.suite("Upgrades window rows (7.8)", function(test)
-	test("AC1: one row per upgrade, in Config order, with a name from Config.Ui", function()
+	test("AC1: one row per upgrade, in Config order, with a name from Config.UpgradeUi", function()
 		local rows = UpgradesView.rows(input(ZERO, 0))
 		T.equal(#rows, 5)
 		for index, id in Upgrades.Order do
 			T.equal(rows[index].id, id)
-			T.equal(rows[index].name, Ui.UpgradeRows[id].Name)
+			T.equal(rows[index].name, UpgradeUi.UpgradeRows[id].Name)
 		end
 	end)
 
@@ -141,7 +142,7 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 				T.equal(row.priceText, Ui.Text.UpgradeComingSoon)
 				T.equal(row.priceText, "Coming soon")
 				T.equal(row.missingText, nil)
-				T.equal(row.name, Ui.UpgradeRows[id].Name, "still listed by name")
+				T.equal(row.name, UpgradeUi.UpgradeRows[id].Name, "still listed by name")
 				T.equal(row.levelText, "0/100")
 			end
 			for _, id in { "growth", "walkSpeed", "sellValue", "stability" } do
@@ -193,9 +194,12 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 		)
 		T.isTrue(string.find(panel, 'elseif row.state == "TooFewCoins" and row.missingText then', 1, true) ~= nil)
 		T.isTrue(string.find(panel, '"MissingAmount"', 1, true) ~= nil, "named label for playtests")
-		T.isTrue(string.find(panel, "Ui.UpgradesWindow.MissingMessageSeconds", 1, true) ~= nil, "duration from config")
+		T.isTrue(
+			string.find(panel, "UpgradeUi.UpgradesWindow.MissingMessageSeconds", 1, true) ~= nil,
+			"duration from config"
+		)
 		T.isTrue(string.find(panel, 'view.buy:SetAttribute("State", row.state)', 1, true) ~= nil, "state readable")
-		T.equal(Ui.UpgradesWindow.MissingMessageSeconds, 2)
+		T.equal(UpgradeUi.UpgradesWindow.MissingMessageSeconds, 2)
 		T.equal(Ui.Text.UpgradeNeedMore, "Need {amount} more")
 	end)
 
@@ -210,7 +214,7 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 			local button = Layout.button(screen, Ui)
 			local scale = Layout.scale(screen, Ui)
 			local width = window.rect.width - 2 * window.padding
-			local r = UpgradesView.layout(width, button, scale, Ui)
+			local r = UpgradesView.layout(width, button, scale, UpgradeUi)
 			local label = `{screen.width}x{screen.height}`
 			T.isTrue(r.buy.width >= Ui.MinTouchTarget, `{label}: buy width {r.buy.width}`)
 			T.isTrue(r.buy.height >= Ui.MinTouchTarget, `{label}: buy height {r.buy.height}`)

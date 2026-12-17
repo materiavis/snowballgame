@@ -9,12 +9,14 @@
 -- Panel.Title, Panel.Price, Panel.Odds.<Rarity>.{Pet, Rarity, Chance}, Panel.MissingAmount,
 -- Panel.Closed and Reveal.{Egg, Status, PetName, Rarity, Bonus}.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Client = script.Parent.Parent.Parent
 local UiFolder = Client:WaitForChild("Ui")
 local Components = require(UiFolder:WaitForChild("Components"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
+local PetUi = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("PetUi")) :: any
 
 local Ui = Theme.Config
 
@@ -48,7 +50,7 @@ local function line(name: string, size: number, options: any?): TextLabel
 end
 
 function EggLabel.new(parent: Instance, adornee: Instance, egg: number, offset: Vector3): Label
-	local cfg = Ui.EggStationLabel
+	local cfg = PetUi.EggStationLabel
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "EggStationLabel"
 	gui:SetAttribute("EggIndex", egg)
@@ -243,7 +245,7 @@ function EggLabel.new(parent: Instance, adornee: Instance, egg: number, offset: 
 			rarityLabel.Text = view.rarityText
 			rarityLabel.TextColor3 = tint
 			bonus.Text = view.bonusText
-			reveal.BackgroundColor3 = Theme.Surface:Lerp(tint, 0.35)
+			reveal.BackgroundColor3 = Theme.Surface:Lerp(Theme.rarityFillOf(view.rgb), 0.35)
 			petName.Visible = true
 			rarityLabel.Visible = true
 			bonus.Visible = true

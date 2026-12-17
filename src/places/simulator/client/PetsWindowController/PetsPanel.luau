@@ -20,6 +20,7 @@ local Layout = require(UiFolder:WaitForChild("Layout"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PetsConfig = require(Shared:WaitForChild("Config"):WaitForChild("Pets")) :: any
+local PetUi = require(Shared:WaitForChild("Config"):WaitForChild("PetUi")) :: any
 local Net = require(Shared:WaitForChild("Net")) :: any
 local PetCatalogue = require(Shared:WaitForChild("PetCatalogue")) :: any
 local PetCodec = require(Shared:WaitForChild("PetCodec"))
@@ -41,14 +42,14 @@ local deps = {
 	catalogue = PetCatalogue,
 	rarity = Rarity,
 	text = Ui.Text,
-	multiplierDecimals = Ui.PetsWindow.MultiplierDecimals,
+	multiplierDecimals = PetUi.PetsWindow.MultiplierDecimals,
 }
 
 function PetsPanel.build(content: Frame): Panel
 	local player = Players.LocalPlayer
 	local names = PetsConfig.Attributes
 	local z = Ui.ZIndex.Window + 2
-	local cfg = Ui.PetsWindow
+	local cfg = PetUi.PetsWindow
 
 	local header = Instance.new("Frame")
 	header.Name = "Header"

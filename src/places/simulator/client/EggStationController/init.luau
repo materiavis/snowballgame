@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local EggsConfig = require(Config:WaitForChild("Eggs")) :: any
 local MapConfig = require(Config:WaitForChild("Map")) :: any
+local PetUi = require(Config:WaitForChild("PetUi")) :: any
 local UiConfig = require(Config:WaitForChild("Ui")) :: any
 local Formulas = require(Shared:WaitForChild("Formulas")) :: any
 local Net = require(Shared:WaitForChild("Net")) :: any
@@ -39,7 +40,7 @@ local viewDeps = {
 	catalogue = PetCatalogue,
 	rarity = Rarity,
 	text = UiConfig.Text,
-	multiplierDecimals = UiConfig.PetsWindow.MultiplierDecimals,
+	multiplierDecimals = PetUi.PetsWindow.MultiplierDecimals,
 }
 
 local function stationOf(prompt: Instance): Instance?
@@ -102,7 +103,7 @@ function EggStationController.Start()
 		end
 		local anchor = station:FindFirstChild(MapConfig.LabelAnchorName, true)
 		local adornee: Instance = primary
-		local offset = UiConfig.EggStationLabel.OffsetStuds
+		local offset = PetUi.EggStationLabel.OffsetStuds
 		local studs = Vector3.new(offset[1], offset[2], offset[3])
 		if anchor and anchor:IsA("Attachment") then
 			adornee = anchor
