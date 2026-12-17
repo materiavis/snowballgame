@@ -17,6 +17,7 @@ export type Setup = {
 	setWorkspace: (attribute: string, value: any) -> (),
 	setOn: (item: any, attribute: string, value: any) -> (),
 	now: () -> number, -- server time
+	notice: (key: string) -> (), -- the server's TravelNotice
 	advance: (seconds: number) -> (),
 	add: (tag: string, item: any) -> (),
 	remove: (tag: string, item: any) -> (),
@@ -103,14 +104,15 @@ function LobbySignSetup.start(size: Size, attributes: { [string]: any }?): Setup
 		end,
 	}
 	h.stubs["src/shared/Net/init.luau"] = {
-		waitForRemote = function()
-			return nil
+		waitForRemote = function(name: string): any
+			return if name == "TravelNotice" then { OnClientEvent = signal(name) } else nil
 		end,
 	}
 	h.screenSize.width, h.screenSize.height = size.width, size.height
 	for _, name in { "LobbyHudController", "PortalController", "NewsBoardController" } do
 		h.load(`Client/LobbyControllers/{name}`).Start()
 	end
+	h.load("Client/Controllers/TravelController").Start()
 
 	local function look(cframe: any, viewHeight: number)
 		local size2 = roblox.Vector2.new(viewHeight * 16 / 9, viewHeight)
@@ -178,6 +180,9 @@ function LobbySignSetup.start(size: Size, attributes: { [string]: any }?): Setup
 			tell(`-{tag}`, item)
 		end,
 		look = look,
+		notice = function(key: string)
+			tell("TravelNotice", key)
+		end,
 		portal = function(mode: string, withAnchor: boolean?): any
 			local model = roblox.Instance.new("Model")
 			model:SetAttribute(Map.PortalModeAttribute, mode)

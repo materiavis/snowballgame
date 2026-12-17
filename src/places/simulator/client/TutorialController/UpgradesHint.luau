@@ -1,16 +1,27 @@
 --!strict
--- The "first sale" hint (concept 10.1, ADR 0017): a pulsing ring and an arrow at the HUD's
--- Upgrades button and, beside the arrow, the key of the last used device (U, D-pad right, or a
--- tapping finger on touch). The HUD is not changed: the button is found by name
--- (PlayerGui.SimulatorHud.UpgradesButton, ADR 0008) and the hint is drawn in the separate,
--- inert TutorialHints layer with the same insets. Hidden while the Upgrades window is open.
+-- The "first sale" hint (concept 10.1, ADR 0017, 0025): a pulsing ring round the HUD's Upgrades button
+-- with the key of the last used device on its corner (U, D-pad right), or a tapping hand on touch,
+-- and an arrow where the place beside the button is free. The HUD is not changed: the button is
+-- found by name (PlayerGui.SimulatorHud.UpgradesButton, ADR 0008), the places come from the same
+-- Layout.hud, and the hint is drawn in the separate, inert TutorialHints layer with the same
+-- insets. It keeps pop-ups away while it shows, and it hides while a window is open.
 
-local Layout = require(script.Parent.Parent.Parent:WaitForChild("Ui"):WaitForChild("Layout"))
-local TutorialGlyphs = require(script.Parent.Parent.Parent:WaitForChild("Ui"):WaitForChild("TutorialGlyphs"))
-local TutorialHand = require(script.Parent.Parent.Parent:WaitForChild("Ui"):WaitForChild("TutorialHand"))
+local UserInputService = game:GetService("UserInputService")
+
+local Client = script.Parent.Parent.Parent
+local Ui = Client:WaitForChild("Ui")
+local Layout = require(Ui:WaitForChild("Layout"))
+local TutorialGlyphs = require(Ui:WaitForChild("TutorialGlyphs"))
+local TutorialHand = require(Ui:WaitForChild("TutorialHand"))
+local TutorialPlace = require(Ui:WaitForChild("TutorialPlace"))
+local Controllers = Client:WaitForChild("Controllers")
+local MenuController = require(Controllers:WaitForChild("MenuController"))
+local PopupController = require(Controllers:WaitForChild("PopupController"))
 
 local HUD_NAME = "SimulatorHud"
 local BUTTON_NAME = "UpgradesButton"
+local BUTTON_ID = "Upgrades"
+local POPUP_AREA = "TutorialUpgrades" -- name for PopupController.avoid
 
 export type Options = {
 	gui: ScreenGui,
@@ -35,14 +46,7 @@ function UpgradesHint.new(options: Options): Hint
 	local active, windowOpen = false, false
 	local parts: { TutorialHand.Handle } = {}
 	local watched: GuiObject? = nil
-	local connections: { RBXScriptConnection } = {}
-
-	local function clear()
-		for _, part in parts do
-			part.destroy()
-		end
-		table.clear(parts)
-	end
+	local connection: RBXScriptConnection? = nil
 
 	local function button(): GuiObject?
 		local hud = options.hud:FindFirstChild(HUD_NAME)
@@ -50,67 +54,74 @@ function UpgradesHint.new(options: Options): Hint
 		return if found and found:IsA("GuiObject") then found else nil
 	end
 
-	local render: () -> ()
-
-	local function watch(target: GuiObject?)
-		if target == watched then
+	-- `changed`: the hint comes or goes now, so it moves; a redraw does not.
+	local function draw(target: GuiObject?, changed: boolean)
+		local wasShown = #parts > 0
+		local size = gui.AbsoluteSize
+		local ids = MenuController.visibleButtons()
+		local index = table.find(ids, BUTTON_ID)
+		local shows = active and not windowOpen and target ~= nil and target.Visible and size.X > 0 and size.Y > 0
+		for _, part in parts do
+			part.destroy(changed and not shows)
+		end
+		table.clear(parts)
+		if not shows or index == nil then
+			if wasShown then
+				PopupController.avoid(POPUP_AREA, nil)
+			end
+			gui:SetAttribute("TutorialMenuGlyph", "")
 			return
 		end
-		for _, connection in connections do
-			connection:Disconnect()
-		end
-		table.clear(connections)
-		watched = target
-		if target then
-			for _, property in { "AbsolutePosition", "AbsoluteSize", "Visible" } do
-				table.insert(connections, target:GetPropertyChangedSignal(property):Connect(render))
+		local screen = { width = size.X, height = size.Y, touch = UserInputService.TouchEnabled }
+		local hud = Layout.hud(screen, options.ui, #ids)
+		local place = TutorialPlace.button(screen, hud, index, options.ui, display, Layout)
+		local glyph = TutorialGlyphs.menuKey(options.getDevice() :: any, options.ui.Keybinds[BUTTON_ID])
+		table.insert(parts, TutorialHand.pointAt(gui, place, hud.scale, changed))
+		table.insert(parts, TutorialHand.menuKey(gui, glyph, place, hud.scale, changed))
+		PopupController.avoid(POPUP_AREA, place.area)
+		gui:SetAttribute("TutorialMenuGlyph", TutorialGlyphs.describe(glyph))
+	end
+
+	local function render(changed: boolean?)
+		local target = button()
+		if target ~= watched then
+			watched = target
+			if connection then
+				connection:Disconnect()
+				connection = nil
+			end
+			if target then
+				connection = target:GetPropertyChangedSignal("Visible"):Connect(function()
+					render()
+				end)
 			end
 		end
+		draw(target, changed == true)
 	end
 
-	render = function()
-		clear()
-		local target = button()
-		watch(target)
-		local menuGlyph = ""
-		if active and not windowOpen and target and target.Visible and target.AbsoluteSize.X > 0 then
-			local offset = target.AbsolutePosition - gui.AbsolutePosition
-			local r = { x = offset.X, y = offset.Y, width = target.AbsoluteSize.X, height = target.AbsoluteSize.Y }
-			local size = gui.AbsoluteSize
-			local scale = Layout.scale({ width = size.X, height = size.Y, touch = false }, options.ui)
-			table.insert(parts, TutorialHand.pointAt(gui, r, scale, display))
-			local glyph = TutorialGlyphs.menuKey(options.getDevice() :: any, options.ui.Keybinds.Upgrades)
-			local key = math.floor(display.KeySize * scale + 0.5)
-			local gap = math.floor(display.PointerGap * scale + 0.5)
-			local arm = math.floor(display.PointerArmLength * scale + 0.5)
-			local x = r.x + r.width + 3 * gap + arm + key / 2
-			table.insert(parts, TutorialHand.menuKey(gui, glyph, x, r.y + r.height / 2, scale, display))
-			menuGlyph = TutorialGlyphs.describe(glyph)
-		end
-		gui:SetAttribute("TutorialMenuGlyph", menuGlyph)
-	end
-
-	options.onDeviceChanged(function()
-		render()
-	end)
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(render)
-	options.hud.DescendantAdded:Connect(function(child)
-		if child.Name == BUTTON_NAME and active then
+	local function redraw()
+		if active then
 			render()
 		end
-	end)
+	end
+	options.onDeviceChanged(redraw)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(redraw)
+	-- Another button can take the place beside this one.
+	MenuController.onButtonsChanged(redraw)
+	-- The HUD may start after the hints.
+	options.hud.ChildAdded:Connect(redraw)
 
 	return {
 		setActive = function(value: boolean)
 			if value ~= active then
 				active = value
-				render()
+				render(true)
 			end
 		end,
 		setWindowOpen = function(value: boolean)
 			if value ~= windowOpen then
 				windowOpen = value
-				render()
+				render(true)
 			end
 		end,
 		isShown = function(): boolean

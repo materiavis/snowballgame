@@ -11,6 +11,7 @@ local PortalCore = require("../../../../src/places/lobby/server/PortalService/Po
 local LobbySignSetup = require("./LobbySignSetup")
 local Lobby = require("../../../../src/shared/Config/Lobby") :: any
 local PopupUi = require("../../../../src/shared/Config/PopupUi") :: any
+local Travel = require("../../../../src/shared/Config/Travel") :: any
 local Ui = require("../../../../src/shared/Config/Ui") :: any
 
 type Rect = Layout.Rect
@@ -365,6 +366,69 @@ return T.suite("Portal countdown (#198)", function(test)
 				table.concat({ fresh.h.rect(fresh.gui("LobbyHud").Popup) }, " "),
 				name(s)
 			)
+		end
+	end)
+
+	test("a failed portal travel shows exactly one message at every step (with TravelController)", function()
+		local Messages = Travel.Messages
+		for _, s in
+			{ LOW, { width = 640, height = 302, touch = true } :: Size, LobbySignSetup.PHONE, LobbySignSetup.DESKTOP }
+		do
+			for _, kind in { "Teleport", "Save" } do
+				local setup = start(s)
+				local hud = setup.gui("LobbyHud")
+				local function shows(text: string?, step: string)
+					local label = `{kind} {name(s)} {step}`
+					setup.layout()
+					T.equal(hud.Popup.Visible, text ~= nil, label)
+					if text then
+						T.equal(hud.Popup.Body:FindFirstChild("Text").Text, text, label)
+					end
+					T.equal(hud.LoadHint.Visible, false, `{label}: load hint`)
+					T.equal(setup.gui("PortalCountdown").Ring.Visible, false, `{label}: ring`)
+					for _, screen in hud.Parent:GetChildren() do
+						for _, item in screen:GetDescendants() do
+							if item:IsA("TextLabel") and item.Text == text and item.Name ~= "Text" then
+								error(`{label}: a second one, {item:GetFullName()}`)
+							end
+						end
+					end
+				end
+				-- One attempt as DataService and TravelCore report it: a failed save never hands over.
+				local function attempt(key: string)
+					if kind == "Teleport" then
+						setup.set("DataLoadStatus", "Teleported")
+						setup.advance(1)
+						setup.set("DataLoadStatus", "Loaded")
+					end
+					setup.notice(key)
+				end
+				enter(setup, "Travelling", "Singleplayer")
+				shows(Ui.Text.PortalTravelling, "start")
+				if kind == "Teleport" then
+					setup.set("DataLoadStatus", "Teleported")
+					setup.advance(8)
+					shows(Ui.Text.PortalTravelling, "handed over")
+				end
+				for try = 1, 2 do
+					attempt(`{kind}Retry`)
+					shows(Messages[`{kind}Retry`], `retry {try}`)
+					setup.advance(5)
+					shows(Messages[`{kind}Retry`], `retry {try}, later`)
+				end
+				attempt(`{kind}Failed`)
+				enter(setup, "WaitExit", "Singleplayer")
+				shows(Messages[`{kind}Failed`], "failed")
+				local before = { setup.h.rect(hud.Popup) }
+				setup.advance(1)
+				shows(Messages[`{kind}Failed`], "a second later")
+				T.equal(table.concat({ setup.h.rect(hud.Popup) }, " "), table.concat(before, " "), `{name(s)}: shape`)
+				enter(setup, "Idle", "")
+				shows(Messages[`{kind}Failed`], "walked out")
+				setup.advance(Travel.MessageSeconds)
+				setup.h.finishTweens()
+				shows(nil, "over")
+			end
 		end
 	end)
 

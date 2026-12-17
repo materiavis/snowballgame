@@ -229,6 +229,56 @@ function Harness.new(): Harness
 	local modules: { [string]: any } = {}
 	local stubs: { [string]: any } = {}
 	local screenSize = { width = 844, height = 390 }
+	local spawnedThreads: { [thread]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+	local function resume(thread: thread, ...: any)
+		local ok, problem = coroutine.resume(thread, ...)
+		if not ok then
+			error(problem, 0) -- reaches the test
+		end
+	end
+
+	-- A thread of its own, so the callback may wait.
+	local function spawnThread(callback: (...any) -> (), ...: any)
+		local thread = coroutine.create(callback)
+		spawnedThreads[thread] = true
+		resume(thread, ...)
+	end
+
+	-- Anywhere else this would stop the test runner's own thread: nothing resumes it, and the run
+	-- would end there without a failure.
+	local function wait(seconds: number): number
+		local thread = coroutine.running()
+		if not spawnedThreads[thread] then
+			error("RobloxHarness: task.wait outside task.spawn would stop the whole test run", 2)
+		end
+		table.insert(timers, {
+			at = now + seconds,
+			callback = function()
+				resume(thread)
+			end,
+		})
+		coroutine.yield()
+		return seconds
+	end
+
+	local taskLibrary = {
+		-- Runs with the next advance(), also advance(0).
+		defer = function(callback: () -> ())
+			table.insert(timers, { at = now, callback = callback })
+		end,
+		delay = function(seconds: number, callback: (...any) -> (), ...: any)
+			local args = table.pack(...)
+			table.insert(timers, {
+				at = now + seconds,
+				callback = function()
+					callback(table.unpack(args, 1, args.n))
+				end,
+			})
+		end,
+		spawn = spawnThread,
+		wait = wait,
+	}
 
 	local function createTween(_self: any, item: any, info: any, goal: { [string]: any }): any
 		local tween: any = { Completed = newSignal(), Instance = item, Info = info, Goal = goal }
@@ -321,24 +371,7 @@ function Harness.new(): Harness
 					}
 				end,
 			},
-			task = {
-				delay = function(seconds: number, callback: (...any) -> (), ...: any)
-					local args = table.pack(...)
-					table.insert(timers, {
-						at = now + seconds,
-						callback = function()
-							callback(table.unpack(args, 1, args.n))
-						end,
-					})
-				end,
-				-- Runs with the next advance(), also advance(0).
-				defer = function(callback: () -> ())
-					table.insert(timers, { at = now, callback = callback })
-				end,
-				spawn = function(callback: (...any) -> (), ...: any)
-					callback(...)
-				end,
-			},
+			task = taskLibrary,
 		}
 	end
 
@@ -373,6 +406,7 @@ function Harness.new(): Harness
 		fire = function(item: any, name: string, ...: any)
 			signalOf(item, name).fire(...)
 		end,
+		task = taskLibrary,
 		advance = function(seconds: number)
 			now += seconds
 			-- Callbacks may add timers; those wait for the next advance unless already due.

@@ -3,6 +3,7 @@
 -- valid slots, spreads the finds stuck in the ball over its surface, sizes them with the ball,
 -- and shows every rarity with its colour and stars or crown (never colour alone). Source checks:
 -- no part is built (finds are kit clones or billboards), and a sale clears the ball's finds.
+-- What a marker looks like is in FindMarker.spec.
 
 local fs = require("@lune/fs")
 local T = require("../../../TestKit")
@@ -65,22 +66,13 @@ return T.suite("FindController view (7.7, 8.5)", function(test)
 		T.equal(FindView.inBallSize(Visual, 1), Visual.InBallMinStuds)
 		T.near(FindView.inBallSize(Visual, 8), 8 * Visual.InBallShare, 1e-12)
 		T.equal(FindView.inBallSize(Visual, 1000), Visual.InBallMaxStuds)
-		local height = FindView.billboardHeight(Visual, 2)
-		T.near(height * (1 - Visual.SymbolHeightShare), 2, 1e-12, "the disc keeps its size above the stars")
 	end)
 
-	test("8.5: the plate behind a model's stars or crown fits the symbol with padding", function()
-		T.equal(FindView.plateAspect(Visual, 1), 1, "one crown or star: a round disc")
-		local padding = 1 - Visual.PlateSymbolShare
-		for glyphs = 1, 5 do
-			local aspect = FindView.plateAspect(Visual, glyphs)
-			T.isTrue(aspect >= 1, `{glyphs}: never narrower than a circle`)
-			if glyphs > 1 then
-				T.isTrue(aspect > FindView.plateAspect(Visual, glyphs - 1), `{glyphs}: wider with more stars`)
-			end
-			local share = FindView.symbolWidthShare(Visual, glyphs)
-			T.isTrue(share > 0 and share < 1, `{glyphs}: the symbol sits inside the plate`)
-			T.near(aspect * (1 - share), padding, 1e-12, `{glyphs}: same padding at the ends as above and below`)
+	test("8.5: the plate is a round disc for one star or crown and gets wider with the stars", function()
+		T.equal(FindView.plateAspect(Visual, 0), 1, "the crown")
+		T.equal(FindView.plateAspect(Visual, 1), 1)
+		for glyphs = 2, 5 do
+			T.isTrue(FindView.plateAspect(Visual, glyphs) > FindView.plateAspect(Visual, glyphs - 1), `{glyphs}`)
 		end
 	end)
 
@@ -98,24 +90,14 @@ return T.suite("FindController view (7.7, 8.5)", function(test)
 		end
 	end)
 
-	test("the controller builds no parts, marks every find's rarity and draws only its own player", function()
+	test("the controller builds no parts and draws only its own player", function()
 		local source = code(CONTROLLER)
 		local marker = code(MARKER)
 		for _, text in { source, marker } do
 			T.equal(string.find(text, 'Instance.new("Part")', 1, true), nil, "no part (models are kit clones)")
 			T.equal(string.find(text, 'Instance.new("MeshPart")', 1, true), nil)
 		end
-		T.isTrue(string.find(marker, 'Instance.new("BillboardGui")', 1, true) ~= nil)
 		T.isTrue(string.find(source, "attachment.Parent = Workspace.Terrain", 1, true) ~= nil)
-		T.isTrue(string.find(marker, "symbol.Text = info.symbol", 1, true) ~= nil, "stars or crown")
-		T.isTrue(string.find(marker, "symbol.TextColor3 = colour", 1, true) ~= nil, "in the colour under a disc")
-		T.isTrue(string.find(marker, "plate.BackgroundColor3 = fill", 1, true) ~= nil, "on a plate over a model")
-		T.isTrue(string.find(marker, "disc.BackgroundColor3 = fill", 1, true) ~= nil, "and the placeholder disc")
-		T.isTrue(
-			string.find(marker, "fill = Theme.RarityFill[item.Rarity]", 1, true) ~= nil,
-			"surfaces in the full hue"
-		)
-		T.isTrue(string.find(marker, "gui.MaxDistance = Visual.MaxDistance", 1, true) ~= nil)
 		T.isTrue(string.find(source, "<= Visual.MaxDistance", 1, true) ~= nil, "models beyond MaxDistance hidden")
 		T.isTrue(
 			string.find(source, "child:GetAttribute(BallConfig.OwnerAttribute) == player.UserId", 1, true) ~= nil,

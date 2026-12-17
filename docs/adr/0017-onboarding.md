@@ -59,6 +59,8 @@ Rules (`TutorialCore.select`): a hint shows when its Place is this Place, it is 
 
 Client objects: `PlayerGui.TutorialHints.Controls` (attribute `Glyph`), `.PointAt` and `.MenuKey`; `workspace.TutorialPushArrow`, `workspace.TutorialPointer` (attribute `Chevrons`), `workspace.TutorialBeacon`, `workspace.LobbyGuideMultiplayer`, Highlights `TutorialMultiRim` (Multiplayer portal) and `TutorialBarrierPulse` (barrier).
 
+_The look in the next paragraph, "Look (Spielraum 10.1)", is replaced by [ADR 0025](0025-travel-message-and-tutorial-look.md). The inert objects, their ScreenGui and the redraw on a device switch stay._
+
 **Look (Spielraum 10.1).** Guide yellow (the MAX colour), Frames and neon parts only, no image assets. The "hand" is a stylised finger (a rounded white bar). Key caps carry key names (symbols, `AutoLocalize` off); no sentence appears. Every screen object is inert (`Active`, `Selectable`, `Interactable` false) in its own ScreenGui (`DisplayOrder` 12, the HUD's insets), so taps reach the joystick and the HUD, and gamepad selection is unchanged. The touch symbol sits inside the joystick clear zone because it shows the joystick; keyboard and gamepad symbols sit bottom centre under the ball zone. The symbols follow `InputController.onChanged`, so a device switch redraws them at once. The HUD code is not changed: the Upgrades button is found by name.
 
 ### Studio playtest support (Studio at `game.PlaceId == 0` only; live servers skip all of it)

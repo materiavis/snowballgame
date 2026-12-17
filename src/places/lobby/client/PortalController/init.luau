@@ -18,6 +18,7 @@ local Config = Shared:WaitForChild("Config")
 local LobbyConfig = require(Config:WaitForChild("Lobby")) :: any
 local MapConfig = require(Config:WaitForChild("Map")) :: any
 local PopupUi = require(Config:WaitForChild("PopupUi")) :: any
+local TravelConfig = require(Config:WaitForChild("Travel")) :: any
 local LobbyAttributes = require(Shared:WaitForChild("LobbyAttributes"))
 local NumberFormat = require(Shared:WaitForChild("NumberFormat")) :: any
 
@@ -284,6 +285,7 @@ local function startState(player: Player)
 				message.close()
 				message = nil
 			end
+			local wasTravelling = messageText == Ui.Text.PortalTravelling
 			messageText = text
 			fadeToken += 1
 			if status then
@@ -291,10 +293,12 @@ local function startState(player: Player)
 				updateAreas()
 				message = PopupController.message(status)
 			else
-				-- Letting go of the area at once would change the shape of the fading pop-up.
+				-- Letting go of the area at once would change the shape of the pop-up that still shows: the
+				-- fading status, or after a failed travel the answer of TravelController in its place.
+				local answer = if wasTravelling then TravelConfig.MessageSeconds else 0
 				updateAreas()
 				local mine = fadeToken
-				task.delay(PopupUi.Motion.Out + FADE_SPARE, function()
+				task.delay(answer + PopupUi.Motion.Out + FADE_SPARE, function()
 					if mine == fadeToken then
 						keepsMenuClear = false
 						updateAreas()

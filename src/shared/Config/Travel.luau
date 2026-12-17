@@ -58,35 +58,38 @@ local Travel = {
 	-- The portal mode a public Simulator server counts towards (Config.Map.PortalModes).
 	SimulatorMode = "Singleplayer",
 
-	-- On-screen message (owner decision 2026-11-10: simple text, the popup is #91).
-	MessageSeconds = 4,
-	-- Width is a share of the screen, so the label fits a phone in portrait; MessageMaxWidth
-	-- (pixels) keeps it from stretching across wide screens.
-	MessageWidthScale = 0.9,
-	MessageMaxWidth = 520,
-	MessageHeight = 44,
-	MessageTopOffset = 64,
-	MessageTextRGB = { 255, 255, 255 },
-	MessageBackgroundRGB = { 30, 40, 60 },
-	MessageBackgroundTransparency = 0.25,
-	MessageCornerRadius = 10,
-	MessagePadding = 8,
-	MessageDisplayOrder = 10, -- above the HUD, so a failure message is never hidden
+	-- On-screen message (ADR 0025): the shared pop-up, so its look and place are Config.PopupUi's.
+	MessageSeconds = 4, -- how long an answer shows
+	-- A message about a travel that still runs stays until the next one or until the profile is
+	-- loaded again. This limit only counts if neither comes: longer than a retry with its save.
+	MessageMaxSeconds = 60,
+	-- The server sends the profile status and the notice of one failed attempt right after each
+	-- other. Within this time the two belong together.
+	MessageGraceSeconds = 0.5,
 
-	-- Server -> client message keys and their text (German, short, for kids).
+	-- Server -> client message keys and their text (English source, short, for kids).
 	Messages = {
-		SaveRetry = "Speichern hat nicht geklappt. Neuer Versuch …",
-		SaveFailed = "Speichern fehlgeschlagen, du bleibst hier.",
-		TeleportRetry = "Teleport fehlgeschlagen. Neuer Versuch …",
-		TeleportFailed = "Teleport fehlgeschlagen, du bleibst hier.",
-		NotReady = "Deine Daten laden noch. Bitte warte kurz.",
-		LoadFailedReturn = "Deine Daten laden gerade nicht. Zurück zur Lobby …",
-		ResumeFailed = "Verbindung zum Speichern verloren. Bitte tritt neu bei.",
+		SaveRetry = "Saving failed. Trying again…",
+		SaveFailed = "Saving failed. You stay here.",
+		TeleportRetry = "Teleport failed. Trying again…",
+		TeleportFailed = "Teleport failed. You stay here.",
+		NotReady = "Your progress is still loading…", -- the one sentence, Config.Ui.Text.StillLoading
+		LoadFailedReturn = "Load failed. Back to the Lobby…",
+		ResumeFailed = "Connection lost. Please rejoin.",
+	},
+	-- Their look (a key of Config.PopupUi.Kinds). Stays: the travel goes on after it.
+	MessageLooks = {
+		SaveRetry = table.freeze({ Kind = "Waiting", Stays = true }),
+		SaveFailed = table.freeze({ Kind = "Failed", Stays = false }),
+		TeleportRetry = table.freeze({ Kind = "Waiting", Stays = true }),
+		TeleportFailed = table.freeze({ Kind = "Failed", Stays = false }),
+		NotReady = table.freeze({ Kind = "Waiting", Stays = false }),
+		LoadFailedReturn = table.freeze({ Kind = "Failed", Stays = true }),
+		ResumeFailed = table.freeze({ Kind = "Failed", Stays = true }),
 	},
 }
 
-table.freeze(Travel.MessageTextRGB)
-table.freeze(Travel.MessageBackgroundRGB)
 table.freeze(Travel.Messages)
+table.freeze(Travel.MessageLooks)
 
 return table.freeze(Travel)

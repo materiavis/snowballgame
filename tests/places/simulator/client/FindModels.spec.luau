@@ -104,15 +104,12 @@ return T.suite("FindController kit models (#232)", function(test)
 		end
 	end)
 
-	test("AC3/AC4: model sizes, marker and place in the ball", function()
+	test("AC3/AC4: model sizes and place in the ball", function()
 		T.near(FindView.modelScale(2.5, Visual.SizeStuds) :: number, 1, 1e-12, "the kit's 2.5 studs stay 2.5")
 		T.near(FindView.modelScale(2, 3) :: number, 1.5, 1e-12)
 		T.equal(FindView.modelScale(0, 2.5), nil, "a template without extent is a placeholder")
 		T.equal(FindView.modelScale(math.huge, 2.5), nil)
 		T.equal(FindView.modelScale(0 / 0, 2.5), nil)
-		local marker = FindView.markerHeight(Visual, 2)
-		T.near(marker, FindView.billboardHeight(Visual, 2) - 2, 1e-12, "stars as large as under a disc")
-		T.isTrue(marker > 0)
 		-- A model in a ball of 10 studs with a height of 2: its bottom lies under the surface.
 		local base = FindView.inBallBase(Visual, 10, 2)
 		T.near(base, 5 - 2 * Visual.InBallSinkShare, 1e-12)
@@ -136,7 +133,7 @@ return T.suite("FindController kit models (#232)", function(test)
 		do
 			T.isTrue(string.find(models, line, 1, true) ~= nil, line)
 		end
-		for _, file in { "init.luau", "FindModels.luau", "FindMarker.luau", "FindView.luau" } do
+		for _, file in { "init.luau", "FindModels.luau", "FindMarker.luau", "FindView.luau", "MarkerScale.luau" } do
 			local source = code(`{DIR}/{file}`)
 			for _, banned in
 				{ "CreateMeshPartAsync", "PreloadAsync", "rbxassetid", "InsertService", 'Instance.new("MeshPart")' }

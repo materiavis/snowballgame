@@ -67,49 +67,6 @@ function TutorialGlyphs.menuKey(device: Device, binds: any): MenuKey
 	return { kind = "Tap" }
 end
 
-export type Rect = { x: number, y: number, width: number, height: number }
-
-local function px(base: number, scale: number): number
-	return math.floor(base * scale + 0.5)
-end
-
--- Where the controls symbol goes, in ScreenGui pixels. Touch: centred in the joystick zone
--- (Layout.zones), because it shows the joystick; the symbol is inert, so the thumb still
--- reaches the real joystick under it. Keyboard and gamepad: bottom centre, under the ball zone.
-function TutorialGlyphs.controlsRect(
-	glyph: Controls,
-	screen: { width: number, height: number },
-	joystick: Rect?,
-	scale: number,
-	display: any
-): Rect
-	local width, height
-	if glyph.kind == "Keys" then
-		local key, gap = px(display.KeySize, scale), px(display.KeyGap, scale)
-		width, height = 3 * key + 2 * gap, 2 * key + gap
-	else
-		width = px(display.StickSize, scale)
-		height = width
-	end
-	if glyph.kind == "Joystick" and joystick then
-		width = math.min(width, joystick.width)
-		height = math.min(height, joystick.height)
-		local size = math.min(width, height)
-		return {
-			x = joystick.x + (joystick.width - size) / 2,
-			y = joystick.y + (joystick.height - size) / 2,
-			width = size,
-			height = size,
-		}
-	end
-	return {
-		x = (screen.width - width) / 2,
-		y = screen.height - px(display.BottomMargin, scale) - height,
-		width = width,
-		height = height,
-	}
-end
-
 -- A short name for diagnostics: "Keys:W", "Joystick", "Stick:L", "Key:U", "DPad:Right", "Tap".
 function TutorialGlyphs.describe(glyph: any): string
 	if glyph.kind == "Keys" then

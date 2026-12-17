@@ -23,7 +23,9 @@ local SIMULATOR = "src/places/simulator/client"
 function ScreenHarness.start(
 	place: Place,
 	size: { width: number, height: number, touch: boolean },
-	attributes: { [string]: any }
+	attributes: { [string]: any },
+	remotes: { [string]: any }?, -- stand-ins for Net.waitForRemote; every other remote stays nil
+	stubs: { [string]: any }? -- more modules to replace, by source path
 ): Screens
 	local h = RobloxHarness.new()
 	local player = roblox.Instance.new("Folder")
@@ -64,14 +66,17 @@ function ScreenHarness.start(
 		end,
 	}
 	h.stubs["src/shared/Net/init.luau"] = {
-		waitForRemote = function()
-			return nil
+		waitForRemote = function(name: string)
+			return remotes and remotes[name]
 		end,
 	}
 	h.stubs[`{SIMULATOR}/SimulatorHudController/TestButtons.luau`] = { start = function() end }
 	h.stubs[`{SIMULATOR}/ZoneController/Barriers.luau`] = { start = function() end }
-	h.stubs[`{SIMULATOR}/ZoneController/ZoneRequests.luau`] = {}
+	h.stubs[`{SIMULATOR}/ZoneController/ZoneRequests.luau`] = { onPopup = function() end }
 	h.stubs["src/shared/PlaceInfo.luau"] = { WorldIndex = 1, Mode = "World1" }
+	for path, stub in stubs or {} do
+		h.stubs[path] = stub
+	end
 	h.screenSize.width, h.screenSize.height = size.width, size.height
 
 	if place == "simulator" then
