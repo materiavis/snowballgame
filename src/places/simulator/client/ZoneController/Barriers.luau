@@ -2,13 +2,14 @@
 -- Barrier stations on this client (#39, concept 7.6, ADR 0009, ADR 0014). Only barriers the
 -- server bound (attribute BarrierZone set) are used; the client never validates the map.
 -- For each one, from this player's view:
---   * label "Zone N · price" (or "Zone N · Coming soon" while it cannot open), hidden once open,
+--   * sign with zone and price, green once the coins are enough, or "Coming soon" while it cannot
+--     open (BarrierSign); hidden once open,
 --   * a prompt while this player can buy it (ZoneView.canBuy),
 --   * passability: once zone N is unlocked its parts go into the OpenBarrier collision group
 --     locally, so only this player's character and ball pass. Group changes do not replicate,
 --     and no part's CanCollide changes (the reviewed Simulator rule),
 --   * walking into it (or the prompt) opens the unlock window or shows the missing amount.
--- Labels and prompts are rebuilt when the barrier streams in again.
+-- Signs and prompts are rebuilt when the barrier streams in again.
 --
 -- Client-local diagnostics on the LocalPlayer (read-only for the playtester, not replicated):
 -- ZoneOpenBarrierParts (parts in OpenBarrier), ZoneLastWalkIn ("zone 2 Window", ...).
@@ -19,16 +20,18 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local MapConfig = require(Config:WaitForChild("Map")) :: any
-local UiConfig = require(Config:WaitForChild("Ui")) :: any
 local ZoneUi = require(Config:WaitForChild("ZoneUi")) :: any
 local Formulas = require(Shared:WaitForChild("Formulas")) :: any
 local NumberFormat = require(Shared:WaitForChild("NumberFormat")) :: any
 local Prompts = require(Shared:WaitForChild("Prompts"))
 local ZoneAttributes = require(Shared:WaitForChild("ZoneAttributes"))
+local BarrierSign = require(script.Parent:WaitForChild("BarrierSign"))
+local ZoneLayout = require(script.Parent:WaitForChild("ZoneLayout"))
 local ZoneView = require(script.Parent:WaitForChild("ZoneView"))
 
 export type Callbacks = {
@@ -40,7 +43,7 @@ export type Callbacks = {
 
 type Bound = {
 	model: Model,
-	label: BillboardGui?,
+	sign: BarrierSign.BarrierSign?,
 	prompt: ProximityPrompt?,
 	originalGroups: { [BasePart]: string },
 	inside: boolean,
@@ -50,7 +53,6 @@ local COINS_ATTRIBUTE = "Coins"
 local STATUS_ATTRIBUTE = "DataLoadStatus"
 local OPEN_PARTS_ATTRIBUTE = "ZoneOpenBarrierParts"
 local LAST_WALK_IN_ATTRIBUTE = "ZoneLastWalkIn"
-local LABEL_NAME = "BarrierLabel"
 
 local barrierConfig = MapConfig.Barrier
 local labelConfig = ZoneUi.Label
@@ -127,32 +129,35 @@ function Barriers.start(callbacks: Callbacks)
 		return primary, Vector3.new(0, primary.Size.Y / 2 + labelConfig.OffsetStuds, 0)
 	end
 
-	local function makeLabel(model: Model): BillboardGui?
-		local parent, offset = labelParent(model)
-		if parent == nil then
-			return nil
+	local function signLimit(): number
+		local camera = Workspace.CurrentCamera
+		return if camera
+			then ZoneLayout.signLimit(camera.ViewportSize.Y, camera.FieldOfView, labelConfig)
+			else labelConfig.DistanceLowerLimit
+	end
+
+	-- The sign alone: the coins change with every sale, the parts and the prompt do not.
+	local function updateSign(entry: Bound)
+		local facts = factsOf(entry.model)
+		if facts == nil then
+			return
 		end
-		local gui = Instance.new("BillboardGui")
-		gui.Name = LABEL_NAME
-		gui.Size = UDim2.fromScale(labelConfig.WidthStuds, labelConfig.HeightStuds)
-		gui.StudsOffset = offset
-		gui.MaxDistance = labelConfig.MaxDistance
-		gui.LightInfluence = 0
-		local text = Instance.new("TextLabel")
-		text.Name = "Text"
-		text.Size = UDim2.fromScale(1, 1)
-		text.BackgroundTransparency = 1
-		text.TextScaled = true
-		text.AutoLocalize = false -- carries a zone number and a price
-		text.Font = (Enum.Font :: any)[UiConfig.Fonts.Bold]
-		text.TextColor3 = Color3.fromRGB(UiConfig.Colours.Text[1], UiConfig.Colours.Text[2], UiConfig.Colours.Text[3])
-		text.TextStrokeTransparency = 0.3
-		local constraint = Instance.new("UITextSizeConstraint")
-		constraint.MaxTextSize = labelConfig.TextSize
-		constraint.Parent = text
-		text.Parent = gui
-		gui.Parent = parent
-		return gui
+		local sign = entry.sign
+		if sign == nil or sign.gui.Parent == nil then
+			local parent, offset = labelParent(entry.model)
+			if parent == nil then
+				return
+			end
+			sign = BarrierSign.new(offset)
+			sign.setLimit(signLimit())
+			sign.gui.Parent = parent
+			entry.sign = sign
+		end
+		(sign :: BarrierSign.BarrierSign).set(
+			ZoneView.barrierSign(facts),
+			facts.barrierZone + 1,
+			NumberFormat.price(facts.price)
+		)
 	end
 
 	local function update(entry: Bound)
@@ -163,19 +168,7 @@ function Barriers.start(callbacks: Callbacks)
 		local zone = facts.barrierZone
 		local unlocked = facts.unlocked
 
-		local labelText =
-			ZoneView.barrierLabel(zone, facts.canOpen, unlocked, UiConfig.Text, NumberFormat.price(facts.price))
-		if entry.label == nil or entry.label.Parent == nil then
-			entry.label = makeLabel(entry.model)
-		end
-		local label = entry.label
-		if label then
-			label.Enabled = labelText ~= nil
-			local textLabel = label:FindFirstChild("Text") :: TextLabel?
-			if textLabel then
-				textLabel.Text = labelText or ""
-			end
-		end
+		updateSign(entry)
 
 		local buyable = ZoneView.canBuy(facts)
 		if buyable and (entry.prompt == nil or entry.prompt.Parent == nil) and entry.model.PrimaryPart then
@@ -209,7 +202,7 @@ function Barriers.start(callbacks: Callbacks)
 		if not instance:IsA("Model") or bound[instance] then
 			return
 		end
-		local entry: Bound = { model = instance, label = nil, prompt = nil, originalGroups = {}, inside = false }
+		local entry: Bound = { model = instance, sign = nil, prompt = nil, originalGroups = {}, inside = false }
 		bound[instance] = entry
 		instance:GetAttributeChangedSignal(barrierConfig.ZoneAttribute):Connect(function()
 			update(entry)
@@ -235,8 +228,8 @@ function Barriers.start(callbacks: Callbacks)
 		if entry.prompt then
 			entry.prompt:Destroy()
 		end
-		if entry.label then
-			entry.label:Destroy()
+		if entry.sign then
+			entry.sign.gui:Destroy()
 		end
 		countOpenParts()
 	end
@@ -254,6 +247,32 @@ function Barriers.start(callbacks: Callbacks)
 	end
 	player:GetAttributeChangedSignal(ZoneAttributes.UNLOCKED):Connect(updateAll)
 	player:GetAttributeChangedSignal(STATUS_ATTRIBUTE):Connect(updateAll)
+	player:GetAttributeChangedSignal(COINS_ATTRIBUTE):Connect(function()
+		for _, entry in bound do
+			updateSign(entry)
+		end
+	end)
+
+	-- A turned phone or a resized window changes from where on the signs keep their size.
+	local viewport: RBXScriptConnection? = nil
+	local function watchCamera()
+		if viewport then
+			viewport:Disconnect()
+		end
+		local function apply()
+			local limit = signLimit()
+			for _, entry in bound do
+				if entry.sign then
+					entry.sign.setLimit(limit)
+				end
+			end
+		end
+		local camera = Workspace.CurrentCamera
+		viewport = if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(apply) else nil
+		apply()
+	end
+	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
+	watchCamera()
 
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
 		if not CollectionService:HasTag(prompt, barrierConfig.PromptTag) then

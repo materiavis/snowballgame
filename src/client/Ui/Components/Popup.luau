@@ -117,7 +117,7 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 				{ width = symbolWidth, height = 0 },
 				symbolBox,
 				{ width = rarityName.TextBounds.X, height = 0 },
-				{ width = bounds.X, height = if entry.text then bounds.Y else 0 },
+				if entry.text then { width = bounds.X, height = bounds.Y } else nil,
 				PopupUi.LineHeight,
 				Shape,
 				scale

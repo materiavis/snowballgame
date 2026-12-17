@@ -255,6 +255,10 @@ function Harness.new(): Harness
 	end
 
 	local taskLibrary = {
+		-- Runs with the next advance(), also advance(0).
+		defer = function(callback: () -> ())
+			table.insert(timers, { at = now, callback = callback })
+		end,
 		delay = function(seconds: number, callback: (...any) -> (), ...: any)
 			local args = table.pack(...)
 			table.insert(timers, {

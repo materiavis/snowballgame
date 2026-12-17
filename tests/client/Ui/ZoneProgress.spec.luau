@@ -63,16 +63,16 @@ return T.suite("Ui ZoneProgress (#90)", function(test)
 		end
 	end)
 
-	test("bar text reads 'size / maximum' in m and km", function()
-		T.equal(ZoneProgress.barText(1.23, 1, zones, size, Ui), `{size(1.23)} / {size(zones.maxSize(1))}`)
+	test("the goal is the zone maximum, in m and km", function()
+		T.equal(ZoneProgress.goalText(1.23, 1, zones, size, Ui), size(zones.maxSize(1)))
 		local big = zones.maxSize(40)
-		T.isTrue(string.find(ZoneProgress.barText(big, 40, zones, size, Ui), "km", 1, true) ~= nil, "km at zone 40")
+		T.isTrue(string.find(ZoneProgress.goalText(big, 40, zones, size, Ui), "km", 1, true) ~= nil, "km at zone 40")
 	end)
 
-	test("bar text is the placeholder while size or zone is unknown", function()
-		T.equal(ZoneProgress.barText(nil, 1, zones, size, Ui), Ui.Text.ProgressPlaceholder)
-		T.equal(ZoneProgress.barText(1, nil, zones, size, Ui), Ui.Text.ProgressPlaceholder)
-		T.equal(ZoneProgress.barText(1, 99, zones, size, Ui), Ui.Text.ProgressPlaceholder)
+	test("the goal is the placeholder while size or zone is unknown", function()
+		T.equal(ZoneProgress.goalText(nil, 1, zones, size, Ui), Ui.Text.ProgressPlaceholder)
+		T.equal(ZoneProgress.goalText(1, nil, zones, size, Ui), Ui.Text.ProgressPlaceholder)
+		T.equal(ZoneProgress.goalText(1, 99, zones, size, Ui), Ui.Text.ProgressPlaceholder)
 	end)
 
 	test("zone name for zones 1..10, placeholder for zones without a name and invalid zones", function()

@@ -27,19 +27,15 @@ function ZoneProgress.fraction(metres: any, zone: any, zones: Zones): number?
 	return math.clamp(metres / maximum, 0, 1)
 end
 
--- "1.2 m / 2 m" with `format` = NumberFormat.size, or Text.ProgressPlaceholder.
-function ZoneProgress.barText(metres: any, zone: any, zones: Zones, format: (number) -> string, ui: any): string
+-- The zone maximum, "2 m" with `format` = NumberFormat.size, or Text.ProgressPlaceholder.
+function ZoneProgress.goalText(metres: any, zone: any, zones: Zones, format: (number) -> string, ui: any): string
 	if ZoneProgress.fraction(metres, zone, zones) == nil then
 		return ui.Text.ProgressPlaceholder
 	end
-	local okSize, sizeText = pcall(format, metres)
-	local okMax, maxText = pcall(function()
+	local ok, text = pcall(function()
 		return format(zones.maxSize(zone))
 	end)
-	if not okSize or not okMax then
-		return ui.Text.ProgressPlaceholder
-	end
-	return `{sizeText}{ui.Text.ProgressSeparator}{maxText}`
+	return if ok then text else ui.Text.ProgressPlaceholder
 end
 
 -- The zone's name from `names` (Config.Zones.Names), or Text.ZoneNamePlaceholder.

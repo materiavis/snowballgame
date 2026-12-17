@@ -1,13 +1,14 @@
 --!strict
--- Simulator HUD (concept 10.2, issues #35 and #90, ADR 0008): Coins top left, ball size top
--- centre with the progress bar to the zone maximum and the zone name under it, menu buttons
--- down the left edge, the load hint and the centre pop-up.
+-- Simulator HUD (concept 10.2, issues #35, #90 and #196, ADR 0008): Coins top left, ball size top
+-- centre with the progress bar to the zone maximum and the zone name under it (BallPanel), menu
+-- buttons down the left edge, the load hint and the centre pop-up.
 -- Display only. Coins, DataLoadStatus, BallSizeMetres, BallIsMax and BallZone are player
 -- attributes written by the server on every server (CurrencyService, DataService, BallService);
 -- this controller reads them and never decides a value. The zone maximum comes from the shared
 -- zone formula for the published zone.
 -- Left-edge buttons are drawn for what MenuController.registerButton holds: Upgrades here,
--- Pets (#41), Zonen-Teleport (#39) and Lobby (Travel follow-up) once their features register.
+-- Pets (#41), Zonen-Teleport (#39) and Lobby (Travel follow-up) once their features register. They
+-- show an icon; the name and the key are in the tooltip.
 -- The Upgrades window content is UpgradesPanel (#36, ADR 0010). It opens with U, the left-edge
 -- button, D-pad right and an upgrade stand's prompt.
 
@@ -22,10 +23,12 @@ local UiFolder = Client:WaitForChild("Ui")
 local BallSize = require(UiFolder:WaitForChild("BallSize"))
 local Components = require(UiFolder:WaitForChild("Components"))
 local Layout = require(UiFolder:WaitForChild("Layout"))
+local KeyLabel = require(UiFolder:WaitForChild("KeyLabel"))
 local LoadStatus = require(UiFolder:WaitForChild("LoadStatus"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
 local ZoneProgress = require(UiFolder:WaitForChild("ZoneProgress"))
 local Controllers = Client:WaitForChild("Controllers")
+local InputController = require(Controllers:WaitForChild("InputController"))
 local MenuController = require(Controllers:WaitForChild("MenuController"))
 local PopupController = require(Controllers:WaitForChild("PopupController"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -35,6 +38,8 @@ local ZonesConfig = require(Shared:WaitForChild("Config"):WaitForChild("Zones"))
 local Formulas = require(Shared:WaitForChild("Formulas")) :: any
 local NumberFormat = require(Shared:WaitForChild("NumberFormat")) :: any
 local SaleController = require(script.Parent:WaitForChild("SaleController"))
+local BallPanel = require(script:WaitForChild("BallPanel"))
+local LoadHint = require(script:WaitForChild("LoadHint"))
 local TestButtons = require(script:WaitForChild("TestButtons"))
 local UpgradesPanel = require(script:WaitForChild("UpgradesPanel"))
 
@@ -63,39 +68,36 @@ function SimulatorHudController.Start()
 		icon = "Coins",
 		zIndex = Ui.ZIndex.Hud,
 		format = NumberFormat.number,
+		formatGain = NumberFormat.signed,
 	})
 	coins.root.Parent = gui
 	-- A sale counts up when its amount lands here.
 	SaleController.onFlight(coins.hold)
-	local ballSize = Components.valuePanel("BallSize", Ui.Text.BallSize)
-	ballSize.frame.Parent = gui
-
-	local progress = Components.progressBar("ZoneProgress")
-	progress.frame.Parent = gui
-	local zoneName = Components.label("ZoneName", Ui.Text.ZoneNamePlaceholder, Ui.TextSize.Caption, Ui.ZIndex.Hud + 1, {
-		bold = true,
-	})
-	-- A backing so the name stays readable over snow.
-	zoneName.BackgroundColor3 = Theme.Surface
-	zoneName.BackgroundTransparency = Ui.PanelTransparency
-	zoneName.Parent = gui
-
-	local hint = Components.label("LoadHint", "", Ui.TextSize.Hint, Ui.ZIndex.Hud + 1, { bold = true })
-	hint.BackgroundColor3 = Theme.Brand
-	hint.BackgroundTransparency = 0
-	hint.Visible = false
-	hint.Parent = gui
+	local ballPanel = BallPanel.new(gui)
 
 	-- One button per Config.Ui.LeftButtons id, hidden until MenuController holds a registration
 	-- for it. Named "<id>Button" (UpgradesButton, PetsButton, ZoneTeleportButton, LobbyButton).
-	local menuButtons: { [string]: TextButton } = {}
+	local menuButtons: { [string]: Components.IconButton } = {}
 	for _, id in Ui.LeftButtons do
-		local button = Components.button(`{id}Button`, Ui.Text[id], Ui.ZIndex.Hud + 1)
-		button.Visible = false
-		button.Activated:Connect(function()
+		local button = Components.IconButton.new({
+			name = `{id}Button`,
+			icon = id,
+			label = Ui.Text[id],
+			zIndex = Ui.ZIndex.Hud + 1,
+			key = function(): string?
+				return KeyLabel.text(InputController.getDevice(), Ui.Keybinds[id])
+			end,
+			onKeyChanged = function(changed: (hide: boolean?) -> ())
+				return InputController.onChanged(function(device)
+					changed(device == "Touch")
+				end)
+			end,
+		})
+		button.root.Visible = false
+		button.onActivated(function()
 			MenuController.activateButton(id)
 		end)
-		button.Parent = gui
+		button.root.Parent = gui
 		menuButtons[id] = button
 	end
 
@@ -104,6 +106,14 @@ function SimulatorHudController.Start()
 	window.root.Parent = gui
 
 	PopupController.attach(gui)
+	local hint = LoadHint.new(gui, gui:WaitForChild("Popup") :: GuiObject)
+
+	local function refreshWindows()
+		for id, button in menuButtons do
+			button.setState(if MenuController.isButtonOpen(id) then "Selected" else "Normal")
+		end
+		hint.setWindow(MenuController.topRoot())
+	end
 
 	local function relayout()
 		local size = gui.AbsoluteSize
@@ -113,26 +123,30 @@ function SimulatorHudController.Start()
 		local screen = { width = size.X, height = size.Y, touch = UserInputService.TouchEnabled }
 		local visible = MenuController.visibleButtons()
 		local hud = Layout.hud(screen, Ui, #visible)
-		local padding = Layout.px(Ui.Window.Padding, hud.scale) // 2
 		Components.place(coins.root, hud.coins)
-		Components.placeValuePanel(ballSize, hud.ballSize, padding)
-		Components.place(progress.frame, hud.progress)
-		Components.place(zoneName, hud.zoneName)
-		Components.place(hint, hud.hint)
-		local avoid = { hud.coins, hud.ballSize, hud.progress, hud.zoneName, hud.hint }
-		for _, button in menuButtons do
-			button.Visible = false
-		end
-		for index, id in visible do
-			local button = menuButtons[id]
-			Components.place(button, hud.menuButtons[index])
-			button.Visible = true
-			table.insert(avoid, hud.menuButtons[index])
+		local gain = hud.gain
+		coins.placeGain(if gain then gain.x - hud.coins.x - hud.coins.width else 0, gain and gain.width)
+		ballPanel.layout(hud)
+		local avoid = { hud.coins, hud.ballSize, hud.zoneName }
+		for id, button in menuButtons do
+			local index = table.find(visible, id)
+			if index then
+				Components.place(button.root, hud.menuButtons[index])
+				button.setBadge(MenuController.badge(id))
+				table.insert(avoid, hud.menuButtons[index])
+			end
+			-- Only on a change: the tooltip goes with it.
+			if button.root.Visible ~= (index ~= nil) then
+				button.root.Visible = index ~= nil
+			end
 		end
 		Components.scaleText(gui, hud.scale)
+		hint.layout(screen, hud, avoid)
+		table.insert(avoid, hud.hint)
 		PopupController.place(screen, avoid)
 		local windowLayout = Layout.window(screen, Ui)
 		Components.applyWindow(window, windowLayout, hud.scale)
+		refreshWindows()
 		-- Same content width as Components.applyWindow.
 		upgrades.layout(math.max(0, windowLayout.rect.width - 2 * windowLayout.padding), hud.button, hud.scale)
 	end
@@ -140,24 +154,21 @@ function SimulatorHudController.Start()
 	local function refreshBalances()
 		local status = player:GetAttribute(STATUS_ATTRIBUTE)
 		coins.set(LoadStatus.balance(status, player:GetAttribute(COINS_ATTRIBUTE)))
-		local hintText = LoadStatus.hint(status, Ui)
-		hint.Text = hintText or ""
-		hint.Visible = hintText ~= nil
+		hint.set(LoadStatus.hint(status, Ui))
+		-- The open window may only show its error after this.
+		task.defer(hint.refresh)
 	end
 
 	local function refreshBallSize()
 		local metres = player:GetAttribute(BallConfig.PlayerSizeMetresAttribute)
 		local zone = player:GetAttribute(BallConfig.PlayerZoneAttribute)
-		ballSize.value.Text = BallSize.valueText(metres, NumberFormat.size, Ui)
 		local caption, isMax = BallSize.caption(player:GetAttribute(BallConfig.PlayerIsMaxAttribute), Ui)
-		ballSize.caption.Text = caption
-		ballSize.caption.TextColor3 = if isMax then Theme.Max else Theme.TextMuted
-		Components.setProgress(
-			progress,
+		ballPanel.set(caption, isMax, BallSize.valueText(metres, NumberFormat.size, Ui))
+		ballPanel.setProgress(
 			ZoneProgress.fraction(metres, zone, Formulas.Zones),
-			ZoneProgress.barText(metres, zone, Formulas.Zones, NumberFormat.size, Ui)
+			ZoneProgress.goalText(metres, zone, Formulas.Zones, NumberFormat.size, Ui)
 		)
-		zoneName.Text = ZoneProgress.zoneName(zone, ZonesConfig.Names, Formulas.Zones, Ui)
+		ballPanel.setZone(ZoneProgress.zoneName(zone, ZonesConfig.Names, Formulas.Zones, Ui))
 	end
 
 	MenuController.register({
@@ -183,6 +194,7 @@ function SimulatorHudController.Start()
 
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
 	MenuController.onButtonsChanged(relayout)
+	MenuController.onWindowsChanged(refreshWindows)
 	player:GetAttributeChangedSignal(COINS_ATTRIBUTE):Connect(refreshBalances)
 	player:GetAttributeChangedSignal(STATUS_ATTRIBUTE):Connect(refreshBalances)
 	for _, name in

@@ -20,6 +20,7 @@ export type Spec = {
 	zIndex: number,
 	-- The key to show in the tooltip for the last used device, or nil for none.
 	key: (() -> string?)?,
+	onKeyChanged: ((changed: (hide: boolean?) -> ()) -> () -> ())?, -- as in Tooltip
 }
 export type IconButton = {
 	root: TextButton,
@@ -51,7 +52,11 @@ function IconButton.new(spec: Spec): IconButton
 	icon.root.Parent = slot
 
 	local badge = Badge.new(root, z + 6)
-	local explain = Tooltip.attach(root, { text = spec.label, key = spec.key })
+	local explain = Tooltip.attach(root, {
+		text = spec.label,
+		key = spec.key,
+		onKeyChanged = spec.onKeyChanged,
+	})
 	local state: ButtonState.State = "Normal"
 	local reason: string? = nil
 	local localizeReason = true
