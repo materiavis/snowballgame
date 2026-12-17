@@ -1,5 +1,5 @@
 --!strict
--- What the portal boards, the countdown and the status line show (concept 7.1; ADR 0015, 0024).
+-- What the portal boards, the countdown and the status line show (concept 7.1; ADR 0015, 0027).
 -- Pure: texts come from Config.Ui.Text and numbers from NumberFormat.number, both passed in, so a
 -- spec checks them.
 

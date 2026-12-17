@@ -1,6 +1,6 @@
 --!strict
 -- The countdown of a portal as a ring that empties clockwise from its end, with the seconds in it
--- (concept 7.1, ADR 0024). It draws only: the caller says how much time is left.
+-- (concept 7.1, ADR 0027). It draws only: the caller says how much time is left.
 --
 -- The ring is two halves, each clipped to its side. In each half a gradient with a hard edge shows
 -- one half of the circle, and one linear tween turns that edge. So a countdown costs two tweens and

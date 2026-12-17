@@ -1,5 +1,5 @@
 --!strict
--- The Lobby news board (concept 7.1; ADR 0009, ADR 0015, ADR 0024). Puts a SurfaceGui on the Front
+-- The Lobby news board (concept 7.1; ADR 0009, ADR 0015, ADR 0027). Puts a SurfaceGui on the Front
 -- face of every `NewsBoard` part that streams in: the latest update (Config.Lobby.News.LastUpdate)
 -- and a countdown to the next (Workspace attribute LobbyNewsNextUpdateAt, written by the server).
 -- The text changes once a second while a date lies ahead, and not at all otherwise. Display only.

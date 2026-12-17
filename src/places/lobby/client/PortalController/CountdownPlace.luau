@@ -1,5 +1,5 @@
 --!strict
--- Where the countdown ring stands (ADR 0024). Pure: every place comes from Layout, which is passed
+-- Where the countdown ring stands (ADR 0027). Pure: every place comes from Layout, which is passed
 -- in, so the ring follows the HUD when that changes. It keeps clear of the balances, their "+X",
 -- the places of the menu buttons to come, the joystick, the jump button and the ball zone.
 -- The first place with room for MinSize wins, and the ring is as large as fits there:

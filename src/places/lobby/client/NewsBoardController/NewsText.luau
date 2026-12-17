@@ -1,6 +1,6 @@
 --!strict
 -- What the news board shows (concept 7.1: latest update and a countdown to the next; ADR 0015,
--- 0024). Pure: texts from Config.Lobby.Display.NewsBoard, the title from Config.Lobby.News, times
+-- 0027). Pure: texts from Config.Lobby.Display.NewsBoard, the title from Config.Lobby.News, times
 -- passed in.
 
 -- Loading: the server's date has not arrived. Soon: there is no date, or it is over.

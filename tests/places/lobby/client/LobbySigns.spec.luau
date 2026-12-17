@@ -1,9 +1,11 @@
 --!strict
--- The portal boards and the news board as they are built (#198, ADR 0024): states, texts that fit at
+-- The portal boards and the news board as they are built (#198, ADR 0027): states, texts that fit at
 -- every distance, contrast, and how often they change.
 
 local T = require("../../../TestKit")
+local BoardSight = require("../../../../src/places/lobby/client/PortalController/BoardSight")
 local LobbySignSetup = require("./LobbySignSetup")
+local roblox = require("@lune/roblox") :: any
 local Lobby = require("../../../../src/shared/Config/Lobby") :: any
 local Ui = require("../../../../src/shared/Config/Ui") :: any
 local UiTheme = require("../../../../src/shared/Config/UiTheme") :: any
@@ -17,6 +19,64 @@ local GOTHAM = "Gotham"
 local function scaleAt(height: number, distance: number): number
 	return height / (2 * distance * math.tan(FIELD_OF_VIEW / 2))
 end
+
+-- Two or more portals in a row of the test layout, seen by a camera. Own arithmetic, not BoardSight's.
+local CENTRE_Y = 5 -- of the walk-in volume
+local OFFSET = 5 + Board.OffsetStuds + Board.BottomOffset -- from there up to the board
+
+local function limitAt(height: number): number
+	return BoardSight.limit(height, 70, Board)
+end
+local function drawnRect(cframe: any, height: number, position: any): { number }?
+	local at = cframe:PointToObjectSpace(position)
+	if at.Z >= 0 then
+		return nil
+	end
+	local stud = scaleAt(height, math.clamp(-at.Z, Board.DistanceLowerLimit, limitAt(height)))
+	local real = scaleAt(height, -at.Z)
+	local width = Board.WidthStuds * stud
+	return { at.X * real - width / 2, (at.Y + OFFSET) * real, width, Board.HeightStuds * stud }
+end
+local function camera(x: number, z: number, look: any): any
+	return roblox.CFrame.lookAt(roblox.Vector3.new(x, 10, z), look)
+end
+local function sight(cframe: any, height: number, boards: { any }, last: { [any]: boolean }): { [any]: boolean }
+	return BoardSight.hidden({
+		height = height,
+		fieldOfView = 70,
+		toCamera = function(position: any)
+			return cframe:PointToObjectSpace(position)
+		end,
+	}, boards, last, Board)
+end
+local function row(states: { string }): { any }
+	local boards = {}
+	for index, state in states do
+		local x = (index - (#states + 1) / 2) * 2 * Lobby.Test.PortalOffsetX
+		table.insert(
+			boards,
+			{ key = index, state = state, position = roblox.Vector3.new(x, CENTRE_Y, 0), offset = OFFSET }
+		)
+	end
+	return boards
+end
+-- The boards a player sees, after hiding and MaxDistance.
+local function shownBoards(cframe: any, height: number, boards: { any }, hidden: { [any]: boolean }): { any }
+	local shown = {}
+	for _, board in boards do
+		local distance = (board.position - cframe.Position).Magnitude
+		local rect = drawnRect(cframe, height, board.position)
+		if
+			rect
+			and not hidden[board.key]
+			and distance <= BoardSight.maxDistance(board.state, limitAt(height), Board)
+		then
+			table.insert(shown, { board = board, rect = rect })
+		end
+	end
+	return shown
+end
+local HEIGHTS = { 320, 360, 390, 430, 768, 1080, 1440, 2160 }
 
 local function luminance(rgb: { number }): number
 	local function channel(value: number): number
@@ -44,6 +104,7 @@ local function checkInside(setup: LobbySignSetup.Setup, root: any, face: { numbe
 			local x, _, width = setup.h.rect(item)
 			if item:IsA("TextLabel") then
 				width = item.TextBounds.X
+				T.isTrue(width > 0, `{label}: {item.Name} was not measured`)
 			end
 			T.isTrue(x >= face[1] - 0.5 and x + width <= face[1] + face[3] + 0.5, `{label}: {item.Name} sticks out`)
 		end
@@ -120,53 +181,187 @@ return T.suite("Lobby signs (#198)", function(test)
 		T.equal(withAnchor.AlwaysOnTop, false)
 	end)
 
-	test(
-		"board texts: 14 px from any distance (12 px on a 320 px high viewport), whole and inside the board, also 40 % longer",
-		function()
-			local cases = {
-				{ "Singleplayer", 12, "Loaded" },
-				{ "Singleplayer", 99900, "Loaded" },
-				{ "Singleplayer", 99900, "Loading" },
-				{ "Multiplayer", 0, "Loaded" },
-			} :: { { any } }
-			for _, height in { 320, 360, 375, 390, 448, 800, 1080 } do
-				for _, case in cases do
-					for _, distance in { Board.DistanceLowerLimit, 29, Board.DistanceUpperLimit } do
-						local setup = LobbySignSetup.start(LobbySignSetup.PHONE, { DataLoadStatus = case[3] })
-						local _, gui = bound(setup, case[1], case[2], 5)
-						local stud = scaleAt(height, distance)
-						local root = gui.Board
-						LobbySignSetup.onScreen(setup.h, root, Board.WidthStuds * stud, Board.HeightStuds * stud)
-						local label = `{case[1]} {case[2]} {case[3]} at {distance} on {height}`
-						checkInside(setup, root, { setup.h.rect(root.Face) }, label)
-						local previous = 0
-						for _, name in { "LineIcon", "Count", "Playing", "Status" } do
-							local item = root:FindFirstChild(name)
-							if item.Visible then
-								local x, _, width = setup.h.rect(item)
-								T.isTrue(x >= previous - 0.5, `{label}: {name} runs into the text before it`)
-								previous = x + if item:IsA("TextLabel") then item.TextBounds.X else width
-							end
+	test("board texts: 14 px from any distance  whole and inside the board, also 40 % longer", function()
+		local cases = {
+			{ "Singleplayer", 12, "Loaded" },
+			{ "Singleplayer", 99900, "Loaded" },
+			{ "Singleplayer", 99900, "Loading" },
+			{ "Multiplayer", 0, "Loaded" },
+		} :: { { any } }
+		for _, height in { 320, 360, 375, 390, 448, 800, 1080 } do
+			for _, case in cases do
+				local limit = BoardSight.limit(height, 70, Board)
+				for _, distance in { Board.DistanceLowerLimit, (Board.DistanceLowerLimit + limit) / 2, limit } do
+					local setup = LobbySignSetup.start(LobbySignSetup.PHONE, { DataLoadStatus = case[3] })
+					local _, gui = bound(setup, case[1], case[2], 5)
+					local stud = scaleAt(height, distance)
+					local root = gui.Board
+					LobbySignSetup.onScreen(setup.h, root, Board.WidthStuds * stud, Board.HeightStuds * stud)
+					local label = `{case[1]} {case[2]} {case[3]} at {distance} on {height}`
+					checkInside(setup, root, { setup.h.rect(root.Face) }, label)
+					local previous = 0
+					for _, name in { "LineIcon", "Count", "Playing", "Status" } do
+						local item = root:FindFirstChild(name)
+						if item.Visible then
+							local x, _, width = setup.h.rect(item)
+							T.isTrue(x >= previous - 0.5, `{label}: {name} runs into the text before it`)
+							previous = x + if item:IsA("TextLabel") then item.TextBounds.X else width
 						end
-						for _, name in { "Title", "Count", "Playing", "Status" } do
-							local text = root:FindFirstChild(name)
-							if text.Visible then
-								local size = LobbySignSetup.drawn(setup.h, text)
-								T.isTrue(size >= if height < 360 then 12 else 14, `{label}: {name} {size} px`)
-								local long = text.Text .. string.rep("n", math.ceil(0.4 * #text.Text))
-								T.isTrue(LobbySignSetup.drawn(setup.h, text, long) >= 8, `{label}: longer {name}`)
-							end
+					end
+					for _, name in { "Title", "Count", "Playing", "Status" } do
+						local text = root:FindFirstChild(name)
+						if text.Visible then
+							local size = LobbySignSetup.drawn(setup.h, text)
+							T.isTrue(size >= 14, `{label}: {name} {size} px`)
+							local long = text.Text .. string.rep("n", math.ceil(0.4 * #text.Text))
+							T.isTrue(LobbySignSetup.drawn(setup.h, text, long) >= 8, `{label}: longer {name}`)
 						end
 					end
 				end
 			end
 		end
-	)
+	end)
 
-	test("two boards of the test layout do not touch from the spawn", function()
-		local distance = Lobby.Test.PortalDistance + 12 -- the camera stands behind the player
-		local width = Board.WidthStuds * distance / Board.DistanceUpperLimit
-		T.isTrue(width < 2 * Lobby.Test.PortalOffsetX, `{width} studs`)
+	test("no board is ever covered by another: 5 to 150 studs, every side, phone to 4K", function()
+		local layouts = {
+			{ "Open", "Closed" },
+			{ "Closed", "Open" },
+			{ "Locked", "Closed" },
+			{ "Open", "Open" }, -- one day
+			{ "Open", "Closed", "Open", "Locked" },
+		}
+		local checked, without = 0, 0
+		for _, states in layouts do
+			local boards = row(states)
+			for _, height in HEIGHTS do
+				for angle = -85, 85, 17 do
+					local hidden = {}
+					for distance = 5, 150, 2.5 do
+						local a = math.rad(angle)
+						local cframe =
+							camera(math.sin(a) * distance, math.cos(a) * distance, roblox.Vector3.new(0, 8, 0))
+						hidden = sight(cframe, height, boards, hidden)
+						local shown = shownBoards(cframe, height, boards, hidden)
+						local label = `{table.concat(states, " ")} {height} px, {distance} studs, {angle} degrees`
+						checked += 1
+						for i, one in shown do
+							for j = i + 1, #shown do
+								T.isTrue(not LobbySignSetup.overlaps(one.rect, shown[j].rect), label)
+							end
+						end
+						local all = shownBoards(cframe, height, boards, {})
+						if #all >= 2 and LobbySignSetup.overlaps(all[1].rect, all[2].rect) then
+							without += 1
+						end
+						-- The open portal wins: a hidden open board has another open one in its way.
+						local open, shownOpen = 0, 0
+						for _, board in boards do
+							if board.state == "Open" and drawnRect(cframe, height, board.position) then
+								open += 1
+								if not hidden[board.key] then
+									shownOpen += 1
+								end
+							end
+						end
+						T.isTrue(shownOpen >= math.min(1, open), `{label}: no open board left`)
+					end
+				end
+			end
+		end
+		T.isTrue(checked > 20000, `{checked} views`)
+		T.isTrue(without > 1000, `{without} views would overlap without the rule, so the sweep sees it`)
+	end)
+
+	test("from in front the distances alone keep the boards apart, and both show at the spawn", function()
+		local boards = row({ "Open", "Closed" })
+		for _, height in HEIGHTS do
+			local limit = limitAt(height)
+			for distance = 10, 240, 0.5 do
+				local cframe = camera(0, distance, roblox.Vector3.new(0, 10, 0))
+				local shown = shownBoards(cframe, height, boards, {})
+				if #shown == 2 then
+					T.isTrue(not LobbySignSetup.overlaps(shown[1].rect, shown[2].rect), `{height} px, {distance} studs`)
+				end
+				T.equal(shown[1].board.state, "Open")
+			end
+			T.near(BoardSight.maxDistance("Closed", limit, Board), math.min(250, 1.8 * limit), 1e-9)
+			T.equal(BoardSight.maxDistance("Locked", limit, Board), BoardSight.maxDistance("Closed", limit, Board))
+			T.equal(BoardSight.maxDistance("Loading", limit, Board), 250)
+			if height >= 390 then
+				local spawnView = camera(0, Lobby.Test.PortalDistance + 12, roblox.Vector3.new(0, 10, 0))
+				local hidden = sight(spawnView, height, boards, {})
+				T.equal(#shownBoards(spawnView, height, boards, hidden), 2, `{height} px: both at the spawn`)
+			end
+		end
+		T.near(limitAt(1080), 98.9, 0.1, "as the barrier sign")
+	end)
+
+	test("walking between two checks opens no gap in the rule, and nothing flickers", function()
+		local boards = row({ "Open", "Open" })
+		for _, height in { 360, 390, 1080 } do
+			local hidden, changes = {}, 0
+			for distance = 20, 200, 1.6 do -- 16 studs a second, 10 checks a second
+				local before = hidden
+				local cframe = camera(0, distance, roblox.Vector3.new(0, 10, 0))
+				local shown = shownBoards(cframe, height, boards, before) -- just before the check
+				if #shown == 2 then
+					T.isTrue(not LobbySignSetup.overlaps(shown[1].rect, shown[2].rect), `{height} px, {distance} studs`)
+				end
+				hidden = sight(cframe, height, boards, before)
+				changes += if next(hidden) ~= next(before) then 1 else 0
+				-- A trembling camera changes nothing.
+				for _, shift in { 0.3, -0.3 } do
+					local again = sight(camera(shift, distance, roblox.Vector3.new(0, 10, 0)), height, boards, hidden)
+					T.equal(next(again), next(hidden), `{height} px, {distance} studs, {shift}`)
+				end
+			end
+			T.isTrue(changes <= 1, `{height} px: {changes} changes`)
+		end
+	end)
+
+	test("the controller hides the closed board beside the open one, only while the camera moves", function()
+		local setup = LobbySignSetup.start(LobbySignSetup.PHONE)
+		local function at(mode: string, x: number): any
+			local portal = setup.portal(mode)
+			portal.PrimaryPart.CFrame = roblox.CFrame.new(x, CENTRE_Y, 0)
+			setup.setOn(portal, "PlayerCount", 12)
+			setup.setOn(portal, "PlayerCountAt", 5)
+			return portal.PrimaryPart.PortalBoard
+		end
+		local open, closed = at("Singleplayer", -14), at("Multiplayer", 14)
+		local middle = roblox.Vector3.new(0, 10, 0)
+		setup.look(camera(0, 57, middle), 390)
+		T.near(open.DistanceUpperLimit, limitAt(390), 1e-3)
+		T.near(closed.MaxDistance, 1.8 * limitAt(390), 1e-3)
+		T.equal(open.MaxDistance, Board.MaxDistance)
+		T.equal(open.Enabled, true)
+		T.equal(closed.Enabled, true, "both at the spawn")
+		setup.look(camera(60, 10, roblox.Vector3.new(0, 10, 0)), 390)
+		T.equal(open.Enabled, true, "from the side the open one stays")
+		T.equal(closed.Enabled, false)
+		setup.set("DataLoadStatus", "Loading")
+		T.equal(open.Enabled, true, "locked still goes before closed")
+		T.near(open.MaxDistance, closed.MaxDistance, 1e-3)
+		setup.set("DataLoadStatus", "Loaded")
+		setup.look(camera(0, 30, middle), 1080)
+		T.equal(closed.Enabled, true, "back again")
+		T.near(open.DistanceUpperLimit, limitAt(1080), 1e-3)
+		closed.Enabled = false
+		setup.advance(10)
+		T.equal(closed.Enabled, false, "a camera at rest starts no check")
+	end)
+
+	test("icons stand in the middle of their row", function()
+		local setup = LobbySignSetup.start(LobbySignSetup.PHONE, { DataLoadStatus = "Loading" })
+		local _, gui = bound(setup, "Singleplayer", 12, 5)
+		local root = gui.Board
+		LobbySignSetup.onScreen(setup.h, root, Board.WidthStuds * 30, Board.HeightStuds * 30)
+		for icon, text in { TitleLock = "Title", LineIcon = "Count" } do
+			local _, iconY, iconWidth, iconHeight = setup.h.rect(root:FindFirstChild(icon))
+			local _, textY, _, textHeight = setup.h.rect(root:FindFirstChild(text))
+			T.near(iconWidth, iconHeight, 1, "a square")
+			T.near(iconY + iconHeight / 2, textY + textHeight / 2, 1, icon)
+		end
 	end)
 
 	test("white text is readable on every band and face", function()
@@ -212,6 +407,32 @@ return T.suite("Lobby signs (#198)", function(test)
 		T.equal(part:FindFirstChild("NewsBoardGui"), nil)
 		setup.add("NewsBoard", part)
 		T.equal(part.NewsBoardGui.Board.NextUpdate.Text, "Coming soon")
+	end)
+
+	test("the news countdown starts at a fixed place, whatever the digits", function()
+		local setup = LobbySignSetup.start(LobbySignSetup.PHONE)
+		local part = setup.newsBoard(10, 6)
+		setup.setWorkspace("LobbyNewsNextUpdateAt", setup.now() + 10 * 3600 + 2)
+		local root = part.NewsBoardGui.Board
+		LobbySignSetup.onScreen(setup.h, root, 480, 288)
+		local label = root.NextUpdate
+		local places, shifts, last = {}, 0, nil
+		for _ = 1, 30 do
+			setup.advance(1)
+			setup.h.layout(root.Parent)
+			local x = label.Position.X.Offset
+			if last ~= nil and x ~= last then
+				shifts += 1
+			end
+			last = x
+			table.insert(places, x)
+		end
+		T.equal(label.TextXAlignment.Name, "Left")
+		T.equal(shifts, 0, table.concat(places, " "))
+		local middle = label.Position.X.Offset + label.TextBounds.X / 2
+		T.near(middle, 240, 20, "still about in the middle")
+		setup.setWorkspace("LobbyNewsNextUpdateAt", 0)
+		T.equal(label.TextXAlignment.Name, "Center")
 	end)
 
 	test("news board: every line whole, inside the face, on boards of any size", function()

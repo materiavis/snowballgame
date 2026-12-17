@@ -1,5 +1,5 @@
 --!strict
--- The portal countdown and the status line (#198, ADR 0024): where the ring stands on every screen,
+-- The portal countdown and the status line (#198, ADR 0027): where the ring stands on every screen,
 -- what it does in three seconds, and that nothing runs per frame.
 
 local fs = require("@lune/fs")
@@ -274,15 +274,34 @@ return T.suite("Portal countdown (#198)", function(test)
 	end)
 
 	test("Closed, Locked and Travelling show one pop-up, at 14 px or more and clear of everything", function()
+		local setups: { [boolean]: LobbySignSetup.Setup } = {}
+		local checked = 0
 		for _, s in SWEEP do
-			-- Each start loads the whole UI, so only some of the sweep.
-			if not (s.width <= 592 or s.width > 1366 or not s.touch or (s.width % 121 == 24 and s.height % 5 == 2)) then
+			-- Some of the sweep, with one start for touch and one for a mouse: a start loads the whole UI.
+			local low = s.width <= 592 and (s.height % 35 == 17 or s.height == 360)
+			local spread = s.height % 70 == 52 and s.width % 77 == 29
+			if
+				not (
+					low
+					or spread
+					or not s.touch
+					or s.width == 375
+					or s.width == 390
+					or s.height <= 302 and s.width == 640
+				)
+			then
 				continue
+			end
+			local setup = setups[s.touch] or start(s)
+			setups[s.touch] = setup
+			checked += 1
+			for _, screen in { "LobbyHud", "PortalCountdown" } do
+				setup.h.resize(setup.gui(screen), s.width, s.height)
 			end
 			for state, expected in
 				{ Closed = "Coming soon", Locked = Ui.Text.StillLoading, Travelling = Ui.Text.PortalTravelling }
 			do
-				local setup = start(s, { DataLoadStatus = if state == "Locked" then "Loading" else "Loaded" })
+				setup.set("DataLoadStatus", if state == "Locked" then "Loading" else "Loaded")
 				enter(setup, state, "Singleplayer")
 				local label = `{state} {name(s)}`
 				local popup = setup.gui("LobbyHud").Popup
@@ -312,6 +331,40 @@ return T.suite("Portal countdown (#198)", function(test)
 				setup.h.finishTweens()
 				T.equal(popup.Visible, false, `{label} goes away`)
 			end
+		end
+		T.isTrue(checked > 40, `{checked} sizes`)
+	end)
+
+	test("a fading status keeps its shape until it is gone", function()
+		for _, s in
+			{
+				LOW,
+				{ width = 640, height = 302, touch = true } :: Size,
+				{ width = 390, height = 788, touch = true } :: Size,
+			}
+		do
+			local setup = start(s, { DataLoadStatus = "Loading" })
+			enter(setup, "Locked", "Singleplayer")
+			setup.h.finishTweens()
+			local popup = setup.gui("LobbyHud").Popup
+			local before = { setup.h.rect(popup) }
+			enter(setup, "Idle", "")
+			T.equal(popup.Visible, true, "still fading")
+			T.equal(table.concat({ setup.h.rect(popup) }, " "), table.concat(before, " "), name(s))
+			setup.h.finishTweens()
+			setup.advance(1)
+			T.equal(popup.Visible, false)
+			-- Then the place is free again: the next pop-up is not narrower than without a status.
+			setup.popup.show("GroupChestOpened", { 500, 100 })
+			setup.layout()
+			local fresh = start(s)
+			fresh.popup.show("GroupChestOpened", { 500, 100 })
+			fresh.layout()
+			T.equal(
+				table.concat({ setup.h.rect(popup) }, " "),
+				table.concat({ fresh.h.rect(fresh.gui("LobbyHud").Popup) }, " "),
+				name(s)
+			)
 		end
 	end)
 

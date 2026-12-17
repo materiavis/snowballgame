@@ -1,5 +1,5 @@
 --!strict
--- What is drawn on a news board (concept 7.1, ADR 0024): a red title band, the latest update and the
+-- What is drawn on a news board (concept 7.1, ADR 0027): a red title band, the latest update and the
 -- next one, each with its caption. Pixels of the SurfaceGui; the canvas is always CanvasHeight high,
 -- so a bigger board shows bigger text and nothing is ever cut off.
 
@@ -70,6 +70,20 @@ function NewsBoardView.new(width: number): NewsBoardView
 	local last = entry("LatestUpdate", config.Text.LatestUpdate, top + gap)
 	local nextUpdate = entry("NextUpdate", config.Text.NextUpdate, top + 2 * gap + pair)
 
+	-- The digits differ in width, so a centred countdown would wobble every second. It starts at a
+	-- fixed place instead, and is centred again only when it gets shorter.
+	local inset = edge + config.PaddingX
+	local length = 0 -- characters of the countdown that is centred; 0 for none
+	local function centre()
+		local bounds = nextUpdate.TextBounds.X
+		if length == 0 and nextUpdate.TextXAlignment == Enum.TextXAlignment.Left and bounds > 0 then
+			length = #nextUpdate.Text
+			local x = math.max(inset, math.floor((width - bounds) / 2))
+			nextUpdate.Position = UDim2.fromOffset(x, nextUpdate.Position.Y.Offset)
+		end
+	end
+	nextUpdate:GetPropertyChangedSignal("TextBounds"):Connect(centre)
+
 	return table.freeze({
 		root = root,
 		set = function(lines: NewsText.Lines)
@@ -78,6 +92,14 @@ function NewsBoardView.new(width: number): NewsBoardView
 			nextUpdate.AutoLocalize = lines.state == "Soon" -- the only one that is words
 			nextUpdate.TextColor3 = if counting then Theme.Colours.Select else Theme.Text
 			nextUpdate.Text = lines.next
+			nextUpdate.TextXAlignment = if counting then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+			if not counting then
+				length = 0
+				nextUpdate.Position = UDim2.fromOffset(inset, nextUpdate.Position.Y.Offset)
+			elseif #lines.next ~= length then
+				length = 0
+				centre()
+			end
 			root:SetAttribute("State", lines.state) -- for playtests
 		end,
 	})

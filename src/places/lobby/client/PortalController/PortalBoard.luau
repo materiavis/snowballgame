@@ -1,10 +1,10 @@
 --!strict
--- The board above a portal (concept 7.1, ADR 0024): the mode on a coloured band, and under it how
+-- The board above a portal (concept 7.1, ADR 0027): the mode on a coloured band, and under it how
 -- many play, or "Coming soon". A lock marks a portal that does not open, so the state never hangs on
 -- the colour of the band.
 --
--- Everything is sized in studs, so it reads like a sign in the world. Between the distance limits of
--- Config.Lobby.Display.Board it scales with the world; beyond them it keeps its size on the screen.
+-- Everything is sized in studs, so it reads like a sign in the world. The distance from which it keeps
+-- its size on the screen, and the one up to which it shows, come from BoardSight.
 --
 -- Playtest handle: BillboardGui PortalBoard (attribute State: Open, Loading, Locked, Closed) with
 -- Title, Count, Playing and Status.
@@ -25,6 +25,8 @@ export type PortalBoard = {
 	gui: BillboardGui,
 	root: Frame, -- everything that is drawn
 	set: (board: PortalText.Board) -> (),
+	-- From `limit` studs on it keeps its size on the screen; beyond `max` it is gone.
+	setDistances: (limit: number, max: number) -> (),
 }
 
 -- One part of a centred row: an icon of `width` studs, or a text in a box of that width.
@@ -61,9 +63,7 @@ function PortalBoard.new(mode: string, offset: Vector3): PortalBoard
 	gui.Size = UDim2.fromScale(config.WidthStuds, config.HeightStuds)
 	gui.SizeOffset = Vector2.new(0, 0.5) -- it grows upwards with the distance, never into the portal
 	gui.StudsOffset = offset
-	gui.MaxDistance = config.MaxDistance
 	gui.DistanceLowerLimit = config.DistanceLowerLimit
-	gui.DistanceUpperLimit = config.DistanceUpperLimit
 	gui.LightInfluence = 0
 	gui.Active = false
 	gui.ResetOnSpawn = false
@@ -152,7 +152,11 @@ function PortalBoard.new(mode: string, offset: Vector3): PortalBoard
 			local last = placed[item.gui]
 			if last == nil or math.abs(last - x) > config.MoveFrom then
 				placed[item.gui] = x
-				put(item.gui, x, y, item.width, height)
+				if item.label then
+					put(item.gui, x, y, item.width, height)
+				else
+					put(item.gui, x, y + (height - item.width) / 2, item.width, item.width) -- a square
+				end
 			end
 			x += widthOf(item) + item.gap
 		end
@@ -177,6 +181,10 @@ function PortalBoard.new(mode: string, offset: Vector3): PortalBoard
 	return table.freeze({
 		gui = gui,
 		root = root,
+		setDistances = function(limit: number, max: number)
+			gui.DistanceUpperLimit = limit
+			gui.MaxDistance = max
+		end,
 		set = function(board: PortalText.Board)
 			local key = `{board.title}|{board.state}|{board.count}`
 			if key == last then

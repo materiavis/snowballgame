@@ -48,21 +48,31 @@ local Lobby = {
 	SimulatorPlayers = 10,
 
 	-- Look of the portal boards, the countdown, the news board and the first-join arrow (Spielraum
-	-- 7.1: portal effects, shape of the arrow, size of the boards; ADR 0024). Studs unless noted,
+	-- 7.1: portal effects, shape of the arrow, size of the boards; ADR 0027). Studs unless noted,
 	-- colours RGB 0-255 or keys of Config.Ui.Colours.
 	Display = {
 		-- Board above each portal, a BillboardGui. It stands on a point BottomOffset above the
 		-- portal's LabelAnchor, or above OffsetStuds over the top of its PrimaryPart.
 		Board = table.freeze({
-			WidthStuds = 15.4, -- two boards 28 studs apart stay apart up to 60 studs away
+			WidthStuds = 15.4,
 			HeightStuds = 6.1,
 			OffsetStuds = 2,
 			BottomOffset = -1.5,
 			MaxDistance = 250,
-			-- Between these distances the board scales with the world. Nearer it stops growing,
-			-- farther away it stops shrinking, so its text keeps 14 px on a 360 px high screen.
+			-- The board scales with the world. Nearer than this it stops growing, and farther away it
+			-- shrinks only until a stud is StudPixels on the screen, as the barrier sign does: its text
+			-- then has 14 px. So a large screen does not show a large board from far away.
 			DistanceLowerLimit = 25,
-			DistanceUpperLimit = 33,
+			StudPixels = 7.8,
+			-- A board of a locked or closed portal shows up to this many times the distance from which
+			-- boards keep their size. Two boards 28 studs apart touch at 28 / WidthStuds = 1.82 times.
+			ShutReach = 1.8,
+			-- Boards that would touch (BoardSight): studs of air round each, the air a hidden one needs
+			-- to come back, how much nearer it has to be than an equal one, and seconds between checks.
+			Air = 0.4,
+			AirBack = 0.9,
+			KeepOrder = 1.1,
+			CheckSeconds = 0.1,
 
 			Outline = 0.14, -- dark edge, then the snow edge, then the face
 			Border = 0.28,

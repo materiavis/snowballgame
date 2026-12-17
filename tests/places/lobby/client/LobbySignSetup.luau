@@ -1,5 +1,5 @@
 --!strict
--- Starts the real Lobby HUD, portal and news board controllers on RobloxHarness (#198, ADR 0024).
+-- Starts the real Lobby HUD, portal and news board controllers on RobloxHarness (#198, ADR 0027).
 -- A test sets attributes and tags parts like the server and the map would.
 
 local RobloxHarness = require("../../../client/Ui/RobloxHarness")
@@ -20,6 +20,8 @@ export type Setup = {
 	advance: (seconds: number) -> (),
 	add: (tag: string, item: any) -> (),
 	remove: (tag: string, item: any) -> (),
+	-- Moves the camera (a CFrame) and lets the next check run. There is no camera before the first call.
+	look: (cframe: any, viewHeight: number) -> (),
 	portal: (mode: string, withAnchor: boolean?) -> any, -- tagged, not yet bound by the server
 	newsBoard: (width: number, height: number) -> any,
 }
@@ -85,7 +87,11 @@ function LobbySignSetup.start(size: Size, attributes: { [string]: any }?): Setup
 			return signal(`-{tag}`)
 		end,
 	}
+	local camera: any = nil
 	h.services.Workspace = {
+		GetPropertyChangedSignal = function(_self: any, name: string)
+			return signal(`workspace.{name}`)
+		end,
 		GetAttribute = function(_self: any, name: string)
 			return world:GetAttribute(name)
 		end,
@@ -106,6 +112,25 @@ function LobbySignSetup.start(size: Size, attributes: { [string]: any }?): Setup
 		h.load(`Client/LobbyControllers/{name}`).Start()
 	end
 
+	local function look(cframe: any, viewHeight: number)
+		local size2 = roblox.Vector2.new(viewHeight * 16 / 9, viewHeight)
+		if camera then
+			camera.CFrame, camera.ViewportSize = cframe, size2
+			tell("camera.CFrame", nil)
+			h.advance(1)
+			return
+		end
+		camera = {
+			CFrame = cframe,
+			ViewportSize = size2,
+			FieldOfView = 70,
+			GetPropertyChangedSignal = function(_self: any, name: string)
+				return signal(`camera.{name}`)
+			end,
+		}
+		h.services.Workspace.CurrentCamera = camera
+		tell("workspace.CurrentCamera", nil)
+	end
 	local function setOn(item: any, attribute: string, value: any)
 		item:SetAttribute(attribute, value)
 		h.fire(item, `attr:{attribute}`)
@@ -152,6 +177,7 @@ function LobbySignSetup.start(size: Size, attributes: { [string]: any }?): Setup
 		remove = function(tag: string, item: any)
 			tell(`-{tag}`, item)
 		end,
+		look = look,
 		portal = function(mode: string, withAnchor: boolean?): any
 			local model = roblox.Instance.new("Model")
 			model:SetAttribute(Map.PortalModeAttribute, mode)

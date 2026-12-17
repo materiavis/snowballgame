@@ -4,7 +4,7 @@
 
 Implements `7.1-lobby-portals` (#37, Vertical Slice scope) on top of the map contract ([ADR 0009](0009-map-contract.md) "Lobby (7.1)" and "StreamingEnabled"), TravelService and PresenceStore ([ADR 0011](0011-travel-service.md)), DataService ([ADR 0006](0006-player-data.md), `IsPortalLocked` from #26), CurrencyService ([ADR 0007](0007-economy-config.md)) and the HUD scaffold ([ADR 0008](0008-hud-and-windows.md): prompts, pop-ups).
 
-The look and behaviour of the portal boards, the countdown and the news board changed later: see [ADR 0024](0024-lobby-signs.md).
+The look and behaviour of the portal boards, the countdown and the news board changed later: see [ADR 0027](0027-lobby-signs.md).
 
 ## Context
 
