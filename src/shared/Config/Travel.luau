@@ -24,7 +24,8 @@ local Travel = {
 
 	-- Load failure outside the Lobby (ADR 0003): after this many failed load attempts
 	-- (each one is a full DataService load with its own retries) the player is sent back to the
-	-- Lobby, after showing the message for LoadFailReturnDelay.
+	-- Lobby, after showing the message for LoadFailReturnDelay. Without a published Lobby on a
+	-- live server the player stays and sees LoadFailedRetry once per this many failed loads.
 	LoadFailuresBeforeLobby = 2,
 	LoadFailReturnDelay = 5,
 
@@ -81,6 +82,7 @@ local Travel = {
 		TeleportFailed = "Teleport fehlgeschlagen, du bleibst hier.",
 		NotReady = "Deine Daten laden noch. Bitte warte kurz.",
 		LoadFailedReturn = "Deine Daten laden gerade nicht. Zurück zur Lobby …",
+		LoadFailedRetry = "Deine Daten laden gerade nicht. Neuer Versuch …",
 		ResumeFailed = "Verbindung zum Speichern verloren. Bitte tritt neu bei.",
 	},
 }
