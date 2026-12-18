@@ -51,6 +51,7 @@ An accepted ADR is not rewritten. If a decision changes, write a new ADR and set
 | 0018 | [Agent binary upload to Files AI-Output over WebDAV](0018-agent-binary-upload.md) | Accepted with merge of PR #164 |
 | 0020 | [UI component set, image mapping and request helper](0020-ui-component-set.md) | Accepted with merge of PR #201, points 8 and 9 of PR #208, point 10 of PR #210 |
 | 0021 | [Upgrades window: cards, waiting and layout](0021-upgrades-window.md) | Accepted with merge of PR #206 |
+| 0022 | [Zone windows and barrier sign](0022-zone-windows-and-barrier-sign.md) | Accepted with merge of PR #214 |
 | 0023 | [Egg station card, purchase gate and hatch reveal](0023-egg-station-card-and-reveal.md) | Accepted with merge of PR #209 |
 | 0024 | [Visible snowball track and snow dust](0024-visible-ball-track.md) | Accepted with merge of PR #254 |
 | 0029 | [World 1 as the start place for the release «Testversion ab 16»](0029-world1-start-place-for-release-16.md) | Accepted with merge of PR #263 |

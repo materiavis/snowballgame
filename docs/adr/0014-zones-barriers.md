@@ -4,6 +4,8 @@
 
 Implements the Vertical Slice part of `7.6-zones-barriers` (#39, owner decisions 2026-11-10: zones 1–5 only, barrier at the end of zone 5 visible and closed, `Config.Zones.HighestOpenZone = 5`). Barriers 6–10 and the world gate are #105. Uses the map contract (ADR 0009), the Net layer (ADR 0005), DataService (ADR 0006), CurrencyService and `Formulas.Zones` (ADR 0007), the HUD scaffold (ADR 0008, #90: window stack, left-edge button, pop-ups, prompts) and BallService (ADR 0002).
 
+The look and behaviour of the two windows and the barrier label changed later: see [ADR 0022](0022-zone-windows-and-barrier-sign.md).
+
 ## Context
 
 Concept 7.6 fixes a maximum size, a scale and a barrier per zone, the barrier price `Ballwert(n) × B(n) × M(n)` (already `Formulas.Zones.barrierPrice`), the barrier UX ("Zone 6 · 3.7M" above it; walking in with enough coins opens "Zone 6 freischalten für 3.7M?" with Yes/No, with too few the missing amount), paid barriers open for good, the ball keeps its size into the next zone (decision 2026-10-08), and the zone teleport (T) lists only unlocked zones, teleports to the zone start and then waits 3 s. Concept 6.5 says paid barriers are saved at once, a double tap is one purchase, a crash never loses barriers, a player rejoins in the last visited zone and a fall goes back to the zone start with the ball's size kept. ADR 0009 says a barrier opens only if the next zone is in the map with one `ZoneStart` **and** at most the cap. Characters and balls are simulated by their owners, so "blocks some players, not others" needs a client part. The real zone maps (#29) are not built yet.
