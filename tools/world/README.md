@@ -48,8 +48,24 @@ write the same file. Never edit a fingerprint file by hand.
 | `kit` | Path of the kit from the repository root, e.g. `world/kits/<kit>.rbxmx`. |
 | `ground` | List of ground blocks: `name`, `size`, `position` (middle of the block), optional `material` (Roblox material name), `color` (`[r, g, b]`, 0–255) and `tags`. |
 | `start` | Where players arrive. The builder puts a small invisible part there with the start tag from the world rules. |
-| `bounds` | Invisible walls around the rectangle `min` `[x, z]` to `max` `[x, z]`, from `bottom` (default 0) up to `bottom + height`. |
+| `bounds` | Invisible walls around the rectangle `min` `[x, z]` to `max` `[x, z]`, from `bottom` (default 0) up to `bottom + height`. Optional `open`: list of sides that get no wall, `"north"` (+Z), `"south"` (−Z), `"east"` (+X), `"west"` (−X); without it all four walls are built. See *Open sides* below. |
 | `objects` | List of placed templates: `template` (name in the kit), `position` (where the middle of the underside of the template's base goes), optional `rotation` (degrees around the vertical axis), `scale` and `name`. |
+
+### Open sides
+
+Neighbouring zones share an edge. A wall there would also block a player who has opened the
+barrier between them, so the plan lists that edge in `bounds.open` (decision D6 in
+`docs/kits/welt1-plan.md`, #252). The build refuses:
+
+- a side that is not `north`, `south`, `east` or `west`, or a side named twice;
+- a zone with all four sides open (no wall left);
+- an open side with no barrier along it. "Barrier" means a Model with a tag of kind `Group` in the
+  world rules (in world1: `Barrier`, `WorldGate`) whose colliding parts cover the full width of
+  the edge and stand within 4 studs of it, in this zone or in any other zone of the same world
+  folder. Stations are tagged `Group` too, but are never as wide as a zone.
+
+Every plan of the world is checked on every build, also when only one zone is built, so
+rebuilding a neighbour without its barrier is refused while another zone opens onto it.
 
 ## Kit
 

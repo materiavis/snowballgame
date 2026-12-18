@@ -32,7 +32,7 @@ export type Plan = {
 	kit: string,
 	ground: { GroundPiece },
 	start: Vec,
-	bounds: { min: Vec, max: Vec, bottom: number?, height: number },
+	bounds: { min: Vec, max: Vec, bottom: number?, height: number, open: { string }? },
 	objects: { ObjectEntry }?,
 }
 
@@ -137,6 +137,10 @@ function Builder.buildZone(plan: Plan, templates: { [string]: any }, rules: any)
 	elseif bounds.min[1] >= bounds.max[1] or bounds.min[2] >= bounds.max[2] then
 		mistake("bounds min must be smaller than max")
 	end
+	local open, openMistakes = ZoneContract.openSides(if type(bounds) == "table" then bounds.open else nil)
+	for _, text in openMistakes do
+		mistake(text)
+	end
 	if #mistakes > 0 then
 		return nil, mistakes
 	end
@@ -221,7 +225,7 @@ function Builder.buildZone(plan: Plan, templates: { [string]: any }, rules: any)
 		copy.Parent = objectsFolder
 	end
 
-	-- Bounds: four invisible walls around the rectangle min..max.
+	-- Bounds: invisible walls around the rectangle min..max, one per side not in bounds.open.
 	local boundsFolder = Instance.new("Folder")
 	boundsFolder.Name = rules.BoundsFolder
 	boundsFolder.Parent = root
@@ -233,28 +237,35 @@ function Builder.buildZone(plan: Plan, templates: { [string]: any }, rules: any)
 	local width, depth = maxX - minX, maxZ - minZ
 	local walls = {
 		{
+			"north",
 			"WallNorth",
 			Vector3.new(width + 2 * WALL_THICKNESS, height, WALL_THICKNESS),
 			Vector3.new((minX + maxX) / 2, midY, maxZ + WALL_THICKNESS / 2),
 		},
 		{
+			"south",
 			"WallSouth",
 			Vector3.new(width + 2 * WALL_THICKNESS, height, WALL_THICKNESS),
 			Vector3.new((minX + maxX) / 2, midY, minZ - WALL_THICKNESS / 2),
 		},
 		{
+			"east",
 			"WallEast",
 			Vector3.new(WALL_THICKNESS, height, depth),
 			Vector3.new(maxX + WALL_THICKNESS / 2, midY, (minZ + maxZ) / 2),
 		},
 		{
+			"west",
 			"WallWest",
 			Vector3.new(WALL_THICKNESS, height, depth),
 			Vector3.new(minX - WALL_THICKNESS / 2, midY, (minZ + maxZ) / 2),
 		},
 	}
 	for _, wall in walls do
-		local part = anchoredPart(wall[1], wall[2], wall[3])
+		if open[wall[1]] then
+			continue
+		end
+		local part = anchoredPart(wall[2], wall[3], wall[4])
 		part.Transparency = 1
 		part.CanCollide = true
 		part.Parent = boundsFolder
@@ -289,6 +300,51 @@ function Builder.encodeFingerprint(fingerprint: string): string
 end
 
 export type Report = { ok: boolean, lines: { string } }
+
+-- Open sides of every plan in the world folder, checked against all zones of that folder: the
+-- zones built in this run, the others as they are on disk. Every plan is checked, also when only
+-- one zone is built, so rebuilding a neighbour cannot take away the barrier an open side needs.
+function Builder.openSideProblems(planDir: string, zoneDir: string, built: { any }, rules: any): { string }
+	local roots: { [string]: any } = {}
+	for _, zone in built do
+		roots[zone.file] = zone.root
+	end
+	local plans: { { file: string, plan: any } } = {}
+	for _, file in fs.readDir(planDir) do
+		if not string.match(file, "^Zone%d%d%.plan%.json$") then
+			continue
+		end
+		local zoneFile = (string.gsub(file, "%.plan%.json$", ".rbxmx"))
+		if not roots[zoneFile] and fs.isFile(`{zoneDir}/{zoneFile}`) then
+			roots[zoneFile] = roblox.deserializeModel(fs.readFile(`{zoneDir}/{zoneFile}`))[1]
+		end
+		local okDecode, plan = pcall(serde.decode, "json" :: any, fs.readFile(`{planDir}/{file}`))
+		if
+			okDecode
+			and type(plan) == "table"
+			and type(plan.bounds) == "table"
+			and type(plan.bounds.min) == "table"
+			and type(plan.bounds.max) == "table"
+		then
+			table.insert(plans, { file = file, plan = plan })
+		end
+	end
+	local all = {}
+	for _, root in roots do
+		table.insert(all, root)
+	end
+	local problems: { string } = {}
+	table.sort(plans, function(a, b)
+		return a.file < b.file
+	end)
+	for _, entry in plans do
+		local open = ZoneContract.openSides(entry.plan.bounds.open)
+		for _, text in ZoneContract.checkOpenSides(entry.file, entry.plan.bounds, open, all, rules) do
+			table.insert(problems, text)
+		end
+	end
+	return problems
+end
 
 -- Builds the zones of one world from their plans and writes them, but only when every plan is
 -- correct and every zone passes the zone check. Nothing is written otherwise. A zone file whose
@@ -384,6 +440,12 @@ function Builder.run(baseDir: string, world: string, onlyZone: number?, rules: a
 			contents = roblox.serializeModel({ root }, true),
 			root = root,
 		})
+	end
+
+	if ok then
+		for _, text in Builder.openSideProblems(planDir, zoneDir, built, rules) do
+			fail(text)
+		end
 	end
 
 	if not ok then

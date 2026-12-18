@@ -459,8 +459,8 @@
         0.1,
         0.0
       ],
-      "scaleMin": null,
-      "scaleMax": null,
+      "scaleMin": 0.74,
+      "scaleMax": 1.0,
       "slabs": 43,
       "jointRings": [
         8.0,
