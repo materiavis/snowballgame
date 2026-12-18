@@ -31,19 +31,21 @@ local Ui = {
 
 	Hud = {
 		CoinsWidth = 168, -- "999.9Qa" beside the icon at 18 px or more
-		BallSizeWidth = 130,
-		MenuButtonWidth = 120,
-		-- The load hint sits in the top row (#90: under the ball size is now the progress bar),
-		-- right of the ball size in the Simulator and centred in the Lobby, one row high.
-		HintWidth = 300,
+		GainWidth = 104, -- "+3.4K" right of Coins, less where there is less room
+		GainMinWidth = 99, -- the widest, "+222.2Qa", at 18 px; with less room there is no "+X"
+		-- Between these widths the panel makes room on its left, else it takes the second row.
+		BallSizeWidth = 172,
+		BallSizeMinWidth = 150,
+		BallPanel = table.freeze({ PaddingX = 8, Top = 3, Value = 30, Bar = 19, Bottom = 8, CaptionShare = 0.4 }),
+		WindowEdge = 6, -- stroke and snow of a window beside the ball size panel
+		ZoneNameHeight = 22, -- hangs from the ball size panel
+		ZoneNameInset = 10,
+		MenuRowMax = 3, -- where only one row fits (phones up to 315 px high); the next one stands beside Coins
+		HintWidth = 300, -- load hint, top row
+		-- Free room for later features: event rows top right (as #46), Rebirth bottom centre.
+		Reserved = table.freeze({ EventWidth = 170, EventRowGap = 6, EventRows = 3, RebirthWidth = 220 }),
 		-- Caption ("Coins") share of a HUD panel's height; the value takes the rest.
 		CaptionFraction = 0.35,
-		-- Progress bar under the ball size (#90): same width as the ball size field. The zone
-		-- name under it shrinks down to ZoneNameMinHeight on short screens to stay off the ball.
-		ProgressGap = 3,
-		ProgressBarHeight = 16,
-		ZoneNameHeight = 16,
-		ZoneNameMinHeight = 10,
 	},
 
 	-- Left-edge menu buttons (concept 10.2, #90), top to bottom. A button other than Upgrades is
@@ -193,7 +195,8 @@ local Ui = {
 		Surface = table.freeze({ 43, 48, 59 }),
 		SurfaceRaised = table.freeze({ 60, 67, 82 }),
 		Outline = table.freeze({ 26, 29, 37 }), -- stroke round panels and buttons
-		Edge = table.freeze({ 86, 96, 118 }), -- quiet stroke on cards, scrollbars
+		Edge = table.freeze({ 86, 96, 118 }), -- quiet stroke on cards
+		ScrollThumb = table.freeze({ 138, 149, 171 }), -- 3:1 on windows, cards and its rail
 		Snow = table.freeze({ 255, 255, 255 }),
 		Ice = table.freeze({ 213, 230, 243 }), -- the shaded side of snow
 		Text = table.freeze({ 255, 255, 255 }),
@@ -264,11 +267,9 @@ local Ui = {
 		Lobby = "Lobby",
 		-- Lobby HUD (#90).
 		SnowCoins = "Snow Coins",
-		-- Progress bar and zone name (#90): shown while the zone or the size is unknown.
+		-- Zone name and zone maximum (#90): shown while the zone or the size is unknown.
 		ZoneNamePlaceholder = "–",
 		ProgressPlaceholder = "–",
-		-- Between the ball size and the zone maximum on the progress bar ("1.2 m / 2 m").
-		ProgressSeparator = " / ",
 		-- Pop-ups (#90). Test texts for the Studio switches; features add their own.
 		PopupTest = "Test popup",
 		PopupTestNumber = "+{1}",
@@ -292,12 +293,14 @@ local Ui = {
 		UpgradeStandObject = "Upgrade stand",
 		-- Shown instead of a balance while the profile is not loaded (owner decision on #35).
 		Missing = "–",
+		-- The one sentence for "not loaded yet" in windows and on signs.
+		StillLoading = "Your progress is still loading…",
 		-- Ball size before the server has published one (BallSizeMetres, #34).
 		BallSizePlaceholder = "– m",
 		-- Interim: replaces the "Size" caption while the ball is at MAX. Where and how long MAX!
 		-- shows for good is an open owner question (follow-up issue to #35).
 		BallSizeMax = "MAX!",
-		LoadFailed = "Your progress could not be loaded. Trying again…",
+		LoadFailed = "Progress not loaded.\nTrying again…",
 		-- Pets and eggs (#41, ADR 0013). Templates with {…} are filled into unlocalised labels.
 		PetHatched = "New Pet!",
 		PetInventoryFull = "Inventory full!",
