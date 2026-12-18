@@ -19,6 +19,7 @@ or the stations. Two people who build two sets never write the same file.
 | `<kit>/<set>/render.py` | The set's previews and gallery sheets. |
 | `<kit>/<set>/parts.json` | Every template of the set: part, variant, seed, size, triangle count. Written by the generator. |
 | `<kit>/<set>/upload-list.json` | Asset IDs a human uploaded for this set (see below). |
+| `<kit>/<set>/factor.json` | Optional: a factor per template, applied when the kit is built (see below). |
 | `<kit>/shared/` | Code every set uses: mesh helpers and palette, set helpers, shared checks, gallery renderer. Holds no value of one zone or set. |
 | `<kit>/buildkit.luau` | Joins all sets into the kit file: `lune run tools/kit/<kit>/buildkit`. |
 | `<kit>/KitSets.luau` | The join itself (order, what makes it fail). Knows no kit name. |
@@ -100,6 +101,25 @@ A template with a mesh but without an upload entry stays out of the kit file and
 Generators build front +Z, but Roblox's mesh importer turns an imported mesh 180° about Y (its
 front becomes −Z). So the join turns each `Mesh` back by 180° about Y around its `meshCentre`,
 and mesh and boxes agree without a new upload. Boxes and attachments are not turned (#192).
+
+## Factor at build time
+
+`tools/kit/<kit>/<set>/factor.json`, optional (#265). It gives an uploaded mesh a new size without
+a new upload:
+
+```json
+{
+  "Reed_1": { "factor": 0.8333, "source": "owner decision, issue or PR" }
+}
+```
+
+The join scales that template about its origin (bottom centre, so the foot stays on the ground):
+mesh `Size`/`InitialSize` and centre, every box's size and position, every attachment's position,
+and the size-dependent attributes of a box (the world rules' `PositiveAttributes` for its tags).
+Values are rounded to 4 decimals. Names, tags, `ScaleMin`/`ScaleMax` and the asset IDs stay;
+`parts.json` and the `.glb` stay as the generator wrote them. Without the file, or for a template
+not in it, the kit file is byte-identical. `buildkit` fails on a factor that is not a positive
+number, an unknown field, or a template that is not in the same set.
 
 ## Upload list
 

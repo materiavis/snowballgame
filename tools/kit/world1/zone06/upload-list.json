@@ -1,0 +1,46 @@
+{
+  "SkiPole_Z06_1": {
+    "meshId": 104178006615764,
+    "textureId": 100698422265621
+  },
+  "SkiPole_Z06_2": {
+    "meshId": 72897589498930,
+    "textureId": 100698422265621
+  },
+  "SnowHeap_Z06_1": {
+    "meshId": 91205869646310,
+    "textureId": 100698422265621
+  },
+  "SnowHeap_Z06_2": {
+    "meshId": 78275552663443,
+    "textureId": 100698422265621
+  },
+  "SkisInSnow_1": {
+    "meshId": 106846747346236,
+    "textureId": 100698422265621
+  },
+  "SkisInSnow_2": {
+    "meshId": 98543943771797,
+    "textureId": 100698422265621
+  },
+  "SnowCannon_1": {
+    "meshId": 81871630647020,
+    "textureId": 100698422265621
+  },
+  "SnowCannon_2": {
+    "meshId": 104100863134618,
+    "textureId": 100698422265621
+  },
+  "SnowGroomer_1": {
+    "meshId": 74847006084975,
+    "textureId": 100698422265621
+  },
+  "SnowGroomer_2": {
+    "meshId": 123312362790959,
+    "textureId": 100698422265621
+  },
+  "LiftMast_1": {
+    "meshId": 71898193828346,
+    "textureId": 100698422265621
+  }
+}
