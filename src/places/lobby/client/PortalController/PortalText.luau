@@ -1,8 +1,16 @@
 --!strict
--- What the portal label and the countdown show (concept 7.1; ADR 0015). Pure: texts come from
--- Config.Ui.Text and numbers from NumberFormat.number, both passed in, so a spec checks them.
+-- What the portal boards, the countdown and the status line show (concept 7.1; ADR 0015, 0027).
+-- Pure: texts come from Config.Ui.Text and numbers from NumberFormat.number, both passed in, so a
+-- spec checks them.
 
-export type Label = { title: string, status: string?, players: string }
+-- Open     walk in to play
+-- Loading  open, but the server has no player count yet
+-- Locked   open, but not for this player: the progress is not loaded (concept 6.5)
+-- Closed   closed for everybody
+export type State = "Open" | "Loading" | "Locked" | "Closed"
+export type Board = { title: string, state: State, count: string }
+-- A message for PopupController.message.
+export type Status = { kind: string, text: string, icon: string? }
 
 local PortalText = {}
 
@@ -11,28 +19,36 @@ local TITLE_KEYS: { [string]: string } = {
 	Multiplayer = "PortalMultiplayer",
 }
 
--- Player states (LobbyAttributes.PORTAL_STATE) that show a line of text instead of the ring.
-local STATUS_KEYS: { [string]: string } = {
-	Closed = "PortalClosed",
-	Locked = "PortalLocked",
-	Travelling = "PortalTravelling",
+-- Player states (LobbyAttributes.PORTAL_STATE) with a line of text. Countdown has the ring;
+-- Idle, WaitExit and Busy show nothing.
+local STATUS: { [string]: { key: string, kind: string, icon: string? } } = {
+	Closed = { key = "PortalClosed", kind = "Info", icon = "Lock" },
+	Locked = { key = "StillLoading", kind = "Waiting" },
+	Travelling = { key = "PortalTravelling", kind = "Waiting" },
 }
 
--- The board above a portal. `count` is the server-written PlayerCount; anything but a whole
--- number >= 0 shows as 0, since the client never trusts its own guess.
-function PortalText.label(
+-- `count` and `countAt` are the server's PlayerCount and PlayerCountAt. The server writes 0 and 0
+-- when it binds a portal, so until the first refresh the count is unknown, not 0.
+function PortalText.board(
 	mode: string,
 	count: any,
+	countAt: any,
 	closed: boolean,
+	loaded: boolean,
 	text: { [string]: string },
 	formatNumber: (number) -> string
-): Label
-	local players = if type(count) == "number" and count == count and count >= 0 and count % 1 == 0 then count else 0
+): Board
+	local known = type(count) == "number"
+		and count >= 0
+		and count < math.huge
+		and count % 1 == 0
+		and type(countAt) == "number"
+		and countAt > 0
 	local key = TITLE_KEYS[mode]
 	return {
 		title = if key then text[key] else mode,
-		status = if closed then text.PortalClosed else nil,
-		players = (string.gsub(text.PortalPlayers, "{count}", formatNumber(players))),
+		state = if closed then "Closed" elseif not loaded then "Locked" elseif known then "Open" else "Loading",
+		count = if known then formatNumber(count) else text.Missing,
 	}
 end
 
@@ -46,11 +62,14 @@ function PortalText.secondsShown(endsAt: number, now: number): number
 	return math.max(1, math.ceil(left - 1e-6))
 end
 
--- The status line for a player state, or nil when the state shows nothing (Idle, WaitExit,
--- Busy) or the ring (Countdown).
-function PortalText.status(state: any, text: { [string]: string }): string?
-	local key = if type(state) == "string" then STATUS_KEYS[state] else nil
-	return if key then text[key] else nil
+-- The status line of a player state, or nil for none. After a failed load the HUD's load hint
+-- already says why the portal is locked, so there is no second message.
+function PortalText.status(state: any, loadStatus: any, text: { [string]: string }): Status?
+	local entry = if type(state) == "string" then STATUS[state] else nil
+	if entry == nil or (state == "Locked" and loadStatus == "Failed") then
+		return nil
+	end
+	return { kind = entry.kind, text = text[entry.key], icon = entry.icon }
 end
 
 return table.freeze(PortalText)

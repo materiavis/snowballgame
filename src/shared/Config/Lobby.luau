@@ -33,7 +33,7 @@ local Lobby = {
 	-- each update. NextUpdateAt is a Unix time in seconds (UTC); 0 means no date yet, and the
 	-- board then says the next update is coming soon instead of counting down.
 	News = {
-		LastUpdate = "Vertical Slice",
+		LastUpdate = "First Snow",
 		NextUpdateAt = 0,
 	},
 
@@ -47,27 +47,99 @@ local Lobby = {
 	LobbyMaxPlayers = 20,
 	SimulatorPlayers = 10,
 
-	-- Look of the portal labels, the countdown and the first-join arrow (Spielraum 7.1: portal
-	-- effects, shape of the arrow, size of the boards). Studs unless noted, colours RGB 0-255.
+	-- Look of the portal boards, the countdown, the news board and the first-join arrow (Spielraum
+	-- 7.1: portal effects, shape of the arrow, size of the boards; ADR 0027). Studs unless noted,
+	-- colours RGB 0-255 or keys of Config.Ui.Colours.
 	Display = {
-		LabelSize = { 14, 5 }, -- studs, the board above each portal
-		LabelMaxDistance = 250,
-		LabelOffset = 2, -- studs above PrimaryPart when the portal has no LabelAnchor
-		CountdownSize = 120, -- pixels, the ring
-		CountdownRingThickness = 8, -- pixels
-		CountdownTopFraction = 0.35, -- share of the screen height above the ring centre
-		StatusWidth = 320, -- pixels, the "Coming soon" / "still loading" text under the ring
-		StatusHeight = 40,
-		SingleplayerRGB = { 70, 150, 255 },
+		-- Board above each portal, a BillboardGui. It stands on a point BottomOffset above the
+		-- portal's LabelAnchor, or above OffsetStuds over the top of its PrimaryPart.
+		Board = table.freeze({
+			WidthStuds = 15.4,
+			HeightStuds = 6.1,
+			OffsetStuds = 2,
+			BottomOffset = -1.5,
+			MaxDistance = 250,
+			-- The board scales with the world. Nearer than this it stops growing, and farther away it
+			-- shrinks only until a stud is StudPixels on the screen, as the barrier sign does: its text
+			-- then has 14 px. So a large screen does not show a large board from far away.
+			DistanceLowerLimit = 25,
+			StudPixels = 7.8,
+			-- A board of a locked or closed portal shows up to this many times the distance from which
+			-- boards keep their size. Two boards 28 studs apart touch at 28 / WidthStuds = 1.82 times.
+			ShutReach = 1.8,
+			-- Up to this many times its own reach a board counts in the check, so one that comes nearer is
+			-- judged before it shows.
+			CountReach = 1.1,
+			-- Boards that would touch (BoardSight): studs of air round each, the air a hidden one needs
+			-- to come back, how much nearer it has to be than an equal one, and seconds between checks.
+			Air = 0.4,
+			AirBack = 0.9,
+			KeepOrder = 1.1,
+			CheckSeconds = 0.1,
+
+			Outline = 0.14, -- dark edge, then the snow edge, then the face
+			Border = 0.28,
+			Corner = 1.2,
+			BandHeight = 2.7, -- the coloured band with the mode's name; the line takes the rest
+			TitleSize = 1.95, -- text sizes
+			LineSize = 1.8,
+			PaddingX = 0.2,
+			Icon = 1.9,
+			IconGap = 0.25,
+			LockedTitleWidth = 11.2, -- room for the mode beside the lock, with air to the border
+			WordGap = 0.45, -- between the number and "playing"
+			CountWidth = 5.1, -- the most the number takes: "99.9K" at full size
+			MoveFrom = 0.15, -- smaller shifts are the font stepping in whole pixels: ignored
+			BandBottom = 0.82, -- the band gets this much darker towards its lower edge
+			Bands = table.freeze({ Singleplayer = "ProgressFill", Multiplayer = "Primary", Shut = "Secondary" }),
+			Playing = "playing",
+		}),
+
+		-- Countdown ring. Where it stands follows from Layout (CountdownPlace): above the ball zone,
+		-- or right of it where the HUD needs that place. Base pixels and shares of the ring's size.
+		Countdown = table.freeze({
+			Size = 120,
+			MinSize = 90, -- three quarters; a place with less room than this is passed over
+			LeastSize = 60, -- only where no place has room for MinSize
+			NumberSize = 62,
+			NumberHeight = 0.64,
+			Ring = 0.77, -- inner diameter of the moving ring
+			RingWidth = 0.09,
+		}),
+
+		-- News board, a SurfaceGui of CanvasHeight pixels whatever the board's real height, so the
+		-- text grows with the board. All values are those pixels.
+		NewsBoard = table.freeze({
+			CanvasHeight = 288,
+			Frame = 6, -- wooden edge, then the snow edge, then the face
+			Border = 9,
+			Corner = 17,
+			Header = 50,
+			PaddingX = 17,
+			PaddingY = 8,
+			TitleSize = 40, -- text sizes
+			CaptionSize = 36,
+			ValueSize = 47,
+			LineOverlap = 7, -- caption and value: their boxes are higher than their letters
+			FrameRGB = table.freeze({ 107, 74, 53 }),
+			Text = table.freeze({
+				LatestUpdate = "Latest update",
+				NextUpdate = "Next update",
+				ComingSoon = "Coming soon",
+			}),
+		}),
+		-- Line height of the fonts in text sizes, so no letter is cut (Display, Regular and Bold).
+		DisplayLine = 1.21,
+		TextLine = 1.26,
+
+		SingleplayerRGB = { 70, 150, 255 }, -- portals of the test layout
 		MultiplayerRGB = { 230, 60, 60 },
-		ClosedRGB = { 150, 150, 160 },
 		ArrowRGB = { 255, 220, 70 },
 		ArrowSpacing = 6, -- studs between two chevrons
 		ArrowSize = { 3, 0.2, 0.6 }, -- studs: length, thickness, width of one chevron arm
 		ArrowHeight = 0.15, -- studs above the spawn's top surface
 		ArrowStartGap = 5, -- studs kept free around the spawn point and the portal
 		ArrowPulseSeconds = 1.2, -- the chevrons and the portal rim pulse with this period
-		NewsTextSize = 48, -- SurfaceGui pixels per stud of the board
 	},
 
 	-- Studio-only test layout (LobbyTestGeometry, ADR 0015). Positions are in the spawn's frame:
@@ -95,7 +167,7 @@ local Lobby = {
 for _, key in { "ClosedPortalModes", "News", "Display", "Test" } do
 	local section = (Lobby :: any)[key]
 	for _, value in section do
-		if type(value) == "table" then
+		if type(value) == "table" and not table.isfrozen(value) then
 			table.freeze(value)
 		end
 	end

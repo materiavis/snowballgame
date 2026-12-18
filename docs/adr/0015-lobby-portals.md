@@ -4,6 +4,8 @@
 
 Implements `7.1-lobby-portals` (#37, Vertical Slice scope) on top of the map contract ([ADR 0009](0009-map-contract.md) "Lobby (7.1)" and "StreamingEnabled"), TravelService and PresenceStore ([ADR 0011](0011-travel-service.md)), DataService ([ADR 0006](0006-player-data.md), `IsPortalLocked` from #26), CurrencyService ([ADR 0007](0007-economy-config.md)) and the HUD scaffold ([ADR 0008](0008-hud-and-windows.md): prompts, pop-ups).
 
+The look and behaviour of the portal boards, the countdown and the news board changed later: see [ADR 0027](0027-lobby-signs.md).
+
 ## Context
 
 Concept 7.1 fixes: Singleplayer portal left, Multiplayer right, both visible from the spawn; walking into the Singleplayer portal starts a 3 s countdown that walking out cancels, then a teleport to the last world and zone (5.6); a board with the player count above each portal; a ground arrow and a pulsing rim at the Singleplayer portal for new players (decision 14.10., 10.1); a group chest that gives members of the Materiavis group 500 Coins and 100 Snow Coins (plus an egg and a hat) once; a news board with the last update and a countdown to the next; a VIP corner for VIP pass owners. Owner decisions 2026-11-09/10: in the Vertical Slice the Multiplayer portal is visible but closed (its mode window is #91), and the portal prompts use the #90 prompt component. Concept 6.5: while the profile is not loaded both portals stay locked, checked on the server.
