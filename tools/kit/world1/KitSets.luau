@@ -12,6 +12,10 @@
 --   1. sets named zone<NN>, by zone number;
 --   2. every other set, by name (byte order);
 --   3. inside a set, the order of its parts.json.
+--
+-- A set may have a factor.json (#265): a factor per template that scales the template's mesh and
+-- every box and attachment together at build time, so an uploaded mesh gets a new size without a
+-- new upload. Without the file, or for a template not in it, nothing changes.
 
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
@@ -28,7 +32,11 @@ local KitSets = {}
 
 local PARTS_FILE = "parts.json"
 local UPLOAD_FILE = "upload-list.json"
+local FACTOR_FILE = "factor.json"
 local ZONE_SET_PATTERN = "^zone(%d+)$"
+-- Scaled values are rounded to the 4 decimals of parts.json, so 0.4 x 2.2 is written as 0.88 and
+-- not as 0.8800000000000001.
+local FACTOR_DECIMALS = 1e4
 
 export type Result = {
 	-- False when a problem was found; then `contents` is nil and nothing may be written.
@@ -44,7 +52,8 @@ export type Result = {
 	waiting: { string },
 }
 
-type Template = { set: string, entry: any, upload: any }
+-- `factor` is nil for a template that is not scaled at build time.
+type Template = { set: string, entry: any, upload: any, factor: number? }
 
 -- The set folders of a kit folder, in the order they are joined. A folder without a parts.json
 -- is no set (shared code, caches).
@@ -80,6 +89,44 @@ local function decodeJson(path: string): (any, string?)
 		return nil, `{path}: not valid JSON ({value})`
 	end
 	return value, nil
+end
+
+-- A set's factor.json: { "<template>": { "factor": <positive number>, "source": "<why>" } }.
+-- `source` is optional text for people (the decision behind the factor) and not built.
+local function readFactors(path: string, problems: { string }): { [string]: number }?
+	local list, listError = decodeJson(path)
+	if listError then
+		table.insert(problems, listError)
+		return nil
+	end
+	if type(list) ~= "table" then
+		table.insert(problems, `{path}: must be an object of templates`)
+		return nil
+	end
+	local factors: { [string]: number } = {}
+	local ok = true
+	for name, spec in list do
+		local factor = if type(spec) == "table" then spec.factor else nil
+		if
+			type(name) ~= "string"
+			or type(factor) ~= "number"
+			or factor ~= factor
+			or factor <= 0
+			or factor == math.huge
+		then
+			table.insert(problems, `{path}: {tostring(name)} needs "factor": a positive number`)
+			ok = false
+			continue
+		end
+		for key in spec do
+			if key ~= "factor" and key ~= "source" then
+				table.insert(problems, `{path}: {name} has an unknown field "{tostring(key)}"`)
+				ok = false
+			end
+		end
+		factors[name] = factor
+	end
+	return if ok then factors else nil
 end
 
 -- Reads every set and joins the templates. Returns the templates in kit order, the set names,
@@ -123,6 +170,17 @@ local function join(kitDir: string): ({ Template }, { string }, { [string]: any 
 			uploadList = list
 		end
 
+		-- Most sets scale nothing at build time and have no factor.json.
+		local factorPath = `{kitDir}/{set}/{FACTOR_FILE}`
+		local factors: { [string]: number } = {}
+		if fs.isFile(factorPath) then
+			local read = readFactors(factorPath, problems)
+			if read == nil then
+				continue
+			end
+			factors = read
+		end
+
 		local hasMesh: { [string]: boolean } = {}
 		for index, entry in parts.templates do
 			local name = if type(entry) == "table" then entry.template else nil
@@ -143,7 +201,19 @@ local function join(kitDir: string): ({ Template }, { string }, { [string]: any 
 			end
 			setOf[name] = set
 			hasMesh[name] = entry.mesh ~= nil
-			table.insert(templates, { set = set, entry = entry, upload = uploadList[name] })
+			table.insert(templates, { set = set, entry = entry, upload = uploadList[name], factor = factors[name] })
+		end
+
+		-- A factor for a template of another set (or a typo) would silently scale nothing.
+		local factorNames: { string } = {}
+		for name in factors do
+			table.insert(factorNames, name)
+		end
+		table.sort(factorNames)
+		for _, name in factorNames do
+			if hasMesh[name] == nil then
+				table.insert(problems, `{factorPath}: {name} is not a template in {partsPath}`)
+			end
 		end
 
 		-- Sorted, so the problems come in the same order on every run.
@@ -172,7 +242,71 @@ end
 
 -- Builds the kit root from the joined templates. A template with a mesh but without an upload
 -- entry stays out and is listed as waiting.
-local function build(kitName: string, templates: { Template }, problems: { string }): (any, { string }, { string })
+local function scaledNumber(value: any, factor: number): any
+	if type(value) ~= "number" then
+		return value -- left for the checks in build to report
+	end
+	return math.round(value * factor * FACTOR_DECIMALS) / FACTOR_DECIMALS
+end
+
+local function scaledVector(value: any, factor: number): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local out = {}
+	for index, n in value do
+		out[index] = scaledNumber(n, factor)
+	end
+	return out
+end
+
+-- A copy of a parts.json entry scaled about the template's origin (bottom centre, the foot's
+-- underside stays on the ground): mesh size and centre, every box's size and position, every
+-- attachment's position (relative to its box), and every size-dependent attribute of a box (the
+-- world rules' PositiveAttributes for the box's tags, e.g. a knock-over size that is the part's
+-- real height). Everything else (names, tags, ScaleMin/ScaleMax, the upload) stays as it is.
+local function scaledEntry(entry: any, factor: number, sizeAttributes: { [string]: { [string]: boolean } }): any
+	local out = table.clone(entry)
+	out.meshSize = scaledVector(entry.meshSize, factor)
+	out.meshCentre = scaledVector(entry.meshCentre, factor)
+	if type(entry.boxes) == "table" then
+		out.boxes = {}
+		for index, spec in entry.boxes do
+			local boxOut = table.clone(spec)
+			boxOut.size = scaledVector(spec.size, factor)
+			boxOut.position = scaledVector(spec.position, factor)
+			if type(spec.attributes) == "table" then
+				local sized: { [string]: boolean } = {}
+				for _, tag in spec.tags or {} do
+					for attribute in sizeAttributes[tag] or {} do
+						sized[attribute] = true
+					end
+				end
+				boxOut.attributes = {}
+				for attribute, value in spec.attributes do
+					boxOut.attributes[attribute] = if sized[attribute] then scaledNumber(value, factor) else value
+				end
+			end
+			out.boxes[index] = boxOut
+		end
+	end
+	if type(entry.attachments) == "table" then
+		out.attachments = {}
+		for index, spec in entry.attachments do
+			local attachmentOut = table.clone(spec)
+			attachmentOut.position = scaledVector(spec.position, factor)
+			out.attachments[index] = attachmentOut
+		end
+	end
+	return out
+end
+
+local function build(
+	kitName: string,
+	templates: { Template },
+	problems: { string },
+	sizeAttributes: { [string]: { [string]: boolean } }
+): (any, { string }, { string })
 	local root = Instance.new("Folder")
 	root.Name = kitName
 	local built: { string } = {}
@@ -232,7 +366,10 @@ local function build(kitName: string, templates: { Template }, problems: { strin
 	end
 
 	for _, template in templates do
-		local entry, upload = template.entry, template.upload
+		local upload = template.upload
+		local entry = if template.factor ~= nil
+			then scaledEntry(template.entry, template.factor, sizeAttributes)
+			else template.entry
 		local name: string = entry.template
 		local hasMesh = entry.mesh ~= nil
 		if hasMesh and upload == nil then
@@ -333,7 +470,12 @@ function KitSets.make(baseDir: string, kitName: string, rules: KitContract.Rules
 		return result
 	end
 
-	local root, built, waiting = build(kitName, templates, problems)
+	local sizeAttributes: { [string]: { [string]: boolean } } = {}
+	for _, sized in rules.PositiveAttributes do
+		sizeAttributes[sized.Tag] = sizeAttributes[sized.Tag] or {}
+		sizeAttributes[sized.Tag][sized.Attribute] = true
+	end
+	local root, built, waiting = build(kitName, templates, problems, sizeAttributes)
 	result.built, result.waiting = built, waiting
 	if #problems > 0 then
 		return result
