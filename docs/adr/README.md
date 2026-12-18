@@ -53,3 +53,4 @@ An accepted ADR is not rewritten. If a decision changes, write a new ADR and set
 | 0021 | [Upgrades window: cards, waiting and layout](0021-upgrades-window.md) | Accepted with merge of PR #206 |
 | 0022 | [Zone windows and barrier sign](0022-zone-windows-and-barrier-sign.md) | Accepted with merge of PR #214 |
 | 0023 | [Egg station card, purchase gate and hatch reveal](0023-egg-station-card-and-reveal.md) | Accepted with merge of PR #209 |
+| 0024 | [Visible snowball track and snow dust](0024-visible-ball-track.md) | Accepted with merge of PR #254 |
