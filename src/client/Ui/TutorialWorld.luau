@@ -1,11 +1,13 @@
 --!strict
--- World symbols of the Simulator's onboarding hints (concept 10.1, ADR 0017): a chevron trail
--- that follows the player, a pulsing beacon over a target and a pulsing outline on a station.
--- Client-only parts in Workspace, no collision, no queries, no assets. The Lobby's fixed arrow
+-- World symbols of the Simulator's onboarding hints (concept 10.1, ADR 0017, 0025): a chevron trail
+-- that follows the player, a pulsing beacon over a target and a pulsing glow on a station. The
+-- colour is the guide yellow; a dark edge keeps it readable on snow. Client-only parts in Workspace, no collision, no queries, no assets. The Lobby's fixed arrow
 -- and portal rim are GuideArrow (ADR 0015), which lives in the Lobby's client folder.
 
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
+
+local Theme = require(script.Parent:WaitForChild("Theme"))
 
 export type Chevron = { x: number, z: number, yaw: number }
 export type Trail = { set: (chevrons: { Chevron }, y: number) -> (), count: () -> number, destroy: () -> () }
@@ -15,10 +17,6 @@ export type Pulse = { destroy: () -> () }
 local TutorialWorld = {}
 
 local ARM_ANGLE = math.rad(35)
-
-local function rgb(list: { number }): Color3
-	return Color3.fromRGB(list[1], list[2], list[3])
-end
 
 local function ghost(name: string, colour: Color3): Part
 	local part = Instance.new("Part")
@@ -46,22 +44,25 @@ function TutorialWorld.trail(name: string, display: any): Trail
 	local folder = Instance.new("Folder")
 	folder.Name = name
 	folder.Parent = Workspace
-	local colour = rgb(display.ColourRGB)
-	local size = display.ArmSize
+	local size, edge = display.ArmSize, display.ArmEdge
 	local arms: { Part } = {}
+	local edges: { Part } = {} -- a larger dark arm half inside each arm
 	local tweens: { Tween } = {}
 	local shown = 0
 
-	local function arm(index: number): Part
-		local part = arms[index]
-		if part == nil then
-			part = ghost("Arm", colour)
+	local function arm(index: number): (Part, Part)
+		if arms[index] == nil then
+			local part = ghost("Arm", Theme.Colours[display.Colour])
 			part.Size = Vector3.new(size[3], size[2], size[1])
 			part.Parent = folder
-			arms[index] = part
-			table.insert(tweens, pulse(part, "Transparency", 0, 0.6, display.PulseSeconds))
+			local under = ghost("ArmEdge", Theme.Colours[display.EdgeColour])
+			under.Material = Enum.Material.SmoothPlastic
+			under.Size = Vector3.new(size[3] + 2 * edge, size[2], size[1] + 2 * edge)
+			under.Parent = folder
+			arms[index], edges[index] = part, under
+			table.insert(tweens, pulse(part, "Transparency", 0, display.PulseTransparency, display.PulseSeconds))
 		end
-		return part
+		return arms[index], edges[index]
 	end
 
 	local function set(chevrons: { Chevron }, y: number)
@@ -70,13 +71,17 @@ function TutorialWorld.trail(name: string, display: any): Trail
 			local base = CFrame.new(chevron.x, y, chevron.z) * CFrame.Angles(0, chevron.yaw, 0)
 			for _, side in { -1, 1 } do
 				index += 1
-				local part = arm(index)
-				part.CFrame = base * CFrame.Angles(0, side * ARM_ANGLE, 0) * CFrame.new(0, 0, size[1] / 2)
+				local part, under = arm(index)
+				local at = base * CFrame.Angles(0, side * ARM_ANGLE, 0) * CFrame.new(0, 0, size[1] / 2)
+				part.CFrame = at
+				under.CFrame = at * CFrame.new(0, -size[2] / 2, 0)
 				part.LocalTransparencyModifier = 0
+				under.LocalTransparencyModifier = 0
 			end
 		end
 		for i = index + 1, #arms do
 			arms[i].LocalTransparencyModifier = 1
+			edges[i].LocalTransparencyModifier = 1
 		end
 		shown = #chevrons
 		folder:SetAttribute("Chevrons", shown)
@@ -99,12 +104,19 @@ end
 -- A tall pulsing pillar standing on `position`.
 function TutorialWorld.beacon(name: string, position: Vector3, display: any): Beacon
 	local size = display.BeaconSize
-	local part = ghost(name, rgb(display.ColourRGB))
+	local part = ghost(name, Theme.Colours[display.Colour])
 	part.Size = Vector3.new(size[1], size[2], size[3])
 	local function move(at: Vector3)
 		part.CFrame = CFrame.new(at + Vector3.new(0, size[2] / 2, 0))
 	end
 	move(position)
+	local edge = Instance.new("Highlight")
+	edge.Name = "Edge"
+	edge.FillTransparency = 1
+	edge.OutlineColor = Theme.Colours[display.EdgeColour]
+	edge.DepthMode = Enum.HighlightDepthMode.Occluded
+	edge.Adornee = part
+	edge.Parent = part
 	part.Parent = Workspace
 	local tween = pulse(part, "Transparency", 0.2, 0.8, display.PulseSeconds)
 	return {
@@ -116,12 +128,12 @@ function TutorialWorld.beacon(name: string, position: Vector3, display: any): Be
 	}
 end
 
--- A pulsing outline on `model` (the barrier). Removed with destroy or with the model.
+-- A pulsing glow with a dark outline on `model` (the barrier). Removed with destroy or with the model.
 function TutorialWorld.pulse(name: string, model: Model, display: any): Pulse
 	local highlight = Instance.new("Highlight")
 	highlight.Name = name
-	highlight.FillColor = rgb(display.ColourRGB)
-	highlight.OutlineColor = rgb(display.ColourRGB)
+	highlight.FillColor = Theme.Colours[display.Colour]
+	highlight.OutlineColor = Theme.Colours[display.EdgeColour]
 	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
 	highlight.Adornee = model
 	highlight.Parent = model

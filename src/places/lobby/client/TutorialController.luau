@@ -1,7 +1,7 @@
 --!strict
 -- Lobby onboarding hints (concept 10.1, #42, ADR 0017). Draws what the server's
 -- `TutorialActive` says; this client decides nothing and sends nothing in the Lobby.
---   LobbyMove        0:00, an animated finger on W A S D / the touch joystick / the gamepad stick
+--   LobbyMove        0:00, an animated hand on W A S D / the touch joystick / the gamepad stick
 --                    (the ground arrow and portal rim of 0:00 are GuideArrowController, ADR 0015)
 --   LobbyMultiArrow  next Lobby visit: once a ground arrow to the Multiplayer portal and its rim,
 --                    drawn with the same GuideArrow as the first-join arrow
@@ -23,7 +23,9 @@ local LobbyAttributes = require(Shared:WaitForChild("LobbyAttributes")) :: any
 local TutorialAttributes = require(Shared:WaitForChild("TutorialAttributes"))
 
 local Client = script.Parent.Parent
-local InputController = require(Client:WaitForChild("Controllers"):WaitForChild("InputController")) :: any
+local Controllers = Client:WaitForChild("Controllers")
+local InputController = require(Controllers:WaitForChild("InputController")) :: any
+local MenuController = require(Controllers:WaitForChild("MenuController")) :: any
 local Ui = Client:WaitForChild("Ui")
 local TutorialControls = require(Ui:WaitForChild("TutorialControls"))
 local TutorialHand = require(Ui:WaitForChild("TutorialHand"))
@@ -63,6 +65,7 @@ function TutorialController.Start()
 	local style = arrowStyle()
 	local arrow: any = nil
 	local rims: { [Instance]: any } = {}
+	local windowOpen = false
 
 	local function showing(id: string): boolean
 		return A.has(player:GetAttribute(A.ACTIVE), id)
@@ -104,7 +107,8 @@ function TutorialController.Start()
 	end
 
 	local function render()
-		controls.setVisible(showing("LobbyMove"))
+		-- The hints are drawn above the windows, so they make room for one.
+		controls.setVisible(showing("LobbyMove") and not windowOpen)
 		refreshArrow()
 		for _, portal in CollectionService:GetTagged(MapConfig.Tags.Portal) do
 			refreshRim(portal)
@@ -120,6 +124,10 @@ function TutorialController.Start()
 		gui:SetAttribute("TutorialShown", A.encode(shown))
 	end
 
+	MenuController.onWindowsChanged(function(anyOpen: boolean)
+		windowOpen = anyOpen
+		render()
+	end)
 	player:GetAttributeChangedSignal(A.ACTIVE):Connect(render)
 	player:GetAttributeChangedSignal(A.TARGET):Connect(render)
 	Workspace:GetAttributeChangedSignal(LobbyAttributes.SPAWN_POSITION):Connect(render)

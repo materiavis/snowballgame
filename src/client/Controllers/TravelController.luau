@@ -1,83 +1,104 @@
 --!strict
--- TravelController (all Places, ADR 0011): shows TravelService's short messages ("Teleport
--- fehlgeschlagen. Neuer Versuch …") and gives the Simulator "Lobby" button (#90) one call,
--- TravelController.RequestLobby(). It only shows and requests; the server decides everything.
---
--- The message is deliberately a plain text label (owner decision 2026-11-10); #91 switches it to
--- the popup component.
+-- TravelController (all Places, ADR 0011 and 0025): says in the shared pop-up what a travel does, and
+-- gives the Simulator "Lobby" button (#90) one call, TravelController.RequestLobby(). It only shows
+-- and requests; the server decides everything.
+--   travelling    while the profile is handed over (DataLoadStatus "Teleported")
+--   trying again  the server's notice; stays until the next one or until the travel is over
+--   failed        the server's notice, for MessageSeconds
+-- There is one message at a time (PopupController.message), so a travel never stands on top of
+-- another message, and nothing stays when it is over.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local TravelConfig = require(Shared:WaitForChild("Config"):WaitForChild("Travel")) :: any
+local SharedConfig = Shared:WaitForChild("Config")
+local TravelConfig = require(SharedConfig:WaitForChild("Travel")) :: any
+local UiConfig = require(SharedConfig:WaitForChild("Ui")) :: any
+local LobbyAttributes = require(Shared:WaitForChild("LobbyAttributes")) :: any
 local Net = require(Shared:WaitForChild("Net")) :: any
+local PopupController = require(script.Parent:WaitForChild("PopupController"))
 
-local localPlayer = Players.LocalPlayer
+local STATUS_ATTRIBUTE = "DataLoadStatus"
+local STATE_ATTRIBUTE = "TravelState" -- Studio only (ADR 0011)
 
 local TravelController = {}
 
 local started = false
-local label: TextLabel? = nil
-local shownAt = 0
+-- The message of a travel that still runs.
+local standing: PopupController.Message? = nil
+local standingKey: string? = nil -- of Config.Travel.Messages, nil for "Teleporting…"
+-- A notice that just came: a "Loaded" until then belongs to the failed attempt before it.
+local noticeUntil = 0
+local lastStatus: any = nil
 
-local function rgb(values: { number }): Color3
-	return Color3.fromRGB(values[1], values[2], values[3])
-end
-
-local function buildLabel(): TextLabel
-	local screen = Instance.new("ScreenGui")
-	screen.Name = "TravelMessage"
-	screen.ResetOnSpawn = false
-	screen.DisplayOrder = TravelConfig.MessageDisplayOrder
-	screen.Parent = localPlayer:WaitForChild("PlayerGui")
-
-	local text = Instance.new("TextLabel")
-	text.Name = "Message"
-	text.AnchorPoint = Vector2.new(0.5, 0)
-	text.Position = UDim2.new(0.5, 0, 0, TravelConfig.MessageTopOffset)
-	text.Size = UDim2.new(TravelConfig.MessageWidthScale, 0, 0, TravelConfig.MessageHeight)
-	text.BackgroundColor3 = rgb(TravelConfig.MessageBackgroundRGB)
-	text.BackgroundTransparency = TravelConfig.MessageBackgroundTransparency
-	text.TextColor3 = rgb(TravelConfig.MessageTextRGB)
-	text.Font = Enum.Font.GothamBold
-	text.TextScaled = true
-	text.Text = ""
-	text.Visible = false
-	text.Parent = screen
-
-	local maxSize = Instance.new("UISizeConstraint")
-	maxSize.MaxSize = Vector2.new(TravelConfig.MessageMaxWidth, TravelConfig.MessageHeight)
-	maxSize.Parent = text
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, TravelConfig.MessageCornerRadius)
-	corner.Parent = text
-	local padding = Instance.new("UIPadding")
-	local inset = UDim.new(0, TravelConfig.MessagePadding)
-	padding.PaddingLeft, padding.PaddingRight, padding.PaddingTop, padding.PaddingBottom = inset, inset, inset, inset
-	padding.Parent = text
-	return text
-end
-
-local function show(key: any)
-	-- Only known keys are shown, so the server never sends free text to the screen.
-	local message = if type(key) == "string" then TravelConfig.Messages[key] else nil
-	if type(message) ~= "string" then
-		return
+local function endStanding()
+	if standing then
+		standing.close() -- does nothing once another message took its place
+		standing = nil
 	end
-	local target = label or buildLabel()
-	label = target
-	target.Text = message
-	target.Visible = true
-	shownAt = os.clock()
-	local mine = shownAt
-	task.delay(TravelConfig.MessageSeconds, function()
-		-- A newer message keeps the label up for its own full time.
-		if shownAt == mine then
-			target.Visible = false
+end
+
+-- Unless another message takes over first.
+local function endStandingSoon()
+	local ended = standing
+	task.delay(TravelConfig.MessageGraceSeconds, function()
+		if standing == ended then
+			endStanding()
 		end
 	end)
+end
+
+local function show(kind: string, text: string, stays: boolean, key: string?)
+	standing = nil
+	standingKey = key
+	local message = PopupController.message({
+		kind = kind,
+		text = text,
+		seconds = if stays then nil else TravelConfig.MessageSeconds,
+	})
+	if stays then
+		standing = message
+		task.delay(TravelConfig.MessageMaxSeconds, function()
+			if standing == message then
+				endStanding()
+			end
+		end)
+	end
+end
+
+local function onNotice(key: any)
+	-- Only known keys are shown, so the server never sends free text to the screen.
+	local text = if type(key) == "string" then TravelConfig.Messages[key] else nil
+	if type(text) ~= "string" then
+		return
+	end
+	local look = TravelConfig.MessageLooks[key]
+	noticeUntil = os.clock() + TravelConfig.MessageGraceSeconds
+	show(look.Kind, text, look.Stays, key)
+end
+
+local function onStatus(player: Player)
+	local status, before = player:GetAttribute(STATUS_ATTRIBUTE), lastStatus
+	lastStatus = status
+	if status == before then
+		return
+	end
+	if status == "Teleported" then
+		-- The second save worked. A retried teleport keeps its message, and the portals of the Lobby
+		-- have their own.
+		local saved = standing ~= nil and standingKey == "SaveRetry"
+		local inPortal = player:GetAttribute(LobbyAttributes.PORTAL_STATE) == "Travelling"
+		if saved or (standing == nil and not inPortal) then
+			show("Waiting", UiConfig.Text.PortalTravelling, true)
+		end
+	elseif status == "Loaded" and standing then
+		-- The player is still here and has the profile. Right after a notice this is only the profile
+		-- coming back from the attempt that failed, and the travel goes on.
+		if before ~= "Teleported" or os.clock() >= noticeUntil then
+			endStandingSoon()
+		end
+	end
 end
 
 function TravelController.Start()
@@ -85,8 +106,20 @@ function TravelController.Start()
 		return
 	end
 	started = true
+	local player = Players.LocalPlayer
+	lastStatus = player:GetAttribute(STATUS_ATTRIBUTE)
+	player:GetAttributeChangedSignal(STATUS_ATTRIBUTE):Connect(function()
+		onStatus(player)
+	end)
+	-- In Studio the player stays after a travel that worked, and the profile is given away and
+	-- taken back in one step, which the client cannot see.
+	player:GetAttributeChangedSignal(STATE_ATTRIBUTE):Connect(function()
+		if player:GetAttribute(STATE_ATTRIBUTE) == "Done" and standing then
+			endStandingSoon()
+		end
+	end)
 	local remote = Net.waitForRemote("TravelNotice") :: RemoteEvent
-	remote.OnClientEvent:Connect(show)
+	remote.OnClientEvent:Connect(onNotice)
 end
 
 -- For the Simulator "Lobby" button (#90). The server refuses it elsewhere and while a travel is

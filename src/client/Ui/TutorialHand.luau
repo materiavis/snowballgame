@@ -1,61 +1,112 @@
 --!strict
--- Screen symbols of the onboarding hints (concept 10.1: arrows and symbols, no text; ADR 0017):
--- the animated finger on the controls (key caps, touch joystick, gamepad stick), a menu key
--- symbol, a pulsing ring and an arrow pointing at a HUD button. Built from Frames only, no image
--- assets; real hand art is an open point (ADR 0017). Every object is inert: not Active, not
--- Selectable, not Interactable, so touches, clicks and gamepad selection pass through to the
--- HUD and the joystick underneath.
+-- Screen symbols of the onboarding hints (concept 10.1: arrows and symbols, no text; ADR 0017,
+-- 0025): the hand on the controls (key caps, touch joystick, gamepad stick), and round a HUD button
+-- a pulsing ring with the key of the device, a tapping hand or an arrow. TutorialPlace says where,
+-- Config.Tutorial.Display how large, Theme gives colours and font. Every yellow part has a dark
+-- edge, so it stands out on snow. Every object is inert: not Active, not Selectable, not
+-- Interactable, so touches, clicks and gamepad selection pass through to the HUD and the joystick
+-- underneath.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-export type Rect = { x: number, y: number, width: number, height: number }
-export type Handle = { root: GuiObject, destroy: () -> () }
+local UiFolder = script.Parent
+local Components = UiFolder:WaitForChild("Components")
+local Icon = require(Components:WaitForChild("Icon"))
+local Motion = require(Components:WaitForChild("Motion"))
+local Style = require(Components:WaitForChild("Style"))
+local Theme = require(UiFolder:WaitForChild("Theme"))
+local TutorialPlace = require(UiFolder:WaitForChild("TutorialPlace"))
+local TutorialConfig =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Tutorial")) :: any
+
+-- `destroy(true)` lets it shrink away like a window; without it the symbol is gone at once.
+export type Handle = { root: GuiObject, destroy: (animated: boolean?) -> () }
+
+local Display = TutorialConfig.Display
+local EDGE: number = Display.Edge
+local GUIDE, DARK = Theme.Colours[Display.Colour], Theme.Colours[Display.EdgeColour]
+local Z = 20
+local ARROW_ANGLE: number = Display.PointerAngle
 
 local TutorialHand = {}
 
-local function rgb(list: { number }): Color3
-	return Color3.fromRGB(list[1], list[2], list[3])
+local function px(base: number, scale: number): number
+	return math.floor(base * scale + 0.5)
 end
 
-local function inert(gui: GuiObject)
-	gui.Active = false
-	gui.Selectable = false
-	pcall(function()
-		(gui :: any).Interactable = false
-	end)
-end
-
-local function frame(name: string, parent: Instance, zIndex: number): Frame
-	local f = Instance.new("Frame")
-	f.Name = name
-	f.BorderSizePixel = 0
-	f.ZIndex = zIndex
-	inert(f)
-	f.Parent = parent
-	return f
-end
-
-local function round(gui: GuiObject, radius: UDim)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = radius
-	corner.Parent = gui
-end
-
-local function loop(instance: Instance, seconds: number, goal: { [string]: any }): Tween
-	local info = TweenInfo.new(seconds / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local function loop(tweens: { Tween }, instance: Instance, goal: { [string]: any })
+	local info = TweenInfo.new(Display.PulseSeconds / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 	local tween = TweenService:Create(instance, info, goal)
 	tween:Play()
-	return tween
+	table.insert(tweens, tween)
 end
 
-local function handle(root: GuiObject, tweens: { Tween }): Handle
+local function box(name: string, parent: Instance, colour: Color3?, z: number, radius: UDim?): Frame
+	local frame = Style.frame(name, colour, z)
+	if radius then
+		Style.corner(frame, radius)
+	end
+	frame.Parent = parent
+	return frame
+end
+
+-- `frame` inside its parent, `inset` px from every side.
+local function inset(frame: Frame, by: number)
+	frame.Position = UDim2.fromOffset(by, by)
+	frame.Size = UDim2.new(1, -2 * by, 1, -2 * by)
+end
+
+-- The root of a hint, centred, so it grows and shrinks round its middle.
+local function newRoot(name: string, parent: Instance, r: TutorialPlace.Rect): Frame
+	local root = box(name, parent, nil, Z)
+	root.AnchorPoint = Vector2.new(0.5, 0.5)
+	root.Position = UDim2.fromOffset(r.x + r.width / 2, r.y + r.height / 2)
+	root.Size = UDim2.fromOffset(r.width, r.height)
+	return root
+end
+
+local function finish(root: Frame, tweens: { Tween }, appear: boolean): Handle
+	for _, item in root:GetDescendants() do
+		if item:IsA("GuiObject") then
+			item.Active = false
+			item.Selectable = false
+			item.Interactable = false
+		end
+	end
+	root.Selectable = false
+	root.Interactable = false
+
+	local Times = Theme.Tokens.Motion
+	local scale = Instance.new("UIScale")
+	scale.Parent = root
+	local entrance: Tween? = nil
+	if appear then
+		scale.Scale = Times.WindowScale
+		entrance = Motion.tween(scale, Times.WindowOpen, { Scale = 1 })
+	end
+	local gone = false
 	return {
 		root = root,
-		destroy = function()
+		destroy = function(animated: boolean?)
+			if gone then
+				return
+			end
+			gone = true
+			if entrance then
+				entrance:Cancel()
+			end
 			for _, tween in tweens do
 				tween:Cancel()
 			end
-			root:Destroy()
+			if not animated then
+				root:Destroy()
+				return
+			end
+			local leave = Motion.tween(scale, Times.WindowClose, { Scale = Times.WindowScale })
+			leave.Completed:Connect(function()
+				root:Destroy()
+			end)
 		end,
 	}
 end
@@ -67,227 +118,252 @@ function TutorialHand.gui(name: string, displayOrder: number, parent: Instance):
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = false
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = displayOrder
 	gui.Parent = parent
 	return gui
 end
 
--- A white rounded finger whose tip is at (0.5, 0) of its frame.
-local function finger(parent: Instance, display: any, scale: number, zIndex: number): Frame
-	local f = frame("Finger", parent, zIndex)
-	f.Size = UDim2.fromOffset(
-		math.floor(display.FingerSize[1] * scale + 0.5),
-		math.floor(display.FingerSize[2] * scale + 0.5)
-	)
-	f.AnchorPoint = Vector2.new(0.5, 0)
-	f.BackgroundColor3 = rgb(display.HandRGB)
-	round(f, UDim.new(0.5, 0))
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = rgb(display.KeyColourRGB)
-	stroke.Thickness = 2
-	stroke.Parent = f
-	return f
+-- The hand with its fingertip at `tip` (in `parent`), moving by `move` and back.
+local function hand(
+	parent: Instance,
+	tip: TutorialPlace.Point,
+	size: number,
+	turn: number,
+	z: number,
+	tweens: { Tween },
+	move: Vector2?
+): Frame
+	local slot = box("Hand", parent, nil, z)
+	local centre = TutorialPlace.handCentre(tip, size, turn, Display)
+	local rest = UDim2.fromOffset(centre.x, centre.y)
+	slot.AnchorPoint = Vector2.new(0.5, 0.5)
+	slot.Position = rest
+	slot.Size = UDim2.fromOffset(size, size)
+	slot.Rotation = turn
+	Icon.new("Hand", z).root.Parent = slot
+	if move then
+		loop(tweens, slot, { Position = rest + UDim2.fromOffset(move.X, move.Y) })
+	end
+	return slot
 end
 
-local function keyCap(name: string, label: string, parent: Instance, size: number, display: any, zIndex: number): Frame
-	local cap = frame(name, parent, zIndex)
+-- A key cap: dark edge, coloured line, face. A lit one is the key to press.
+local function keyCap(
+	name: string,
+	label: string,
+	parent: Instance,
+	size: number,
+	textShare: number,
+	lit: boolean
+): Frame
+	local radius = px(Display.KeyRadius, size / Display.KeySize)
+	local cap = box(name, parent, DARK, Z, UDim.new(0, radius))
 	cap.Size = UDim2.fromOffset(size, size)
-	cap.BackgroundColor3 = rgb(display.KeyColourRGB)
-	cap.BackgroundTransparency = 0.1
-	round(cap, UDim.new(0, math.floor(size / 6)))
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = rgb(display.ColourRGB)
-	stroke.Thickness = 2
-	stroke.Parent = cap
-	local text = Instance.new("TextLabel")
-	text.Name = "Label"
-	text.BackgroundTransparency = 1
-	text.Size = UDim2.fromScale(1, 1)
-	text.Font = Enum.Font.GothamBold
-	text.TextScaled = true
-	text.Text = label
+	local line = box("Line", cap, if lit then Theme.Colours.Snow else GUIDE, Z + 1, UDim.new(0, radius - EDGE))
+	inset(line, EDGE)
+	local face = box("Face", cap, if lit then GUIDE else Theme.Surface, Z + 2, UDim.new(0, radius - 2 * EDGE))
+	inset(face, 2 * EDGE)
+	Style.gradient(face, Style.Sequence.Lip)
 	-- A key name is a symbol, not a sentence: never translated.
-	text.AutoLocalize = false
-	text.TextColor3 = rgb(display.KeyTextRGB)
-	text.ZIndex = zIndex + 1
-	inert(text)
+	local text = Style.label("Label", label, math.floor(size * textShare + 0.5), Z + 3, {
+		display = true,
+		autoLocalize = false,
+	})
+	text.TextColor3 = if lit then Theme.Colours.TextDark else Theme.Text
+	text.Size = UDim2.fromScale(1, 1)
 	text.Parent = cap
-	local padding = Instance.new("UIPadding")
-	local inset = UDim.new(0.2, 0)
-	padding.PaddingTop, padding.PaddingBottom, padding.PaddingLeft, padding.PaddingRight = inset, inset, inset, inset
-	padding.Parent = text
 	return cap
 end
 
-local function circle(name: string, parent: Instance, size: number, zIndex: number): Frame
-	local c = frame(name, parent, zIndex)
-	c.Size = UDim2.fromOffset(size, size)
-	c.AnchorPoint = Vector2.new(0.5, 0.5)
-	round(c, UDim.new(0.5, 0))
-	return c
+-- The yellow ring with its dark edge round `parent`.
+local function ring(parent: GuiObject, thickness: number, radius: UDim): UIStroke
+	local edge = box("RingEdge", parent, nil, Z, radius)
+	edge.Size = UDim2.fromScale(1, 1)
+	Style.stroke(edge, DARK, thickness + EDGE)
+	local front = box("Ring", parent, nil, Z + 1, radius)
+	front.Size = UDim2.fromScale(1, 1)
+	return Style.stroke(front, GUIDE, thickness)
 end
 
--- The controls symbol for `glyph` (TutorialGlyphs.controls) inside `r`.
-function TutorialHand.controls(parent: Instance, glyph: any, r: Rect, scale: number, display: any): Handle
-	local root = frame("Controls", parent, 20)
-	root.BackgroundTransparency = 1
-	root.Position = UDim2.fromOffset(r.x, r.y)
-	root.Size = UDim2.fromOffset(r.width, r.height)
+-- W above, A S D below (any four keys in the same layout).
+local KEY_SPOTS = table.freeze({ { 1, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 } })
+
+local function keys(root: Frame, glyph: any, scale: number, tweens: { Tween })
+	local key, gap = px(Display.KeySize, scale), px(Display.KeyGap, scale)
+	for index, label in glyph.keys do
+		local spot = KEY_SPOTS[index]
+		if spot then
+			local lit = label == glyph.press
+			local cap = keyCap(`Key{label}`, label, root, key, Display.KeyTextShare, lit)
+			local x, y = spot[1] * (key + gap), spot[2] * (key + gap)
+			cap.Position = UDim2.fromOffset(x, y)
+			if lit then
+				loop(tweens, cap, { Position = UDim2.fromOffset(x, y + px(Display.KeyPress, scale)) })
+				local tip = { x = x + key, y = y + key / 2 }
+				local nudge = Vector2.new(-px(Display.HandNudge, scale), 0)
+				hand(root, tip, px(Display.HandSize, scale), Display.KeyHandTurn, Z + 5, tweens, nudge)
+			end
+		end
+	end
+end
+
+local function stick(root: Frame, glyph: any, size: number, scale: number, tweens: { Tween })
+	local thickness = px(Display.RingThickness, scale)
+	local base = box("Base", root, Theme.Surface, Z, Style.Round)
+	base.BackgroundTransparency = Display.StickTransparency
+	inset(base, thickness + EDGE)
+	ring(base, thickness, Style.Round)
+	local knobSize = math.floor(size * Display.StickKnobFraction)
+	local knob = box("Knob", root, GUIDE, Z + 2, Style.Round)
+	knob.AnchorPoint = Vector2.new(0.5, 0.5)
+	knob.Position = UDim2.fromScale(0.5, 0.5)
+	knob.Size = UDim2.fromOffset(knobSize, knobSize)
+	Style.stroke(knob, DARK, EDGE)
+	-- Up and back: "walk forward" on either stick. With its edge it stays inside the ring.
+	local way = math.floor((size - knobSize) / 2) - thickness - 2 * EDGE
+	loop(tweens, knob, { Position = UDim2.new(0.5, 0, 0.5, -way) })
+	if glyph.kind == "Stick" then
+		local cap = Style.label("Cap", glyph.cap, math.floor(knobSize * Display.KeyTextShare), Z + 3, {
+			display = true,
+			autoLocalize = false,
+		})
+		cap.Size = UDim2.fromScale(1, 1)
+		cap.TextColor3 = Theme.Colours.TextDark
+		cap.Parent = knob
+	else
+		-- In the knob, so it goes with it.
+		local tip = { x = knobSize / 2, y = knobSize / 2 }
+		hand(knob, tip, px(Display.HandSize, scale), Display.StickHandTurn, Z + 5, tweens)
+	end
+end
+
+-- The controls symbol for `glyph` (TutorialGlyphs.controls) at `place` (TutorialPlace.controls).
+function TutorialHand.controls(parent: Instance, glyph: any, place: TutorialPlace.Symbol, appear: boolean): Handle
+	local root = newRoot("Controls", parent, place)
 	root:SetAttribute("Glyph", glyph.kind)
 	local tweens: { Tween } = {}
-	local seconds = display.PulseSeconds
-
 	if glyph.kind == "Keys" then
-		local key = math.floor(display.KeySize * scale + 0.5)
-		local gap = math.floor(display.KeyGap * scale + 0.5)
-		-- W above, A S D below (any four keys in the same layout).
-		local spots = { { 1, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 } }
-		local pressed: Frame? = nil
-		for index, label in glyph.keys do
-			local spot = spots[index]
-			if spot then
-				local cap = keyCap(`Key{label}`, label, root, key, display, 21)
-				cap.Position = UDim2.fromOffset(spot[1] * (key + gap), spot[2] * (key + gap))
-				if label == glyph.press then
-					pressed = cap
-				end
-			end
-		end
-		if pressed then
-			table.insert(tweens, loop(pressed, seconds, { BackgroundColor3 = rgb(display.ColourRGB) }))
-			local f = finger(root, display, scale, 23)
-			local x = pressed.Position.X.Offset + key / 2
-			local y = pressed.Position.Y.Offset + key * 0.55
-			f.Position = UDim2.fromOffset(x, y)
-			table.insert(tweens, loop(f, seconds, { Position = UDim2.fromOffset(x, y - key * 0.25) }))
-		end
+		keys(root, glyph, place.scale, tweens)
 	else
-		local size = math.min(r.width, r.height)
-		local base = circle("Base", root, size, 21)
-		base.Position = UDim2.fromScale(0.5, 0.5)
-		base.BackgroundColor3 = rgb(display.KeyColourRGB)
-		base.BackgroundTransparency = 0.4
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = rgb(display.ColourRGB)
-		stroke.Thickness = math.max(2, math.floor(display.RingThickness * scale))
-		stroke.Parent = base
-		local knobSize = math.floor(size * display.StickKnobFraction)
-		local knob = circle("Knob", root, knobSize, 22)
-		knob.BackgroundColor3 = rgb(display.ColourRGB)
-		knob.Position = UDim2.fromScale(0.5, 0.5)
-		-- Up and back: "walk forward" on either stick.
-		table.insert(
-			tweens,
-			loop(knob, seconds, { Position = UDim2.new(0.5, 0, 0.5, -math.floor((size - knobSize) / 2)) })
-		)
-		if glyph.kind == "Stick" then
-			local cap = Instance.new("TextLabel")
-			cap.Name = "Cap"
-			cap.BackgroundTransparency = 1
-			cap.Size = UDim2.fromScale(0.6, 0.6)
-			cap.Position = UDim2.fromScale(0.2, 0.2)
-			cap.Font = Enum.Font.GothamBold
-			cap.TextScaled = true
-			cap.Text = glyph.cap
-			cap.AutoLocalize = false
-			cap.TextColor3 = rgb(display.KeyColourRGB)
-			cap.ZIndex = 23
-			inert(cap)
-			cap.Parent = knob
+		stick(root, glyph, place.width, place.scale, tweens)
+	end
+	return finish(root, tweens, appear)
+end
+
+-- A plus on a light cap; the whole arm of the direction is lit. It does not pulse: it is the only
+-- sign of what to press, and the ring round the button already does.
+local function dPad(root: Frame, size: number, direction: string)
+	local cap = box("DPad", root, DARK, Z, UDim.new(0, px(Display.KeyRadius, size / Display.KeySize)))
+	cap.Size = UDim2.fromScale(1, 1)
+	local face =
+		box("Face", cap, Theme.Colours.Snow, Z + 1, UDim.new(0, px(Display.KeyRadius, size / Display.KeySize) - EDGE))
+	inset(face, EDGE)
+	-- 3: the line round the lit arm on both sides, and some white beyond it.
+	local arm = math.floor((size - 2 * EDGE - 3) / 3)
+	local start = math.floor((size - 3 * arm) / 2)
+	local radius = UDim.new(0, EDGE)
+	local across = box("Across", cap, DARK, Z + 2, radius)
+	across.Position = UDim2.fromOffset(start, start + arm)
+	across.Size = UDim2.fromOffset(3 * arm, arm)
+	local down = box("Down", cap, DARK, Z + 2, radius)
+	down.Position = UDim2.fromOffset(start + arm, start)
+	down.Size = UDim2.fromOffset(arm, 3 * arm)
+	local spots: { [string]: { number } } = { Up = { 1, 0 }, Left = { 0, 1 }, Right = { 2, 1 }, Down = { 1, 2 } }
+	local spot = spots[direction]
+	if spot then
+		local x, y = start + spot[1] * arm, start + spot[2] * arm
+		-- Yellow on the white cap needs the dark line round it.
+		local edge = box("LitEdge", cap, DARK, Z + 3, radius)
+		edge.Position = UDim2.fromOffset(x - 1, y - 1)
+		edge.Size = UDim2.fromOffset(arm + 2, arm + 2)
+		local lit = box(`Lit{direction}`, cap, GUIDE, Z + 4)
+		lit.Position = UDim2.fromOffset(x, y)
+		lit.Size = UDim2.fromOffset(arm, arm)
+	end
+end
+
+-- The symbol of a menu key (TutorialGlyphs.menuKey) at a button: the key or the D-pad on its corner,
+-- or a hand that taps it.
+function TutorialHand.menuKey(
+	parent: Instance,
+	glyph: any,
+	place: TutorialPlace.Button,
+	scale: number,
+	appear: boolean
+): Handle
+	local tweens: { Tween } = {}
+	local root: Frame
+	if glyph.kind == "Key" or glyph.kind == "DPad" then
+		root = newRoot("MenuKey", parent, place.badge)
+		local size = place.badge.width
+		if glyph.kind == "Key" then
+			local cap = keyCap("Key", glyph.label, root, size, Display.BadgeTextShare, true)
+			cap.Position = UDim2.new()
 		else
-			local f = finger(knob, display, scale, 24)
-			f.Position = UDim2.fromScale(0.5, 0.5)
-		end
-	end
-	return handle(root, tweens)
-end
-
--- The key symbol of a menu (TutorialGlyphs.menuKey) with its centre at (x, y).
-function TutorialHand.menuKey(parent: Instance, glyph: any, x: number, y: number, scale: number, display: any): Handle
-	local key = math.floor(display.KeySize * scale + 0.5)
-	local root = frame("MenuKey", parent, 20)
-	root.BackgroundTransparency = 1
-	root.AnchorPoint = Vector2.new(0.5, 0.5)
-	root.Position = UDim2.fromOffset(x, y)
-	root.Size = UDim2.fromOffset(key, key)
-	root:SetAttribute("Glyph", glyph.kind)
-	local tweens: { Tween } = {}
-	if glyph.kind == "Key" then
-		local cap = keyCap("Key", glyph.label, root, key, display, 21)
-		table.insert(tweens, loop(cap, display.PulseSeconds, { BackgroundColor3 = rgb(display.ColourRGB) }))
-	elseif glyph.kind == "DPad" then
-		-- A plus of four arms; the arm of the direction is lit.
-		local arm = math.floor(key / 3)
-		local arms = {
-			Up = { 1, 0 },
-			Left = { 0, 1 },
-			Right = { 2, 1 },
-			Down = { 1, 2 },
-			Centre = { 1, 1 },
-		}
-		for name, spot in arms do
-			local f = frame(`DPad{name}`, root, 21)
-			f.Size = UDim2.fromOffset(arm, arm)
-			f.Position = UDim2.fromOffset(spot[1] * arm, spot[2] * arm)
-			f.BackgroundColor3 = rgb(display.KeyColourRGB)
-			if name == glyph.direction then
-				f.BackgroundColor3 = rgb(display.ColourRGB)
-				table.insert(tweens, loop(f, display.PulseSeconds, { BackgroundTransparency = 0.6 }))
-			end
+			dPad(root, size, glyph.direction)
 		end
 	else
-		local f = finger(root, display, scale, 22)
-		f.Position = UDim2.fromScale(0.5, 0.2)
-		table.insert(tweens, loop(f, display.PulseSeconds, { Position = UDim2.fromScale(0.5, 0) }))
+		local size = place.hand.size
+		local r = TutorialPlace.handRect(place.hand.tip, size, Display)
+		root = newRoot("MenuKey", parent, r)
+		local tip = { x = place.hand.tip.x - r.x, y = place.hand.tip.y - r.y }
+		hand(root, tip, size, 0, Z + 5, tweens, Vector2.new(0, -px(Display.HandNudge, scale)))
 	end
-	return handle(root, tweens)
+	root:SetAttribute("Glyph", glyph.kind)
+	return finish(root, tweens, appear)
 end
 
--- A pulsing ring around `r` (a HUD button) and an arrow on its right pointing at it.
-function TutorialHand.pointAt(parent: Instance, r: Rect, scale: number, display: any): Handle
-	local root = frame("PointAt", parent, 20)
-	root.BackgroundTransparency = 1
-	root.Size = UDim2.fromScale(1, 1)
+-- One arm of the arrow: from the tip up or down to the right.
+local function arm(
+	parent: Frame,
+	name: string,
+	side: number,
+	length: number,
+	thickness: number,
+	colour: Color3,
+	z: number
+)
+	local angle = math.rad(ARROW_ANGLE)
+	local line = length - thickness -- between the centres of its round ends
+	local piece = box(name, parent, colour, z, Style.Round)
+	piece.AnchorPoint = Vector2.new(0.5, 0.5)
+	piece.Size = UDim2.fromOffset(length, thickness)
+	piece.Rotation = side * ARROW_ANGLE
+	piece.Position =
+		UDim2.new(0, Display.Edge + thickness / 2 + line * math.cos(angle) / 2, 0.5, side * line * math.sin(angle) / 2)
+end
+
+-- A pulsing ring round a HUD button and, where `place` has room for it, an arrow at its side.
+function TutorialHand.pointAt(parent: Instance, place: TutorialPlace.Button, scale: number, appear: boolean): Handle
+	local target = place.target
+	local root = newRoot("PointAt", parent, target)
 	local tweens: { Tween } = {}
+	local stroke = ring(root, px(Display.RingThickness, scale), UDim.new(0, Theme.Tokens.Radius.Normal))
+	loop(tweens, stroke, { Transparency = Display.PulseTransparency })
 
-	local thickness = math.max(2, math.floor(display.RingThickness * scale + 0.5))
-	local ring = frame("Ring", root, 21)
-	ring.BackgroundTransparency = 1
-	ring.Position = UDim2.fromOffset(r.x - thickness, r.y - thickness)
-	ring.Size = UDim2.fromOffset(r.width + 2 * thickness, r.height + 2 * thickness)
-	round(ring, UDim.new(0, 8))
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = rgb(display.ColourRGB)
-	stroke.Thickness = thickness
-	stroke.Parent = ring
-	table.insert(tweens, loop(stroke, display.PulseSeconds, { Transparency = 0.7 }))
-
-	-- A "<" made of two arms; its tip nudges towards the button.
-	local length = math.floor(display.PointerArmLength * scale + 0.5)
-	local armThickness = math.max(3, math.floor(display.PointerArmThickness * scale + 0.5))
-	local gap = math.floor(display.PointerGap * scale + 0.5)
-	local tipX = r.x + r.width + gap
-	local centreY = r.y + r.height / 2
-	local arrow = frame("Arrow", root, 21)
-	arrow.BackgroundTransparency = 1
-	arrow.Size = UDim2.fromOffset(length, length * 2)
-	arrow.Position = UDim2.fromOffset(tipX, centreY - length)
-	local reach = length * math.cos(math.rad(40))
-	for _, side in { -1, 1 } do
-		local f = frame(if side < 0 then "ArmUp" else "ArmDown", arrow, 22)
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Size = UDim2.fromOffset(length, armThickness)
-		f.BackgroundColor3 = rgb(display.ColourRGB)
-		f.Rotation = side * 40
-		-- Both arms start at the tip (left edge, vertical centre) and open to the right.
-		f.Position = UDim2.fromOffset(reach / 2, length + side * length * math.sin(math.rad(40)) / 2)
-		round(f, UDim.new(0.5, 0))
+	local spot = place.arrow
+	if spot then
+		local arrow = box("Arrow", root, nil, Z + 1)
+		local x, y = spot.x - target.x, spot.y - target.y
+		arrow.Position = UDim2.fromOffset(x, y)
+		arrow.Size = UDim2.fromOffset(spot.width, spot.height)
+		local length, thickness = spot.width, px(Display.PointerArmThickness, scale)
+		for side, name in { [-1] = "ArmUp", [1] = "ArmDown" } do
+			arm(arrow, name, side, length, thickness, GUIDE, Z + 2)
+		end
+		-- The edge lies under both arms, so none of it crosses the tip.
+		for _, name in { "ArmUp", "ArmDown" } do
+			local front = arrow:FindFirstChild(name) :: Frame
+			local back = box(`{name}Edge`, arrow, DARK, Z + 1, Style.Round)
+			back.AnchorPoint = front.AnchorPoint
+			back.Position = front.Position
+			back.Rotation = front.Rotation
+			back.Size = front.Size + UDim2.fromOffset(2 * EDGE, 2 * EDGE)
+		end
+		loop(tweens, arrow, { Position = UDim2.fromOffset(x + place.arrowNudge, y) })
 	end
-	table.insert(
-		tweens,
-		loop(arrow, display.PulseSeconds, { Position = UDim2.fromOffset(tipX + gap, centreY - length) })
-	)
-	return handle(root, tweens)
+	return finish(root, tweens, appear)
 end
 
 return table.freeze(TutorialHand)

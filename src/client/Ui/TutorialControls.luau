@@ -1,14 +1,15 @@
 --!strict
--- The "how to move" hint shared by the Lobby (LobbyMove) and the Simulator (ZoneMove): an
--- animated finger on the symbol of the last used device (W A S D, the touch joystick or the
--- gamepad stick; concept 3.2, 10.1; ADR 0017). Redrawn when the device changes or the screen is
--- resized. Writes `TutorialGlyph` and `TutorialDevice` on the hint ScreenGui for the playtest.
+-- The "how to move" hint shared by the Lobby (LobbyMove) and the Simulator (ZoneMove): a hand on the
+-- symbol of the last used device (W A S D, the touch joystick or the gamepad stick; concept 3.2,
+-- 10.1; ADR 0017, 0025). Redrawn when the device changes or the screen is resized. Writes
+-- `TutorialGlyph` and `TutorialDevice` on the hint ScreenGui for the playtest.
 
 local UserInputService = game:GetService("UserInputService")
 
 local Layout = require(script.Parent:WaitForChild("Layout"))
 local TutorialGlyphs = require(script.Parent:WaitForChild("TutorialGlyphs"))
 local TutorialHand = require(script.Parent:WaitForChild("TutorialHand"))
+local TutorialPlace = require(script.Parent:WaitForChild("TutorialPlace"))
 
 export type Options = {
 	gui: ScreenGui,
@@ -24,20 +25,20 @@ local TutorialControls = {}
 
 function TutorialControls.new(options: Options): Controls
 	local gui = options.gui
-	local display = options.tutorial.Display
 	local visible = false
 	local current: TutorialHand.Handle? = nil
 
-	local function clear()
+	local function clear(animated: boolean?)
 		if current then
-			current.destroy()
+			current.destroy(animated)
 			current = nil
 		end
 	end
 
-	local function render()
-		clear()
+	-- `changed`: the hint comes or goes now, so it moves; a redraw does not.
+	local function render(changed: boolean?)
 		local device = options.getDevice()
+		clear(changed and not visible)
 		gui:SetAttribute("TutorialDevice", device)
 		if not visible then
 			gui:SetAttribute("TutorialGlyph", "")
@@ -48,24 +49,24 @@ function TutorialControls.new(options: Options): Controls
 			return
 		end
 		local screen = { width = size.X, height = size.Y, touch = UserInputService.TouchEnabled or device == "Touch" }
-		local scale = Layout.scale(screen, options.ui)
 		local glyph = TutorialGlyphs.controls(device :: any, options.tutorial.Glyphs)
-		local zones = Layout.zones(screen, options.ui)
-		local rect = TutorialGlyphs.controlsRect(glyph, screen, zones.joystick, scale, display)
-		current = TutorialHand.controls(gui, glyph, rect, scale, display)
+		local place = TutorialPlace.controls(glyph.kind, screen, options.ui, options.tutorial.Display, Layout)
+		current = TutorialHand.controls(gui, glyph, place, changed == true)
 		gui:SetAttribute("TutorialGlyph", TutorialGlyphs.describe(glyph))
 	end
 
 	local disconnectDevice = options.onDeviceChanged(function()
 		render()
 	end)
-	local resized = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(render)
+	local resized = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		render()
+	end)
 
 	return {
 		setVisible = function(value: boolean)
 			if value ~= visible then
 				visible = value
-				render()
+				render(true)
 			end
 		end,
 		destroy = function()
