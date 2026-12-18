@@ -339,7 +339,8 @@ function BallStepModule.new(deps: Deps): BallStep
 
 		local hit = groundHit(part)
 		local grounded = hit ~= nil
-		local surface = if hit then deps.surfaces.classify(hit.Instance) else AIR
+		-- On the square floor the surface is no growth surface (#246): no growth, no track cell.
+		local surface = if hit then deps.surfaces.surfaceAt(hit) else AIR
 		-- Horizontal only: a resize moves the centre vertically, and that is not rolling.
 		local distance = flat(position - state.lastPosition).Magnitude
 		state.surface = surface

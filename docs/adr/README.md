@@ -58,3 +58,4 @@ An accepted ADR is not rewritten. If a decision changes, write a new ADR and set
 | 0026 | [Rarity markers of finds in the world and in the ball](0026-find-rarity-markers.md) | Accepted with merge of PR #213 |
 | 0027 | [Lobby signs: portal boards, portal countdown and news board](0027-lobby-signs.md) | Accepted with merge of PR #256 |
 | 0028 | [Only the top window is drawn, where pop-ups stand, and what a headless UI test frees](0028-windows-popup-place-and-test-memory.md) | Accepted with merge of PR #258 |
+| 0029 | [World 1 as the start place for the release «Testversion ab 16»](0029-world1-start-place-for-release-16.md) | Accepted with merge of PR #263 |
