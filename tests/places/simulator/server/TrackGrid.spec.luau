@@ -4,7 +4,7 @@
 
 local T = require("../../../TestKit")
 local BallConfig = require("../../../../src/shared/Config/Ball")
-local TrackGrid = require("../../../../src/places/simulator/server/SurfaceService/TrackGrid")
+local TrackGrid = require("../../../../src/shared/TrackGrid")
 
 local STEP = BallConfig.WalkSpeed * BallConfig.SampleInterval
 local DT = BallConfig.SampleInterval
@@ -124,5 +124,34 @@ return T.suite("Simulator TrackGrid (7.4)", function(test)
 		grid.clear()
 		T.equal(grid.cellCount(), 0)
 		T.equal(roll(grid, 2 + STEP * 40, 2, -STEP, 0, 30, 4), 0, "fresh again")
+	end)
+
+	test("#236: currentCell and backAt read the grid without changing it", function()
+		local grid = TrackGrid.new(BallConfig :: any)
+		local twin = TrackGrid.new(BallConfig :: any)
+		T.equal(grid.currentCell(), nil, "no cell before the first sample")
+		local x, z = 2, 2
+		for i = 0, 40 do
+			local a = grid.advance(x + i * STEP, z, i * DT, STEP, true)
+			local _, _ = grid.currentCell(), grid.backAt(grid.currentCell() :: number)
+			T.equal(a, twin.advance(x + i * STEP, z, i * DT, STEP, true), `sample {i} unchanged`)
+		end
+		local current = grid.currentCell() :: number
+		T.equal(grid.backAt(current), nil, "the cell under the ball is not marked")
+		local first = TrackGrid.new(BallConfig :: any)
+		first.advance(1, 1, 0, 0, true)
+		local startKey = first.currentCell() :: number
+		first.advance(2, 1, 0.1, 1, true)
+		first.advance(1 + BallConfig.TrackCellSize + 1, 1, 0.2, 1, true)
+		T.near(
+			first.backAt(startKey) :: number,
+			0.1 + BallConfig.TrackRegrowTime,
+			1e-9,
+			"back TrackRegrowTime after the last roll"
+		)
+		T.isTrue(first.currentCell() ~= startKey, "moved on")
+		first.clear()
+		T.equal(first.currentCell(), nil, "clear forgets the cell")
+		T.equal(first.backAt(startKey), nil, "and the marks")
 	end)
 end)

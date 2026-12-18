@@ -60,6 +60,9 @@ local Map = {
 		HoldDuration = 0, -- seconds
 		KeyboardKeyCode = "E", -- Enum.KeyCode name
 		GamepadKeyCode = "ButtonX", -- Enum.KeyCode name
+		-- false like Config.Ui.Prompts.Default (#202): the prompt sits on the low PrimaryPart and
+		-- the stand's own roof and counter block the line from the fixed camera.
+		RequiresLineOfSight = false,
 	}),
 
 	-- Barrier stations (#39, ADR 0014). The server writes the attributes on every bound barrier
@@ -123,6 +126,50 @@ local Map = {
 		Distance = 12, -- studs
 		PartSize = table.freeze({ 4, 4, 4 }), -- studs
 		Spacing = 8, -- studs between the test stands
+	}),
+
+	-- Village square floor (kit set deco01, #193): look-only, untagged, not queryable. Recognised
+	-- by its kit template name (shared/SquareFloor, ADR 0024): no track and no snow dust on it
+	-- (#236, owner decision on #246). Names, plus one geometric tolerance.
+	SquareFloor = table.freeze({
+		TemplatePrefix = "SquareFloor_", -- the template SquareFloor_1 and its placed copies
+		FootName = "Foot", -- the template's base box; its width is the plate's diameter
+		HeightMargin = 1, -- studs a contact point may lie below or above the plate and count
+	}),
+
+	-- Studio-only test geometry of the track (BallTrailTestGeometry, ADR 0024): a row of flat
+	-- patches along -Z from Origin on the open Placeholder ground, then a stand-in of the square
+	-- floor; the target is moved to Origin. Simulator code never switches collision off (ADR
+	-- 0002), so the patches are sunk into the ground like the zone builder's deep snow patches and
+	-- stick out only PatchRise studs. The stand-in's Foot lies FloorSink below the ground top: a
+	-- colliding part is hit by rays whatever its CanQuery (a Roblox rule), so a Foot above the
+	-- ground turned the server's Surface to None (round 2, F5), unlike the kit's non-colliding
+	-- plate. Its look is a disc adornment DiscRise above the ground, which no ray hits.
+	-- Test fixtures, not design values.
+	TrailTest = table.freeze({
+		FolderName = "BallTrailTest",
+		-- Start of the row on the Placeholder's Snow ground (2048 × 2048, top y 0): x 200 is clear
+		-- of its fixtures (x -60..60) and of the recovery test geometry (x -320..-50).
+		Origin = table.freeze({ 200, 0, 300 }),
+		StreamTimeout = 5, -- seconds RequestStreamAroundAsync may take before the move
+		Start = 10, -- studs from Origin to the first patch, along -Z
+		PatchWidth = 16,
+		PatchLength = 24,
+		PatchGap = 12, -- plain snow between two patches
+		PatchThickness = 0.2,
+		PatchRise = 0.05, -- top above the ground, as the deep snow patches of Zone01.plan.json
+		-- Surface tag and Enum.Material name of each patch, in walking order.
+		Patches = table.freeze({
+			table.freeze({ Tag = "Ice", Material = "Ice" }),
+			table.freeze({ Tag = "Grass", Material = "Grass" }),
+			table.freeze({ Tag = "DeepSnow", Material = "Snow" }),
+		}),
+		FloorName = "SquareFloor_1_Test", -- matches SquareFloor.TemplatePrefix
+		FloorDiameter = 74, -- zone 1 places the floor at scale 0.74 (#243)
+		FloorThickness = 0.148,
+		FloorSink = 0.02, -- the Foot's top below the ground top: rays hit the snow first
+		DiscRise = 0.02, -- the disc's top above the ground top (an adornment, never hit)
+		FloorColorRGB = table.freeze({ 150, 150, 155 }),
 	}),
 }
 
