@@ -253,6 +253,41 @@ local PetUi = {
 		BannerWidth = 250,
 		BannerHeight = 48,
 	}),
+
+	-- Find markers (#40, #197, #232; concept 7.7, 8.5, ADR 0026). Models, stud sizes, distances and
+	-- the plate's proportions are in Config.Finds.Visual.
+	FindMarker = table.freeze({
+		-- The plate over a find in the world, base pixels: the same size at every distance.
+		Plate = table.freeze({
+			Height = 18, -- inside the rarity line and the dark edge
+			StarSize = 14, -- 12 px on the smallest phones, the floor for captions
+			Crown = 15,
+			Gap = 2, -- to a token
+		}),
+		-- What stands for a find without a model: a dark edge, a white ring, the disc and a neutral
+		-- shape. Shares of the token's diameter, so a small token does not drown in its edge.
+		Token = table.freeze({
+			Pixels = 6, -- on top of its studs, so it stays a coloured dot at the last stud
+			Ring = 0.88,
+			Disc = 0.72,
+			Gem = 0.3, -- side of the shape
+		}),
+		InBall = table.freeze({
+			MaxShare = 0.16, -- of the ball's diameter, with the edge
+			-- Share of the token it stands out of the snow. At 3 studs that is 1 stud; the character
+			-- holds the ball at 1.5.
+			Lift = 0.33,
+			Disc = 0.8, -- of the token; no white ring here, it would be about 1 px
+			-- Height of a plate. Its proportions are those of the plates in the world and its own dark
+			-- colour is the edge. The stars carry the rarity colour; a line would be under 1 px.
+			Plate = 0.5, -- of a model's size
+			TokenPlate = 0.65, -- of the token, which is about 0.73 of a model's size
+			Overlap = 0.12, -- of the token, under its plate
+			-- The crown is gold for everyone, so its plate is in the rarity colour, with a dark face.
+			CrownFace = 0.72, -- of the plate; the rest is the rim
+			Crown = 0.64, -- of the plate
+		}),
+	}),
 }
 
 return table.freeze(PetUi)

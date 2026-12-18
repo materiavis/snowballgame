@@ -54,4 +54,5 @@ An accepted ADR is not rewritten. If a decision changes, write a new ADR and set
 | 0022 | [Zone windows and barrier sign](0022-zone-windows-and-barrier-sign.md) | Accepted with merge of PR #214 |
 | 0023 | [Egg station card, purchase gate and hatch reveal](0023-egg-station-card-and-reveal.md) | Accepted with merge of PR #209 |
 | 0024 | [Visible snowball track and snow dust](0024-visible-ball-track.md) | Accepted with merge of PR #254 |
+| 0026 | [Rarity markers of finds in the world and in the ball](0026-find-rarity-markers.md) | Accepted with merge of PR #213 |
 | 0029 | [World 1 as the start place for the release «Testversion ab 16»](0029-world1-start-place-for-release-16.md) | Accepted with merge of PR #263 |
