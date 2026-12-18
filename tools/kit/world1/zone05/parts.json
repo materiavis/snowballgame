@@ -1,0 +1,645 @@
+{
+  "kit": "world1",
+  "set": "zone05",
+  "issues": [
+    151
+  ],
+  "units": "1 unit = 1 stud, Y up, front +Z, origin at the bottom centre",
+  "zone": 5,
+  "character": 5.0,
+  "ballMaxD": 7.76,
+  "texture": {
+    "file": "world1_palette.png",
+    "size": [
+      256,
+      128
+    ],
+    "sha256": "cb779d00a9062072a7f61a790661f6c5222a4bf2048cb644a532b14c0853a4da",
+    "bands": [
+      "snow",
+      "fir",
+      "trunk",
+      "rock",
+      "wood",
+      "red"
+    ]
+  },
+  "templates": [
+    {
+      "template": "ScreePile_Z05_1",
+      "part": "ScreePile",
+      "role": "knock-over obstacle (pile of loose scree)",
+      "kind": "knock-over",
+      "zone": 5,
+      "variant": 1,
+      "seed": 15101,
+      "mesh": "glb/ScreePile_Z05_1.glb",
+      "glbSha256": "c92cd0d35664744034c6a9f02fee77786f6ea282416a8ca8cbf5f45bcd3a7ffb",
+      "triangles": 388,
+      "budget": 400,
+      "height": 1.5,
+      "meshSize": [
+        3.0834,
+        1.5,
+        2.7938
+      ],
+      "meshCentre": [
+        0.0,
+        0.75,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.4035,
+            1.5,
+            2.3747
+          ],
+          "position": [
+            -0.0142,
+            0.75,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "template": "ScreePile_Z05_2",
+      "part": "ScreePile",
+      "role": "knock-over obstacle (pile of loose scree)",
+      "kind": "knock-over",
+      "zone": 5,
+      "variant": 2,
+      "seed": 15102,
+      "mesh": "glb/ScreePile_Z05_2.glb",
+      "glbSha256": "4c74ee0742893d1c3a95938ea30fa883fad34d16ea3e25f4a11deb86f827ac21",
+      "triangles": 388,
+      "budget": 400,
+      "height": 1.5,
+      "meshSize": [
+        3.1102,
+        1.5,
+        3.9889
+      ],
+      "meshCentre": [
+        0.0,
+        0.75,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.6436,
+            1.5,
+            2.8674
+          ],
+          "position": [
+            0.0,
+            0.75,
+            -0.2401
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "template": "RockSpike_Z05_1",
+      "part": "RockSpike",
+      "role": "knock-over obstacle (pointed rock spike)",
+      "kind": "knock-over",
+      "zone": 5,
+      "variant": 1,
+      "seed": 15111,
+      "mesh": "glb/RockSpike_Z05_1.glb",
+      "glbSha256": "37b53a3b07dd0db271d2166795c11107ed79538233cb4b221d4369ee15819640",
+      "triangles": 246,
+      "budget": 400,
+      "height": 2.5,
+      "meshSize": [
+        2.1416,
+        2.5,
+        1.8637
+      ],
+      "meshCentre": [
+        0.0,
+        1.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.515,
+            2.5,
+            1.2925
+          ],
+          "position": [
+            0.0956,
+            1.25,
+            0.0361
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 2.5
+          }
+        }
+      ]
+    },
+    {
+      "template": "RockSpike_Z05_2",
+      "part": "RockSpike",
+      "role": "knock-over obstacle (pointed rock spike)",
+      "kind": "knock-over",
+      "zone": 5,
+      "variant": 2,
+      "seed": 15112,
+      "mesh": "glb/RockSpike_Z05_2.glb",
+      "glbSha256": "6efbc95077e9193438aaaed8ea8950e6f2872fad79172ce4a96b9ba87ba56cf5",
+      "triangles": 246,
+      "budget": 400,
+      "height": 2.5,
+      "meshSize": [
+        2.1852,
+        2.5,
+        1.9192
+      ],
+      "meshCentre": [
+        0.0,
+        1.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.4123,
+            2.5,
+            1.1717
+          ],
+          "position": [
+            0.0121,
+            1.25,
+            -0.0105
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 2.5
+          }
+        }
+      ]
+    },
+    {
+      "template": "EdelweissTuft_Z05_1",
+      "part": "EdelweissTuft",
+      "role": "knock-over obstacle (tuft of edelweiss on a small rock)",
+      "kind": "knock-over",
+      "zone": 5,
+      "variant": 1,
+      "seed": 15121,
+      "mesh": "glb/EdelweissTuft_Z05_1.glb",
+      "glbSha256": "2a6e12d11d82b85a14a86e7970b84a8b3b90cca6c893bb07a301b904dfd6652b",
+      "triangles": 346,
+      "budget": 400,
+      "height": 0.5,
+      "meshSize": [
+        1.149,
+        0.5,
+        0.7991
+      ],
+      "meshCentre": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            0.7254,
+            0.5,
+            0.6409
+          ],
+          "position": [
+            0.016,
+            0.25,
+            -0.0225
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "template": "EdelweissTuft_Z05_2",
+      "part": "EdelweissTuft",
+      "role": "knock-over obstacle (tuft of edelweiss on a small rock)",
+      "kind": "knock-over",
+      "zone": 5,
+      "variant": 2,
+      "seed": 15122,
+      "mesh": "glb/EdelweissTuft_Z05_2.glb",
+      "glbSha256": "668a3f876b356c9351c2458fdc03a2fd4360b048f8a670fa0741510a9b97e8d1",
+      "triangles": 346,
+      "budget": 400,
+      "height": 0.5,
+      "meshSize": [
+        0.9279,
+        0.5,
+        0.9321
+      ],
+      "meshCentre": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            0.7049,
+            0.5,
+            0.7519
+          ],
+          "position": [
+            -0.0493,
+            0.25,
+            0.0237
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "template": "RockGroup_1",
+      "part": "RockGroup",
+      "role": "obstacle, fixed (several rocks in one Model)",
+      "kind": "fixed",
+      "zone": 5,
+      "variant": 1,
+      "seed": 15131,
+      "mesh": "glb/RockGroup_1.glb",
+      "glbSha256": "91cbfd0bf278f2ba08b56b15095bd682b3f52564c8ce5ee3c48f9cae2fefb528",
+      "triangles": 542,
+      "budget": 1200,
+      "height": 5.5,
+      "meshSize": [
+        6.875,
+        5.5,
+        5.5
+      ],
+      "meshCentre": [
+        0.0,
+        2.75,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.3941,
+            5.5,
+            2.1661
+          ],
+          "position": [
+            -0.4158,
+            2.75,
+            -0.1919
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Back",
+          "primaryPart": false,
+          "size": [
+            2.132,
+            3.678,
+            2.0961
+          ],
+          "position": [
+            2.1834,
+            1.839,
+            -1.517
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Front",
+          "primaryPart": false,
+          "size": [
+            1.9519,
+            2.3347,
+            2.1333
+          ],
+          "position": [
+            -2.2893,
+            1.1673,
+            1.4951
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "RockGroup_2",
+      "part": "RockGroup",
+      "role": "obstacle, fixed (several rocks in one Model)",
+      "kind": "fixed",
+      "zone": 5,
+      "variant": 2,
+      "seed": 15135,
+      "mesh": "glb/RockGroup_2.glb",
+      "glbSha256": "55e25b6a255a03aa4f23d4860991b702adf484939831235d743cc9a86ef3906c",
+      "triangles": 542,
+      "budget": 1200,
+      "height": 5.5,
+      "meshSize": [
+        6.875,
+        5.5,
+        5.5
+      ],
+      "meshCentre": [
+        0.0,
+        2.75,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.1641,
+            5.5,
+            3.0994
+          ],
+          "position": [
+            0.2843,
+            2.75,
+            -0.0593
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Back",
+          "primaryPart": false,
+          "size": [
+            2.4575,
+            4.3142,
+            2.204
+          ],
+          "position": [
+            -1.9919,
+            2.1571,
+            -1.4535
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Front",
+          "primaryPart": false,
+          "size": [
+            1.7861,
+            2.6586,
+            2.231
+          ],
+          "position": [
+            2.3869,
+            1.3293,
+            1.4376
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "RockNeedle_1",
+      "part": "RockNeedle",
+      "role": "obstacle, fixed (tall narrow rock needle)",
+      "kind": "fixed",
+      "zone": 5,
+      "variant": 1,
+      "seed": 15141,
+      "mesh": "glb/RockNeedle_1.glb",
+      "glbSha256": "61c3bc2d7deea31da34ce57aa83a282a5c2013371591fdf15803d51c43557dcc",
+      "triangles": 498,
+      "budget": 1200,
+      "height": 10.0,
+      "meshSize": [
+        4.8532,
+        10.0,
+        4.2866
+      ],
+      "meshCentre": [
+        0.0,
+        5.0,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.7217,
+            3.0,
+            1.9835
+          ],
+          "position": [
+            0.2412,
+            1.5,
+            -0.0234
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Middle",
+          "primaryPart": false,
+          "size": [
+            1.9084,
+            3.2,
+            1.4118
+          ],
+          "position": [
+            0.2932,
+            4.6,
+            -0.148
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            1.0767,
+            3.8,
+            0.9291
+          ],
+          "position": [
+            -0.1308,
+            8.1,
+            -0.0221
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "template": "RockNeedle_2",
+      "part": "RockNeedle",
+      "role": "obstacle, fixed (tall narrow rock needle)",
+      "kind": "fixed",
+      "zone": 5,
+      "variant": 2,
+      "seed": 15143,
+      "mesh": "glb/RockNeedle_2.glb",
+      "glbSha256": "de58c87dabc75252004bfbd6ac860a762e2c1f226e18754c4c50be29ea3c7181",
+      "triangles": 498,
+      "budget": 1200,
+      "height": 10.0,
+      "meshSize": [
+        4.3239,
+        10.0,
+        3.8838
+      ],
+      "meshCentre": [
+        0.0,
+        5.0,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.7386,
+            3.0,
+            2.0869
+          ],
+          "position": [
+            -0.0758,
+            1.5,
+            0.0004
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Middle",
+          "primaryPart": false,
+          "size": [
+            2.2259,
+            3.2,
+            1.3357
+          ],
+          "position": [
+            0.0728,
+            4.6,
+            0.0766
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            1.3361,
+            3.8,
+            1.0741
+          ],
+          "position": [
+            0.1576,
+            8.1,
+            0.0394
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ]
+    }
+  ]
+}

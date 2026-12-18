@@ -24,7 +24,8 @@ local Travel = {
 
 	-- Load failure outside the Lobby (ADR 0003): after this many failed load attempts
 	-- (each one is a full DataService load with its own retries) the player is sent back to the
-	-- Lobby, after showing the message for LoadFailReturnDelay.
+	-- Lobby, after showing the message for LoadFailReturnDelay. Without a published Lobby on a
+	-- live server the player stays and sees LoadFailedRetry once per this many failed loads.
 	LoadFailuresBeforeLobby = 2,
 	LoadFailReturnDelay = 5,
 
@@ -75,6 +76,7 @@ local Travel = {
 		TeleportFailed = "Teleport failed. You stay here.",
 		NotReady = "Your progress is still loading…", -- the one sentence, Config.Ui.Text.StillLoading
 		LoadFailedReturn = "Load failed. Back to the Lobby…",
+		LoadFailedRetry = "Load failed. Trying again…", -- no Lobby on this server (ADR 0029)
 		ResumeFailed = "Connection lost. Please rejoin.",
 	},
 	-- Their look (a key of Config.PopupUi.Kinds). Stays: the travel goes on after it.
@@ -85,6 +87,7 @@ local Travel = {
 		TeleportFailed = table.freeze({ Kind = "Failed", Stays = false }),
 		NotReady = table.freeze({ Kind = "Waiting", Stays = false }),
 		LoadFailedReturn = table.freeze({ Kind = "Failed", Stays = true }),
+		LoadFailedRetry = table.freeze({ Kind = "Waiting", Stays = true }),
 		ResumeFailed = table.freeze({ Kind = "Failed", Stays = true }),
 	},
 }

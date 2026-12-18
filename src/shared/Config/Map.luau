@@ -130,11 +130,15 @@ local Map = {
 
 	-- Village square floor (kit set deco01, #193): look-only, untagged, not queryable. Recognised
 	-- by its kit template name (shared/SquareFloor, ADR 0024): no track and no snow dust on it
-	-- (#236, owner decision on #246). Names, plus one geometric tolerance.
+	-- (#236, owner decision on #246), and the ball neither grows nor shrinks on it (#246). Names,
+	-- plus one geometric tolerance.
 	SquareFloor = table.freeze({
 		TemplatePrefix = "SquareFloor_", -- the template SquareFloor_1 and its placed copies
 		FootName = "Foot", -- the template's base box; its width is the plate's diameter
 		HeightMargin = 1, -- studs a contact point may lie below or above the plate and count
+		-- What the server's ground check calls a contact point on the plate (#246): not a surface
+		-- tag, so it has no growth multiplier and marks no track cell (ADR 0024).
+		Surface = "SquareFloor",
 	}),
 
 	-- Studio-only test geometry of the track (BallTrailTestGeometry, ADR 0024): a row of flat

@@ -113,8 +113,8 @@ local function sampleOwn(view: BallView, now: number)
 		ny = normal.Y,
 		nz = normal.Z,
 		now = now,
-		-- The grid gets the server's surface, also on the floor (the server grows there until #246).
-		onSnow = rules.isSnow(surface),
+		-- The grid gets the server's surface: since #246 the floor is no snow there either.
+		onSnow = rules.isSnow(surface) and not onFloor,
 		draw = not onFloor,
 		width = width,
 	})

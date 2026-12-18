@@ -243,14 +243,106 @@ return T.suite("tests/kit/KitSets", function(test)
 		fs.removeDir(TMP)
 	end)
 
+	-- A factor.json scales a template at build time without a new upload (#265).
+	local function factorTemplate(): { [string]: any }
+		local entry = template("Reed_1", true)
+		entry.meshCentre = { 0.1, 1.5, -0.2 }
+		entry.boxes[1].attributes = { Strength = 0.4, Label = 7 }
+		table.insert(entry.boxes, { name = "Side", size = { 0.5, 2, 0.4 }, position = { 0.3, 1, -0.1 } })
+		entry.attachments = { { name = "Point", box = "Side", position = { 0, 0.5, 0.2 } } }
+		return entry
+	end
+
+	local function writeScaledSet(factors: any?)
+		writeTwoSets()
+		writeSet("zone02", { factorTemplate(), template("Stump_1", true) }, {
+			Reed_1 = { meshId = 301, textureId = 900 },
+			Stump_1 = { meshId = 302, textureId = 900 },
+		})
+		if factors ~= nil then
+			fs.writeFile(`{KIT_DIR}/zone02/factor.json`, serde.encode("json", factors))
+		end
+	end
+
+	local function vectorText(v: any): string
+		return string.format("%.4f,%.4f,%.4f", v.X, v.Y, v.Z)
+	end
+
+	test("a factor scales the mesh, every box, every attachment and the size attribute together", function()
+		writeScaledSet({ Reed_1 = { factor = 2.2, source = "invented" } })
+		local result = KitSets.make(TMP, KIT, RULES)
+		T.isTrue(result.ok, table.concat(result.problems, " | "))
+		local root = roblox.deserializeModel(result.contents :: string)[1]
+		local reed = root.Reed_1
+		T.equal(vectorText(reed.Mesh.Size), "4.4000,6.6000,4.4000", "mesh size")
+		T.equal(vectorText(reed.Mesh.InitialSize), "4.4000,6.6000,4.4000", "mesh InitialSize")
+		T.equal(vectorText(reed.Mesh.CFrame.Position), "0.2200,3.3000,-0.4400", "mesh centre")
+		T.equal(vectorText(reed.Foot.Size), "4.4000,2.2000,4.4000", "foot size")
+		T.equal(vectorText(reed.Foot.CFrame.Position), "0.0000,1.1000,0.0000", "foot position")
+		T.equal(vectorText(reed.Side.Size), "1.1000,4.4000,0.8800", "side box size")
+		T.equal(vectorText(reed.Side.CFrame.Position), "0.6600,2.2000,-0.2200", "side box position")
+		T.equal(vectorText(reed.Side.Point.Position), "0.0000,1.1000,0.4400", "attachment position")
+		-- 0.4 x 2.2 is 0.8800000000000001 as a double; the join rounds to the 4 decimals of parts.json.
+		T.equal(reed.Foot:GetAttribute("Strength"), 0.88, "size attribute of the tag (PositiveAttributes)")
+		T.equal(reed.Foot:GetAttribute("Label"), 7, "an attribute that is no size stays")
+		-- A template with a size attribute has no scale range; the factor adds none.
+		T.equal(reed:GetAttribute("ScaleMin"), nil, "no ScaleMin")
+		T.equal(reed.Mesh.MeshContent.Uri, "rbxassetid://301", "the same upload")
+		-- The foot's underside stays on the ground and the mesh keeps its turn against the foot.
+		T.near(reed.Foot.CFrame.Position.Y - reed.Foot.Size.Y / 2, 0, 1e-4, "foot underside (float32 in the file)")
+		local relative = { (reed.PrimaryPart.CFrame:Inverse() * reed.Mesh.CFrame):GetComponents() }
+		T.equal(table.concat({ table.unpack(relative, 4, 12) }, ","), "-1,0,0,0,1,0,0,0,-1", "mesh turn")
+		T.equal(vectorText(root.Stump_1.Mesh.Size), "2.0000,3.0000,2.0000", "a template without a factor")
+		fs.removeDir(TMP)
+	end)
+
+	test("no factor.json, an empty one and no entry for a template give the same bytes", function()
+		writeScaledSet(nil)
+		local without = KitSets.make(TMP, KIT, RULES)
+		writeScaledSet({})
+		local empty = KitSets.make(TMP, KIT, RULES)
+		T.isTrue(without.ok and empty.ok, table.concat(empty.problems, " | "))
+		T.isTrue(without.contents == empty.contents, "an empty factor.json changed the kit file")
+
+		writeScaledSet({ Stump_1 = { factor = 2 } })
+		local other = KitSets.make(TMP, KIT, RULES)
+		T.isTrue(other.ok, table.concat(other.problems, " | "))
+		local before = roblox.deserializeModel(without.contents :: string)[1].Reed_1
+		local after = roblox.deserializeModel(other.contents :: string)[1].Reed_1
+		T.equal(vectorText(after.Mesh.Size), vectorText(before.Mesh.Size), "Reed_1 has no factor")
+		T.equal(after.Foot:GetAttribute("Strength"), 0.4)
+		fs.removeDir(TMP)
+	end)
+
+	test("fails on a factor that is not positive, has an unknown field or names no template of its set", function()
+		writeScaledSet({ Reed_1 = { factor = 0 } })
+		expectFailure(KitSets.make(TMP, KIT, RULES), 'zone02/factor%.json: Reed_1 needs "factor": a positive number')
+		writeScaledSet({ Reed_1 = { factor = "2" } })
+		expectFailure(KitSets.make(TMP, KIT, RULES), 'Reed_1 needs "factor"')
+		writeScaledSet({ Reed_1 = { factor = 2, height = 5 } })
+		expectFailure(KitSets.make(TMP, KIT, RULES), 'Reed_1 has an unknown field "height"')
+		writeScaledSet({ Rock_1 = { factor = 2 } })
+		expectFailure(
+			KitSets.make(TMP, KIT, RULES),
+			"zone02/factor%.json: Rock_1 is not a template in .*zone02/parts%.json"
+		)
+		fs.removeDir(TMP)
+	end)
+
 	-- Roblox's importer turns a glTF 180° about Y, so the join turns each Mesh back (#192). Pinned
 	-- on the committed file, so a later change cannot drop the turn and show meshes backwards.
 	test("every world1 Mesh sits at its meshCentre, turned exactly 180° about Y against its foot", function()
 		local kitDir = "tools/kit/world1"
 		local centres: { [string]: { number } } = {}
 		for _, set in KitSets.setNames(kitDir) do
+			-- A template with a build-time factor has its centre scaled by it (#265).
+			local factorPath = `{kitDir}/{set}/factor.json`
+			local factors = if fs.isFile(factorPath) then serde.decode("json", fs.readFile(factorPath)) else {}
 			for _, entry in serde.decode("json", fs.readFile(`{kitDir}/{set}/parts.json`)).templates do
-				centres[entry.template] = entry.meshCentre
+				local factor = if factors[entry.template] then factors[entry.template].factor else 1
+				centres[entry.template] = if entry.meshCentre
+					then { entry.meshCentre[1] * factor, entry.meshCentre[2] * factor, entry.meshCentre[3] * factor }
+					else nil
 			end
 		end
 		local meshes = 0

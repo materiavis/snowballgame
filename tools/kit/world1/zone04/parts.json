@@ -1,0 +1,726 @@
+{
+  "kit": "world1",
+  "set": "zone04",
+  "issues": [
+    150
+  ],
+  "units": "1 unit = 1 stud, Y up, front +Z, origin at the bottom centre",
+  "zone": 4,
+  "character": 5.0,
+  "ballMaxD": 6.82,
+  "texture": {
+    "file": "world1_palette.png",
+    "size": [
+      256,
+      128
+    ],
+    "sha256": "cb779d00a9062072a7f61a790661f6c5222a4bf2048cb644a532b14c0853a4da",
+    "bands": [
+      "snow",
+      "fir",
+      "trunk",
+      "rock",
+      "wood",
+      "red"
+    ]
+  },
+  "templates": [
+    {
+      "template": "ReedTuft_Z04_1",
+      "part": "ReedTuft",
+      "role": "knock-over obstacle (frozen reed tuft at the lake shore)",
+      "kind": "knock-over",
+      "zone": 4,
+      "variant": 1,
+      "seed": 15001,
+      "mesh": "glb/ReedTuft_Z04_1.glb",
+      "glbSha256": "96ec985b261dc43e43977fef6fc65285dab9e7d9a8331f996b08600bbe2b2746",
+      "triangles": 324,
+      "budget": 400,
+      "height": 2.0,
+      "meshSize": [
+        1.9283,
+        2.0,
+        1.6993
+      ],
+      "meshCentre": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.3498,
+            2.0,
+            1.1895
+          ],
+          "position": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 2.0
+          }
+        }
+      ],
+      "solidSize": [
+        1.9283,
+        2.0,
+        1.6993
+      ]
+    },
+    {
+      "template": "ReedTuft_Z04_2",
+      "part": "ReedTuft",
+      "role": "knock-over obstacle (frozen reed tuft at the lake shore)",
+      "kind": "knock-over",
+      "zone": 4,
+      "variant": 2,
+      "seed": 15002,
+      "mesh": "glb/ReedTuft_Z04_2.glb",
+      "glbSha256": "b6d935e3dce087ac31f49fb18f314507538d9c93c499b2a113ed31b13293e78b",
+      "triangles": 366,
+      "budget": 400,
+      "height": 2.0,
+      "meshSize": [
+        1.5833,
+        2.0,
+        1.4967
+      ],
+      "meshCentre": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.1083,
+            2.0,
+            1.0137
+          ],
+          "position": [
+            0.0,
+            1.0,
+            -0.0243
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 2.0
+          }
+        }
+      ],
+      "solidSize": [
+        1.5833,
+        2.0,
+        1.4481
+      ]
+    },
+    {
+      "template": "IceChunk_Z04_1",
+      "part": "IceChunk",
+      "role": "knock-over obstacle (broken ice chunk)",
+      "kind": "knock-over",
+      "zone": 4,
+      "variant": 1,
+      "seed": 15011,
+      "mesh": "glb/IceChunk_Z04_1.glb",
+      "glbSha256": "4c100cda8106bca96eb4a95a449f223e557e5188cd526f4341a33b52c6d561b2",
+      "triangles": 360,
+      "budget": 400,
+      "height": 1.0,
+      "meshSize": [
+        1.6002,
+        1.0,
+        1.5003
+      ],
+      "meshCentre": [
+        0.0,
+        0.5,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.0435,
+            1.0,
+            0.8891
+          ],
+          "position": [
+            0.1863,
+            0.5,
+            -0.0791
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 1.0
+          }
+        }
+      ],
+      "solidSize": [
+        1.2276,
+        1.0,
+        1.046
+      ]
+    },
+    {
+      "template": "IceChunk_Z04_2",
+      "part": "IceChunk",
+      "role": "knock-over obstacle (broken ice chunk)",
+      "kind": "knock-over",
+      "zone": 4,
+      "variant": 2,
+      "seed": 15012,
+      "mesh": "glb/IceChunk_Z04_2.glb",
+      "glbSha256": "ca2f85b2d57dff5db1bbe6211478d7811d2e7c38d521d5b0a6e7722e469fa23d",
+      "triangles": 360,
+      "budget": 400,
+      "height": 1.0,
+      "meshSize": [
+        1.6202,
+        1.0,
+        1.4326
+      ],
+      "meshCentre": [
+        0.0,
+        0.5,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.0419,
+            1.0,
+            1.0243
+          ],
+          "position": [
+            0.1972,
+            0.5,
+            0.1138
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 1.0
+          }
+        }
+      ],
+      "solidSize": [
+        1.2258,
+        1.0,
+        1.205
+      ]
+    },
+    {
+      "template": "ShoreStones_Z04_1",
+      "part": "ShoreStones",
+      "role": "knock-over obstacle (small pile of shore stones with snow)",
+      "kind": "knock-over",
+      "zone": 4,
+      "variant": 1,
+      "seed": 15021,
+      "mesh": "glb/ShoreStones_Z04_1.glb",
+      "glbSha256": "59323f5467f6f9acd363bb952ce95925565c48e0d84a0af934135e9de1e7c0a4",
+      "triangles": 372,
+      "budget": 400,
+      "height": 1.25,
+      "meshSize": [
+        2.3163,
+        1.25,
+        1.8552
+      ],
+      "meshCentre": [
+        0.0,
+        0.625,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.6547,
+            1.25,
+            1.4643
+          ],
+          "position": [
+            -0.1848,
+            0.625,
+            0.0663
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 1.25
+          }
+        }
+      ],
+      "solidSize": [
+        1.9468,
+        1.25,
+        1.7227
+      ]
+    },
+    {
+      "template": "ShoreStones_Z04_2",
+      "part": "ShoreStones",
+      "role": "knock-over obstacle (small pile of shore stones with snow)",
+      "kind": "knock-over",
+      "zone": 4,
+      "variant": 2,
+      "seed": 15022,
+      "mesh": "glb/ShoreStones_Z04_2.glb",
+      "glbSha256": "27cd62497aeebab96dfee95d3b457137f19f03565a0266c6ed66af2f0444f746",
+      "triangles": 372,
+      "budget": 400,
+      "height": 1.25,
+      "meshSize": [
+        2.1268,
+        1.25,
+        1.9879
+      ],
+      "meshCentre": [
+        0.0,
+        0.625,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.5609,
+            1.25,
+            1.5287
+          ],
+          "position": [
+            0.1453,
+            0.625,
+            -0.0947
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 1.25
+          }
+        }
+      ],
+      "solidSize": [
+        1.8363,
+        1.25,
+        1.7985
+      ]
+    },
+    {
+      "template": "Larch_1",
+      "part": "Larch",
+      "role": "obstacle, fixed (larch tree, narrow and tall, sparse branches)",
+      "kind": "fixed",
+      "zone": 4,
+      "variant": 1,
+      "seed": 15031,
+      "mesh": "glb/Larch_1.glb",
+      "glbSha256": "9a333c5174535be6ca21f1ecb65198e5ac169ca72d7b4b9acbaf23b65d83e956",
+      "triangles": 1044,
+      "budget": 1200,
+      "height": 7.69,
+      "meshSize": [
+        2.7194,
+        7.69,
+        2.9761
+      ],
+      "meshCentre": [
+        0.0,
+        3.845,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            0.5749,
+            1.8994,
+            0.5279
+          ],
+          "position": [
+            -0.0139,
+            0.9497,
+            -0.0655
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Middle",
+          "primaryPart": false,
+          "size": [
+            2.3115,
+            2.8953,
+            2.5297
+          ],
+          "position": [
+            0.0,
+            3.347,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            1.6611,
+            2.8953,
+            1.8589
+          ],
+          "position": [
+            0.1042,
+            6.2424,
+            -0.1857
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ],
+      "solidSize": [
+        2.7194,
+        7.69,
+        2.9761
+      ],
+      "trunk": {
+        "position": [
+          -0.0139,
+          -0.0655
+        ],
+        "width": 0.6763
+      },
+      "boughs": {
+        "count": 30,
+        "from": 1.8994
+      }
+    },
+    {
+      "template": "Larch_2",
+      "part": "Larch",
+      "role": "obstacle, fixed (larch tree, narrow and tall, sparse branches)",
+      "kind": "fixed",
+      "zone": 4,
+      "variant": 2,
+      "seed": 15032,
+      "mesh": "glb/Larch_2.glb",
+      "glbSha256": "51b6a0213bf22829db892e88811f70d19cfd583a83eee464d22f1ecb3aa27124",
+      "triangles": 924,
+      "budget": 1200,
+      "height": 7.69,
+      "meshSize": [
+        2.8692,
+        7.69,
+        2.7964
+      ],
+      "meshCentre": [
+        0.0,
+        3.845,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            0.5769,
+            1.9112,
+            0.5175
+          ],
+          "position": [
+            0.1574,
+            0.9556,
+            0.0559
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Middle",
+          "primaryPart": false,
+          "size": [
+            2.4388,
+            2.8894,
+            2.3769
+          ],
+          "position": [
+            0.0,
+            3.3559,
+            0.0
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            1.6618,
+            2.8894,
+            1.6564
+          ],
+          "position": [
+            0.2663,
+            6.2453,
+            0.1641
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ],
+      "solidSize": [
+        2.8692,
+        7.69,
+        2.7964
+      ],
+      "trunk": {
+        "position": [
+          0.1574,
+          0.0559
+        ],
+        "width": 0.6787
+      },
+      "boughs": {
+        "count": 26,
+        "from": 1.9112
+      }
+    },
+    {
+      "template": "IceFloe_1",
+      "part": "IceFloe",
+      "role": "obstacle, fixed (ice floe standing upright on the shore)",
+      "kind": "fixed",
+      "zone": 4,
+      "variant": 1,
+      "seed": 15041,
+      "mesh": "glb/IceFloe_1.glb",
+      "glbSha256": "fe7ef3f757025b570431b83c6a76861907c0ae6b30e9e61ae1ac1d27f449b295",
+      "triangles": 920,
+      "budget": 1200,
+      "height": 6.0,
+      "meshSize": [
+        5.9273,
+        6.0,
+        4.7153
+      ],
+      "meshCentre": [
+        0.0,
+        3.0,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            4.4246,
+            2.04,
+            2.2892
+          ],
+          "position": [
+            0.381,
+            1.02,
+            -0.9744
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Middle",
+          "primaryPart": false,
+          "size": [
+            4.3874,
+            2.04,
+            2.262
+          ],
+          "position": [
+            0.1782,
+            3.06,
+            -0.6552
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            3.0948,
+            1.92,
+            1.7718
+          ],
+          "position": [
+            -0.0878,
+            5.04,
+            -0.3552
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ],
+      "solidSize": [
+        4.992,
+        6.0,
+        2.8263
+      ],
+      "plate": {
+        "thickness": 0.8756,
+        "second": "lies at the foot",
+        "lyingHeight": 0.9131
+      }
+    },
+    {
+      "template": "IceFloe_2",
+      "part": "IceFloe",
+      "role": "obstacle, fixed (ice floe standing upright on the shore)",
+      "kind": "fixed",
+      "zone": 4,
+      "variant": 2,
+      "seed": 15042,
+      "mesh": "glb/IceFloe_2.glb",
+      "glbSha256": "110c482d98233d77578d09188782baa36d4f434c8a3286dd65f177f131a33449",
+      "triangles": 1016,
+      "budget": 1200,
+      "height": 6.0,
+      "meshSize": [
+        5.7495,
+        6.0,
+        4.3363
+      ],
+      "meshCentre": [
+        0.0,
+        3.0,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            4.457,
+            3.0,
+            2.1879
+          ],
+          "position": [
+            -0.4525,
+            1.5,
+            -0.9628
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Top",
+          "primaryPart": false,
+          "size": [
+            3.7449,
+            3.0,
+            2.0235
+          ],
+          "position": [
+            -0.1222,
+            4.5,
+            -0.7431
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Side",
+          "primaryPart": false,
+          "size": [
+            2.4989,
+            2.7599,
+            2.1113
+          ],
+          "position": [
+            1.5167,
+            1.38,
+            1.0207
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ],
+      "solidSize": [
+        5.7495,
+        6.0,
+        4.32
+      ],
+      "plate": {
+        "thickness": 0.8608,
+        "second": "leans on the main plate"
+      }
+    }
+  ]
+}
