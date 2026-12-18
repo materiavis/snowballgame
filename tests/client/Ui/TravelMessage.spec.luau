@@ -178,6 +178,30 @@ return T.suite("Travel message (ADR 0025)", function(test)
 		end
 	end)
 
+	test("a listener that fails does not stop the message from ending", function()
+		local s = start("simulator")
+		local popups = s.h.load("Client/Controllers/PopupController")
+		local seen = {}
+		local calls = 0
+		popups.onMessageChanged(function()
+			calls += 1
+			if calls == 2 then -- the first call only tells the state at the start
+				error("a listener fails")
+			end
+		end)
+		popups.onMessageChanged(function(hasMessage: boolean)
+			table.insert(seen, hasMessage)
+		end)
+		-- Roblox reports the error of a spawned thread and goes on; the harness hands it to the test.
+		local ok, problem = pcall(s.notice, "TeleportFailed")
+		T.equal(ok, false)
+		T.isTrue(string.find(tostring(problem), "a listener fails", 1, true) ~= nil)
+		T.equal(text(s, "simulator"), Travel.Messages.TeleportFailed)
+		s.h.advance(Travel.MessageSeconds + GRACE + 1)
+		T.equal(text(s, "simulator"), nil, "its time still ends")
+		T.equal(seen[#seen], false, "and the other listener hears the end")
+	end)
+
 	test("one message at a time: the portal's own, and a newer one stays when a travel ends", function()
 		local s = start()
 		s.set("PortalState", "Travelling")

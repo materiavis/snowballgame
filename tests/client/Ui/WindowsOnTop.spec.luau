@@ -159,7 +159,7 @@ return T.suite("Windows on top of each other (ADR 0028)", function(test)
 		end
 	end)
 
-	test("controller: the selection is on the visible window, the D-pad raises a hidden one", function()
+	test("controller: the selection is on the visible window, and B brings a hidden one back", function()
 		local w = start("Gamepad")
 		pairsOfWindows(function(first, second, where)
 			w.open(first)
@@ -171,11 +171,20 @@ return T.suite("Windows on top of each other (ADR 0028)", function(test)
 			w.menu.closeTop()
 			T.equal(w.selected(), nil, `{where}: none`)
 		end)
+		-- The D-pad moves the selection while a window is open, so it raises nothing then (ADR 0008).
+		-- A hidden window comes back when B closes the one above; touch and mouse have its HUD button.
 		w.open("Upgrades")
 		w.open("Pets")
-		w.h.services.GuiService.SelectedObject = nil
-		w.key("MenuOpenUpgrades")
-		w.only("Upgrades", "D-pad")
+		T.isTrue(w.selected() ~= nil)
+		local result = w.s.bound.MenuOpenUpgrades("", w.h.Enum.UserInputState.Begin)
+		T.equal(result, w.h.Enum.ContextActionResult.Pass)
+		w.only("Pets", "D-pad")
+		w.menu.activateButton("Upgrades")
+		w.only("Upgrades", "HUD button")
+		T.equal(w.selected(), w.root("Upgrades").Close)
+		w.open("Pets")
+		w.key("MenuCloseTop")
+		w.only("Upgrades", "B")
 	end)
 
 	test("a window closed while it is hidden stays away and leaves the selection alone", function()
@@ -224,6 +233,51 @@ return T.suite("Windows on top of each other (ADR 0028)", function(test)
 			w.menu.closeTop()
 			w.h.finishTweens()
 		end)
+	end)
+
+	test("the HUD button of the visible window is lit, the one of a hidden window has the quiet ring", function()
+		local w = start()
+		local hud = w.s.gui("SimulatorHud")
+		w.open("Upgrades")
+		w.open("Pets")
+		T.equal(hud.PetsButton:GetAttribute("State"), "Selected")
+		T.equal(hud.UpgradesButton:GetAttribute("State"), "Behind")
+		T.equal(hud.ZoneTeleportButton:GetAttribute("State"), "Normal")
+		local Theme = w.h.load("Client/Ui/Theme")
+		local thin = hud.UpgradesButton:FindFirstChildOfClass("UIStroke")
+		local thick = hud.PetsButton:FindFirstChildOfClass("UIStroke")
+		T.equal(thin.Color, Theme.Colours.Select)
+		T.isTrue(thin.Thickness < thick.Thickness, "quieter than the lit one")
+		w.menu.closeTop()
+		T.equal(hud.UpgradesButton:GetAttribute("State"), "Selected")
+		T.equal(hud.PetsButton:GetAttribute("State"), "Normal")
+	end)
+
+	test("a window that comes back is simply there; one that opens or is raised plays its step", function()
+		local w = start()
+		-- The tweens of the window itself: its scale and its place.
+		local function steps(id: string): number
+			local root, count = w.root(id), 0
+			for _, tween in w.h.tweens() do
+				if tween.Instance == root or tween.Instance == root.OpenScale then
+					count += 1
+				end
+			end
+			return count
+		end
+		w.open("Upgrades")
+		T.isTrue(steps("Upgrades") > 0, "opening")
+		w.h.finishTweens()
+		w.open("Pets")
+		w.h.finishTweens()
+		w.menu.closeTop()
+		T.equal(steps("Upgrades"), 0, "uncovered")
+		T.equal(w.root("Upgrades").OpenScale.Scale, 1)
+		T.equal(w.root("Upgrades").Interactable, true)
+		w.open("Pets")
+		w.h.finishTweens()
+		w.menu.activateButton("Upgrades")
+		T.isTrue(steps("Upgrades") > 0, "raised")
 	end)
 
 	test("a badge goes once the player sees the window, also when it comes to the top", function()

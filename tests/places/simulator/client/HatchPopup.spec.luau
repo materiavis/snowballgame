@@ -290,6 +290,20 @@ return T.suite("Hatch pop-up and reveal (#41, ADR 0020, ADR 0023)", function(tes
 		end
 	end)
 
+	test("a reveal ended before the server's pop-up came: that pop-up shows, once", function()
+		local screens, serverPopup, hatch, popup = start(true, true)
+		hatch()
+		screens.menu.open("Pets") -- ends the reveal; nothing was held back yet
+		screens.h.finishTweens()
+		T.equal(popup.Visible, false, "no pop-up of its own")
+		T.equal(serverPopup(), true)
+		screens.h.finishTweens()
+		T.equal(popup.Visible, true)
+		screens.h.advance(Ui.Popup.DurationSeconds + 0.01)
+		screens.h.finishTweens()
+		T.equal(popup.Visible, false, "not a second one")
+	end)
+
 	test("turning away before the egg opens does not give a Legendary away", function()
 		local screens, _, hatch, popup, control = start(true, true)
 		hatch("SnowyOwl")

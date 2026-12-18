@@ -8,6 +8,7 @@ local Layout = require("../../../../src/client/Ui/Layout")
 local CountdownPlace = require("../../../../src/places/lobby/client/PortalController/CountdownPlace")
 local LoadStatus = require("../../../../src/client/Ui/LoadStatus")
 local PortalCore = require("../../../../src/places/lobby/server/PortalService/PortalCore")
+local HudSetup = require("../../../client/Ui/HudSetup")
 local LobbySignSetup = require("./LobbySignSetup")
 local Lobby = require("../../../../src/shared/Config/Lobby") :: any
 local PopupUi = require("../../../../src/shared/Config/PopupUi") :: any
@@ -72,14 +73,22 @@ return T.suite("Portal countdown (#198)", function(test)
 			for index, part in others do
 				T.isTrue(not Layout.overlaps(r, part), `{label} meets part {index}`)
 			end
-			-- Above the ball zone the pop-ups give way, beside it the ring does.
-			local avoid: { Rect } = table.clone(hud.taken)
-			table.insert(avoid, hud.hint)
-			if place.abovePlayer then
-				table.insert(avoid, r)
+			-- Above the ball zone the pop-ups give way, beside it the ring does. What a pop-up keeps
+			-- off: the lists LobbyHudController passes, for a message and for a reward, and what
+			-- PortalController adds while the ring runs.
+			local message: { Rect } = { hud.coins, hud.snowCoins }
+			table.insert(message, if place.abovePlayer then r else nil)
+			for _, part in place.popupParts or {} do
+				table.insert(message, part)
 			end
+			local reward = table.clone(message)
+			for _, gain in { hud.coinsGain or false, hud.snowCoinsGain or false } :: { any } do
+				table.insert(reward, gain or nil)
+			end
+			T.isTrue(not Layout.overlaps(r, Layout.popup(s, Ui, message).rect), `{label} meets a message`)
+			T.isTrue(not Layout.overlaps(r, Layout.popup(s, Ui, reward).rect), `{label} meets a reward`)
 			for _, height in HEIGHTS do
-				local popup = Layout.popup(s, Ui, avoid, false, height).rect
+				local popup = Layout.popup(s, Ui, reward, false, height).rect
 				T.isTrue(not Layout.overlaps(r, popup), `{label} meets a pop-up of {height}`)
 			end
 		end
@@ -256,6 +265,32 @@ return T.suite("Portal countdown (#198)", function(test)
 			local _, after = setup.h.rect(popup)
 			T.isTrue(after <= during, `{name(s)}: back in its place`)
 			T.equal(after < during, find(s).abovePlayer, `{name(s)}: it only moves for a ring above the player`)
+		end
+	end)
+
+	test("a one-line message keeps off a ring at the top, at 14 px or more", function()
+		-- Small, nearly square touch screens: the ring stands at the top, over the pop-ups.
+		for _, size in { { 600, 465 }, { 568, 404 }, { 660, 480 }, { 700, 520 }, { 742, 544 } } do
+			local s: Size = { width = size[1], height = size[2], touch = true }
+			T.isTrue(find(s).popupParts ~= nil, `{name(s)}: at the top`)
+			local setup = start(s)
+			local popup = setup.gui("LobbyHud").Popup
+			setup.notice("TeleportFailed")
+			setup.layout()
+			setup.h.finishTweens()
+			T.equal(popup.Visible, true, name(s))
+			local _, before = setup.h.rect(popup)
+			enter(setup, "Countdown", "Singleplayer", 3)
+			setup.layout()
+			local ringRect = { setup.h.rect(setup.gui("PortalCountdown").Ring) }
+			T.isTrue(not LobbySignSetup.overlaps(ringRect, { setup.h.rect(popup) }), `{name(s)} meets the ring`)
+			local label = popup:FindFirstChild("Text", true)
+			T.equal(label.Text, Travel.Messages.TeleportFailed)
+			T.isTrue(HudSetup.drawn(setup, label) >= 14, `{name(s)}: {HudSetup.drawn(setup, label)} px`)
+			enter(setup, "Idle", "")
+			setup.layout()
+			local _, after = setup.h.rect(popup)
+			T.equal(after, before, `{name(s)}: back in its place`)
 		end
 	end)
 

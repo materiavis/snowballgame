@@ -110,7 +110,13 @@ function SimulatorHudController.Start()
 
 	local function refreshWindows()
 		for id, button in menuButtons do
-			button.setState(if MenuController.isButtonOpen(id) then "Selected" else "Normal")
+			-- A window under another one keeps a quieter mark: its button brings it back.
+			button.setState(
+				if MenuController.isButtonOnTop(id)
+					then "Selected"
+					elseif MenuController.isButtonOpen(id) then "Behind"
+					else "Normal"
+			)
 		end
 		hint.setWindow(MenuController.topRoot())
 	end

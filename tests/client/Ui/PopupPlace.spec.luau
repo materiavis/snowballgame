@@ -96,6 +96,13 @@ return T.suite("Ui pop-up place (ADR 0028)", function(test)
 		end
 	end)
 
+	test("a pop-up higher than the space still gets a place", function()
+		for _, s in HudSetup.SWEEP do
+			local place = Layout.popup(s, Ui, simulator(s), false, Ui.Popup.Height + 8)
+			T.isTrue(place.rect.width > 0 and place.rect.height > 0, HudSetup.name(s))
+		end
+	end)
+
 	test("beside an open window: 14 px on every phone held sideways, 12 px on an upright one", function()
 		local sizes = table.clone(HudSetup.SWEEP)
 		table.move(HudSetup.PORTRAIT, 1, #HudSetup.PORTRAIT, #sizes + 1, sizes)

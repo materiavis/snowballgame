@@ -132,8 +132,9 @@ local function dropSelection(root: GuiObject)
 	end
 end
 
--- Returns whether another window is on the screen now.
-local function drawTop(): boolean
+-- Returns whether another window is on the screen now. `back`: the window was only uncovered, so
+-- it is simply there again, without the step of a window that opens.
+local function drawTop(back: boolean?): boolean
 	local top = stack.top()
 	if top == drawn then
 		return false
@@ -152,7 +153,11 @@ local function drawTop(): boolean
 	local spec = top and specs[top]
 	if spec then
 		spec.root.Visible = true
-		Components.Motion.openWindow(spec.root)
+		if back then
+			Components.Motion.settle(spec.root)
+		else
+			Components.Motion.openWindow(spec.root)
+		end
 	end
 	return true
 end
@@ -195,7 +200,7 @@ stack = WindowStack.new(function(id: string, isOpen: boolean)
 		else
 			Components.Motion.settle(spec.root)
 			spec.setOpen(false)
-			moved = drawTop()
+			moved = drawTop(true)
 		end
 	end
 	if isOpen then
@@ -369,6 +374,12 @@ end
 function MenuController.isButtonOpen(id: string): boolean
 	local spec = buttonSpecs[id]
 	return spec ~= nil and spec.window ~= nil and stack.isOpen(spec.window)
+end
+
+-- Whether that window is the one the player sees.
+function MenuController.isButtonOnTop(id: string): boolean
+	local spec = buttonSpecs[id]
+	return spec ~= nil and spec.window ~= nil and stack.top() == spec.window
 end
 
 -- The mark for new content on a left-edge button: true for a dot, a number, nil for none. Goes by

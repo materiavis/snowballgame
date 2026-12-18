@@ -7,13 +7,21 @@
 --      (PopupController.avoid).
 --   2. Right of the ball zone and below the pop-ups: on low phones, where Snow Coins takes the first
 --      place, and on small ones, where the "+X" leaves too little of it.
---   3. At the top, right of the "+X" and over the pop-ups: on small, nearly square screens.
+--   3. At the top, right of the "+X" and over the pop-ups: on small, nearly square screens. The
+--      pop-ups it was placed over keep off `popupParts`; while the ring runs there, every pop-up
+--      has to (ADR 0028: a message alone would not keep off the "+X").
 -- The load hint does not count: it shows only after a failed load, and then no portal counts down.
 
 type Rect = { x: number, y: number, width: number, height: number }
 type Screen = { width: number, height: number, touch: boolean }
 
-export type Place = { rect: Rect, scale: number, abovePlayer: boolean }
+export type Place = {
+	rect: Rect,
+	scale: number,
+	abovePlayer: boolean,
+	-- Set for a ring at the top: what every pop-up must keep off while it runs.
+	popupParts: { Rect }?,
+}
 
 local CountdownPlace = {}
 
@@ -77,7 +85,7 @@ function CountdownPlace.find(screen: Screen, ui: any, config: any, popupHeights:
 		return best :: Place
 	end
 
-	-- The same places PopupController gets from the HUD, so this is where a pop-up really stands.
+	-- Every place a pop-up of the HUD may have to keep off: where a pop-up stands at its lowest.
 	local hudParts: { Rect } = table.clone(hud.taken)
 	table.insert(hudParts, hud.hint)
 	local popups: { Rect } = {}
@@ -98,9 +106,13 @@ function CountdownPlace.find(screen: Screen, ui: any, config: any, popupHeights:
 	for _, part in hud.taken do
 		takenRight = math.max(takenRight, part.x + part.width)
 	end
-	take(largest(false, popups, function(size: number)
+	local atTop = largest(false, popups, function(size: number)
 		return math.max(centred(size), math.ceil(takenRight + gap)), math.ceil(margin)
-	end))
+	end)
+	if atTop then
+		atTop.popupParts = hudParts
+	end
+	take(atTop)
 	return best
 		or {
 			rect = { x = besideX, y = besideY, width = least, height = least },

@@ -14,7 +14,7 @@ The screens so far share one small builder file. It has no waiting, disabled or 
 
 | Part | Use |
 |---|---|
-| `Button` | Text button with icon or with a price on its own line. States Normal, Selected, Waiting, Disabled (a tap shows the reason, or always with `reasonAlways`). |
+| `Button` | Text button with icon or with a price on its own line. States Normal, Selected, Waiting, Disabled (a tap shows the reason, or always with `reasonAlways`). A fifth state, Behind: [ADR 0028](0028-windows-popup-place-and-test-memory.md). |
 | `Request`, `MessageLine` | A request to the server on a button, a line next to it, or a line alone (decision 4). |
 | `IconButton` | Square icon button with tooltip and badge. Disabled needs a reason, shown on a tap. |
 | `Tooltip` | Name and key on mouse hover and gamepad selection, never on touch. |

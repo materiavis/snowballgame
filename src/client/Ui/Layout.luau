@@ -491,7 +491,7 @@ function Layout.popup(screen: Screen, ui: any, avoid: { Rect }, windowOpen: bool
 			add(places)
 		end
 		-- Over the ball zone, closer to the part above where that keeps one line off it.
-		if room < full then
+		if room < full or #spaces == 0 then -- also for a pop-up higher than the space
 			local over = math.ceil(top + line - zones.ball.y)
 			add({ { top - math.clamp(over, 0, math.floor(gap / 2)), full } })
 		end

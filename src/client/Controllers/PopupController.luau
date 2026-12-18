@@ -124,13 +124,6 @@ local function render()
 			current.hide()
 		end
 	end
-	local hasMessage = messageEntry ~= nil and queue.has(messageEntry)
-	if hasMessage ~= messageKnown then
-		messageKnown = hasMessage
-		for _, listener in messageListeners do
-			listener(hasMessage)
-		end
-	end
 	local endsAt = queue.endsAt()
 	timerToken += 1
 	if endsAt then
@@ -140,6 +133,15 @@ local function render()
 				render()
 			end
 		end)
+	end
+	-- Last and in threads of their own: an error in a listener stops neither the timer above nor
+	-- the listeners after it.
+	local hasMessage = messageEntry ~= nil and queue.has(messageEntry)
+	if hasMessage ~= messageKnown then
+		messageKnown = hasMessage
+		for _, listener in table.clone(messageListeners) do
+			task.spawn(listener, hasMessage)
+		end
 	end
 end
 
