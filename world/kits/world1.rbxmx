@@ -3381,7 +3381,7 @@
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>1</Y>
+            <Y>0.83340454</Y>
             <Z>0</Z>
             <R00>-1</R00>
             <R01>0</R01>
@@ -3397,17 +3397,17 @@
           <bool name="CanQuery">false</bool>
           <bool name="CanTouch">false</bool>
           <Vector3 name="InitialSize">
-            <X>1.928299</X>
-            <Y>2</Y>
-            <Z>1.699295</Z>
+            <X>1.6069031</X>
+            <Y>1.6667023</Y>
+            <Z>1.4161072</Z>
           </Vector3>
           <Content name="MeshContent">
             <uri>rbxassetid://115080046281811</uri>
           </Content>
           <Vector3 name="size">
-            <X>1.928299</X>
-            <Y>2</Y>
-            <Z>1.699295</Z>
+            <X>1.6069031</X>
+            <Y>1.6667023</Y>
+            <Z>1.4161072</Z>
           </Vector3>
           <Content name="TextureContent">
             <uri>rbxassetid://100698422265621</uri>
@@ -3418,10 +3418,10 @@
         <Properties>
           <string name="Name">Foot</string>
           <bool name="Anchored">true</bool>
-          <BinaryString name="AttributesSerialize">AQAAAA0AAABLbm9ja092ZXJTaXplBQAAAEA=</BinaryString>
+          <BinaryString name="AttributesSerialize">AQAAAA0AAABLbm9ja092ZXJTaXplBibkg57Nqvo/</BinaryString>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>1</Y>
+            <Y>0.83340454</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -3435,9 +3435,9 @@
           </CoordinateFrame>
           <bool name="CastShadow">false</bool>
           <Vector3 name="size">
-            <X>1.3497925</X>
-            <Y>2</Y>
-            <Z>1.1894989</Z>
+            <X>1.1248932</X>
+            <Y>1.6667023</Y>
+            <Z>0.9913025</Z>
           </Vector3>
           <BinaryString name="Tags">T2JzdGFjbGU=</BinaryString>
           <float name="Transparency">1</float>
@@ -3455,7 +3455,7 @@
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>1</Y>
+            <Y>0.83340454</Y>
             <Z>0</Z>
             <R00>-1</R00>
             <R01>0</R01>
@@ -3471,17 +3471,17 @@
           <bool name="CanQuery">false</bool>
           <bool name="CanTouch">false</bool>
           <Vector3 name="InitialSize">
-            <X>1.5832977</X>
-            <Y>2</Y>
-            <Z>1.4967041</Z>
+            <X>1.319397</X>
+            <Y>1.6667023</Y>
+            <Z>1.2472992</Z>
           </Vector3>
           <Content name="MeshContent">
             <uri>rbxassetid://90909500649713</uri>
           </Content>
           <Vector3 name="size">
-            <X>1.5832977</X>
-            <Y>2</Y>
-            <Z>1.4967041</Z>
+            <X>1.319397</X>
+            <Y>1.6667023</Y>
+            <Z>1.2472992</Z>
           </Vector3>
           <Content name="TextureContent">
             <uri>rbxassetid://100698422265621</uri>
@@ -3492,11 +3492,11 @@
         <Properties>
           <string name="Name">Foot</string>
           <bool name="Anchored">true</bool>
-          <BinaryString name="AttributesSerialize">AQAAAA0AAABLbm9ja092ZXJTaXplBQAAAEA=</BinaryString>
+          <BinaryString name="AttributesSerialize">AQAAAA0AAABLbm9ja092ZXJTaXplBibkg57Nqvo/</BinaryString>
           <CoordinateFrame name="CFrame">
             <X>0</X>
-            <Y>1</Y>
-            <Z>-0.024307251</Z>
+            <Y>0.83340454</Y>
+            <Z>-0.02029419</Z>
             <R00>1</R00>
             <R01>0</R01>
             <R02>0</R02>
@@ -3509,9 +3509,9 @@
           </CoordinateFrame>
           <bool name="CastShadow">false</bool>
           <Vector3 name="size">
-            <X>1.1083069</X>
-            <Y>2</Y>
-            <Z>1.0137024</Z>
+            <X>0.92359924</X>
+            <Y>1.6667023</Y>
+            <Z>0.84480286</Z>
           </Vector3>
           <BinaryString name="Tags">T2JzdGFjbGU=</BinaryString>
           <float name="Transparency">1</float>
