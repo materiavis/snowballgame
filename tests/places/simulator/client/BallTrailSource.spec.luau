@@ -220,9 +220,11 @@ return T.suite("Ball track and dust wiring (#236)", function(test)
 		T.equal(count(source, "check.reset()"), 2, "a new part and a server move start the check over")
 	end)
 
-	test("square floor (#246 AC3): no track and no dust there, the grid still gets the server's surface", function()
+	test("square floor (#246 AC3): no track and no dust there, the grid gets the server's surface", function()
 		local source = code(`{DIR}/init.luau`)
-		T.isTrue(string.find(source, "onSnow = rules.isSnow(surface),", 1, true) ~= nil, "grid fed like the server")
+		-- Since #246 the server's surface on the floor is no snow, so the grid marks nothing there.
+		local fed = "onSnow = rules.isSnow(surface) and not onFloor,"
+		T.isTrue(string.find(source, fed, 1, true) ~= nil, "grid fed like the server")
 		T.isTrue(string.find(source, "draw = not onFloor,", 1, true) ~= nil, "nothing drawn on the floor")
 		T.equal(count(source, "view.surface = if onFloor then FLOOR else surface"), 2, "own and foreign dust")
 		T.equal(count(source, "ground.probe("), 3, "own, foreign and the head probe the floor")
