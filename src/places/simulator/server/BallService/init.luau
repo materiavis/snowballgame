@@ -20,6 +20,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local BallConfig = require(Config:WaitForChild("Ball")) :: any
+local BallTrailConfig = require(Config:WaitForChild("BallTrail")) :: any
 local ZonesConfig = require(Config:WaitForChild("Zones")) :: any
 local MapConfig = require(Config:WaitForChild("Map")) :: any
 local Formulas = require(Shared:WaitForChild("Formulas")) :: any
@@ -43,6 +44,7 @@ local RunAtObstacle = require(script:WaitForChild("RunAtObstacle"))
 local SafeSpot = require(script:WaitForChild("SafeSpot"))
 local StudioSwitches = require(script:WaitForChild("StudioSwitches"))
 local TestGeometry = require(script:WaitForChild("TestGeometry"))
+local TrailTestGeometry = require(script:WaitForChild("TrailTestGeometry"))
 local SurfaceService = require(script.Parent:WaitForChild("SurfaceService"))
 local UpgradeService = require(script.Parent:WaitForChild("UpgradeService"))
 
@@ -329,12 +331,45 @@ local function setUpStudio()
 		clearTrack = function(state: BallState)
 			state.track.clear()
 		end,
+		-- #236 (ADR 0024): the client display reads these; nothing here changes the ball.
+		setReducedEffects = function(state: BallState, enabled: boolean)
+			state.player:SetAttribute(BallTrailConfig.ReducedEffectsAttribute, enabled)
+		end,
+		respawn = function(state: BallState)
+			state.player:LoadCharacter()
+		end,
 		setTestGeometry = function(enabled: boolean): string
 			if enabled then
 				return TestGeometry.create(workspace)
 			end
 			TestGeometry.remove(workspace)
 			return "removed"
+		end,
+		setTrailTestGeometry = function(state: BallState?, enabled: boolean): string
+			local map = workspace:FindFirstChild(MapConfig.FolderName)
+			if not enabled then
+				TrailTestGeometry.remove(map, MapConfig.TrailTest)
+				return "removed"
+			end
+			local root = if state then state.root else nil
+			if map == nil or state == nil or root == nil or root.Parent == nil then
+				return "not built: needs Workspace.Map and a living target character"
+			end
+			local layout = MapConfig.TrailTest
+			local line, start = TrailTestGeometry.create(map, layout, groundParams)
+			-- Like a zone move (ADR 0014): stream in, then character and ball to the start.
+			local player = state.player
+			task.spawn(function()
+				pcall(function()
+					player:RequestStreamAroundAsync(start.Position, layout.StreamTimeout)
+				end)
+				local character = player.Character
+				if character and state.root and state.root.Parent == character then
+					character:PivotTo(start + Vector3.new(0, 3, 0))
+					recovery.place(state, state.root)
+				end
+			end)
+			return `{line}; moving {player.Name} to the start`
 		end,
 		describe = function(state: BallState): string
 			local fraction = string.format("%.3f", state.fraction)
