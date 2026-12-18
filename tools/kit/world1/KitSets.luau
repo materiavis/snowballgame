@@ -12,6 +12,10 @@
 --   1. sets named zone<NN>, by zone number;
 --   2. every other set, by name (byte order);
 --   3. inside a set, the order of its parts.json.
+--
+-- A set may have a factor.json (#265): a factor per template that scales the template's mesh and
+-- every box and attachment together at build time, so an uploaded mesh gets a new size without a
+-- new upload. Without the file, or for a template not in it, nothing changes.
 
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
@@ -28,7 +32,11 @@ local KitSets = {}
 
 local PARTS_FILE = "parts.json"
 local UPLOAD_FILE = "upload-list.json"
+local FACTOR_FILE = "factor.json"
 local ZONE_SET_PATTERN = "^zone(%d+)$"
+-- Scaled values are rounded to the 4 decimals of parts.json, so 2.5 x 2.2 is written as 5.5 and
+-- not as 5.500000000000001.
+local FACTOR_DECIMALS = 1e4
 
 export type Result = {
 	-- False when a problem was found; then `contents` is nil and nothing may be written.
@@ -44,7 +52,8 @@ export type Result = {
 	waiting: { string },
 }
 
-type Template = { set: string, entry: any, upload: any }
+-- `factor` is nil for a template that is not scaled at build time.
+type Template = { set: string, entry: any, upload: any, factor: number? }
 
 -- The set folders of a kit folder, in the order they are joined. A folder without a parts.json
 -- is no set (shared code, caches).
@@ -80,6 +89,38 @@ local function decodeJson(path: string): (any, string?)
 		return nil, `{path}: not valid JSON ({value})`
 	end
 	return value, nil
+end
+
+-- A set's factor.json: { "<template>": { "factor": <positive number>, "source": "<why>" } }.
+-- `source` is optional text for people (the decision behind the factor) and not built.
+local function readFactors(path: string, problems: { string }): { [string]: number }?
+	local list, listError = decodeJson(path)
+	if listError then
+		table.insert(problems, listError)
+		return nil
+	end
+	if type(list) ~= "table" then
+		table.insert(problems, `{path}: must be an object of templates`)
+		return nil
+	end
+	local factors: { [string]: number } = {}
+	local ok = true
+	for name, spec in list do
+		local factor = if type(spec) == "table" then spec.factor else nil
+		if type(name) ~= "string" or type(factor) ~= "number" or factor ~= factor or factor <= 0 or factor == math.huge then
+			table.insert(problems, `{path}: {tostring(name)} needs "factor": a positive number`)
+			ok = false
+			continue
+		end
+		for key in spec do
+			if key ~= "factor" and key ~= "source" then
+				table.insert(problems, `{path}: {name} has an unknown field "{tostring(key)}"`)
+				ok = false
+			end
+		end
+		factors[name] = factor
+	end
+	return if ok then factors else nil
 end
 
 -- Reads every set and joins the templates. Returns the templates in kit order, the set names,
@@ -123,6 +164,17 @@ local function join(kitDir: string): ({ Template }, { string }, { [string]: any 
 			uploadList = list
 		end
 
+		-- Most sets scale nothing at build time and have no factor.json.
+		local factorPath = `{kitDir}/{set}/{FACTOR_FILE}`
+		local factors: { [string]: number } = {}
+		if fs.isFile(factorPath) then
+			local read = readFactors(factorPath, problems)
+			if read == nil then
+				continue
+			end
+			factors = read
+		end
+
 		local hasMesh: { [string]: boolean } = {}
 		for index, entry in parts.templates do
 			local name = if type(entry) == "table" then entry.template else nil
@@ -143,7 +195,19 @@ local function join(kitDir: string): ({ Template }, { string }, { [string]: any 
 			end
 			setOf[name] = set
 			hasMesh[name] = entry.mesh ~= nil
-			table.insert(templates, { set = set, entry = entry, upload = uploadList[name] })
+			table.insert(templates, { set = set, entry = entry, upload = uploadList[name], factor = factors[name] })
+		end
+
+		-- A factor for a template of another set (or a typo) would silently scale nothing.
+		local factorNames: { string } = {}
+		for name in factors do
+			table.insert(factorNames, name)
+		end
+		table.sort(factorNames)
+		for _, name in factorNames do
+			if hasMesh[name] == nil then
+				table.insert(problems, `{factorPath}: {name} is not a template in {partsPath}`)
+			end
 		end
 
 		-- Sorted, so the problems come in the same order on every run.
