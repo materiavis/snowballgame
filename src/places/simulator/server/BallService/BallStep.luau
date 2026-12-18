@@ -1,7 +1,7 @@
 --!strict
 -- One server sample of one ball for BallService (concept 7.3, 7.4, ADR 0002): recovery checks,
 -- surface, track, obstacles and growth. Roblox-facing glue; the rules are in the pure
--- BallCore, GrowthRules, ObstacleRules, RecoveryRules and SurfaceService/TrackGrid modules.
+-- BallCore, GrowthRules, ObstacleRules, RecoveryRules and shared TrackGrid modules.
 
 export type BallState = {
 	player: Player,
