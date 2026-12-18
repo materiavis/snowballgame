@@ -1,0 +1,42 @@
+{
+  "ReedTuft_Z04_1": {
+    "meshId": 115080046281811,
+    "textureId": 100698422265621
+  },
+  "ReedTuft_Z04_2": {
+    "meshId": 90909500649713,
+    "textureId": 100698422265621
+  },
+  "IceChunk_Z04_1": {
+    "meshId": 72241759565894,
+    "textureId": 100698422265621
+  },
+  "IceChunk_Z04_2": {
+    "meshId": 75887763574514,
+    "textureId": 100698422265621
+  },
+  "Larch_1": {
+    "meshId": 132609171500302,
+    "textureId": 100698422265621
+  },
+  "Larch_2": {
+    "meshId": 110589969263612,
+    "textureId": 100698422265621
+  },
+  "IceFloe_1": {
+    "meshId": 132755944606958,
+    "textureId": 100698422265621
+  },
+  "IceFloe_2": {
+    "meshId": 71212588040205,
+    "textureId": 100698422265621
+  },
+  "ShoreStones_Z04_1": {
+    "meshId": 71681712325521,
+    "textureId": 100698422265621
+  },
+  "ShoreStones_Z04_2": {
+    "meshId": 87406007715575,
+    "textureId": 100698422265621
+  }
+}
