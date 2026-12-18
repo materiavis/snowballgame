@@ -243,7 +243,8 @@ return T.suite("Upgrades window (7.8, #198)", function(test)
 		T.equal(row.Effect.Text, Ui.Text.Missing)
 		T.equal(row.Buy.Price.Text, Ui.Text.Missing)
 		s.tap("growth")
-		T.equal(message(row), Ui.Text.PortalLocked)
+		T.equal(message(row), Ui.Text.StillLoading)
+		T.equal(row.MessageLine:GetAttribute("Kind"), "Waiting", "loading is no failure")
 		s.set("DataLoadStatus", "Failed")
 		T.equal(s.list.Visible, false)
 		T.equal(s.content.LoadState.Visible, true)
@@ -340,6 +341,7 @@ return T.suite("Upgrades window (7.8, #198)", function(test)
 				rows = #Upgrades.Order,
 				config = config,
 				textSize = Ui.TextSize,
+				tag = UpgradeUi.Tag,
 				bar = UiTheme.Scroll.Thickness,
 			})
 			local price = math.floor(Ui.TextSize.KeyValue * scale + 0.5)
@@ -360,6 +362,10 @@ return T.suite("Upgrades window (7.8, #198)", function(test)
 				{ 812, 317 },
 				{ 844, 332 },
 				{ 844, 390 },
+				-- "MAX" was wider than the button here and took room from the unit.
+				{ 667, 375 },
+				{ 750, 600 },
+				{ 800, 542 },
 			}
 		do
 			table.insert(screens, { width = real[1], height = real[2], touch = true })

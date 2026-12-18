@@ -269,6 +269,57 @@ return T.suite("Hatch pop-up and reveal (#41, ADR 0020, ADR 0023)", function(tes
 		end
 	end)
 
+	test("a hatch answered behind the window right after a reveal ended loses no pop-up", function()
+		for _, skipped in { false, true } do
+			local screens, serverPopup, hatch, popup, control = start(true, true)
+			hatch()
+			T.equal(serverPopup(), false)
+			screens.h.advance(Reveal.HoldAt)
+			if skipped then
+				control.skip()
+			end
+			screens.menu.open("Pets") -- ends the reveal if it still runs, and then shows its pop-up
+			screens.h.advance(0.05)
+			hatch("AlpineChough")
+			T.equal(serverPopup(), true, `skipped: {skipped}`)
+			screens.h.finishTweens()
+			T.equal(popup.Visible, true)
+			screens.h.advance(Ui.Popup.DurationSeconds + 0.01)
+			screens.h.finishTweens()
+			T.equal(popup.Visible, not skipped, "two hatches, two pop-ups; the first had its reveal if skipped")
+		end
+	end)
+
+	test("a reveal ended before the server's pop-up came: that pop-up shows, once", function()
+		local screens, serverPopup, hatch, popup = start(true, true)
+		hatch()
+		screens.menu.open("Pets") -- ends the reveal; nothing was held back yet
+		screens.h.finishTweens()
+		T.equal(popup.Visible, false, "no pop-up of its own")
+		T.equal(serverPopup(), true)
+		screens.h.finishTweens()
+		T.equal(popup.Visible, true)
+		screens.h.advance(Ui.Popup.DurationSeconds + 0.01)
+		screens.h.finishTweens()
+		T.equal(popup.Visible, false, "not a second one")
+	end)
+
+	test("turning away before the egg opens does not give a Legendary away", function()
+		local screens, _, hatch, popup, control = start(true, true)
+		hatch("SnowyOwl")
+		control.turnAway()
+		screens.h.advance(MUTE)
+		screens.h.finishTweens()
+		T.equal(control.reveal():GetAttribute("Host"), "Screen")
+		T.equal(popup.Visible, false, "no banner before the egg opens")
+		screens.h.advance(Reveal.BigEndAt)
+		screens.h.finishTweens()
+		T.equal(popup.Visible, true, "it comes with the pet")
+		screens.h.advance(2.6)
+		screens.h.finishTweens()
+		T.equal(popup.Visible, false, "once")
+	end)
+
 	test("a hatch without a reveal shows the pop-up", function()
 		local _, serverPopup, hatch, popup, control = start(true, true)
 		hatch("UnknownPet")

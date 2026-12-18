@@ -237,7 +237,7 @@ function UnlockWindow.build(callbacks: Callbacks): UnlockWindow
 		if state == "Unknown" then
 			-- The one sentence for "still loading", or that loading failed.
 			unknown = true
-			line.show(if status then "Warning" else "Waiting", status or Ui.Text.PortalLocked)
+			line.show(if status then "Warning" else "Waiting", status or Ui.Text.StillLoading)
 			arrange()
 		elseif unknown then
 			unknown = false

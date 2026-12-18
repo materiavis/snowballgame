@@ -124,6 +124,7 @@ return T.suite("Ui pop-ups (ADR 0020)", function(test)
 
 	test("a find reads at 14 px in every size, with even space above and below, also by a window", function()
 		for _, size in SIZES do
+			RobloxHarness.release()
 			for _, open in { false, true } do
 				for _, key in { "FindRockCrystal", "FindGoldenCowbell", "FindYetiFootprint" } do
 					local screens, popups, gui = start(size)
@@ -237,6 +238,7 @@ return T.suite("Ui pop-ups (ADR 0020)", function(test)
 
 	test("long texts keep 14 px in English and stay inside at 40 % more, with and without a window", function()
 		for _, size in SIZES do
+			RobloxHarness.release()
 			local screens, popups, gui = start(size)
 			local scale = Layout.scale(size, Ui)
 			for _, open in { false, true } do
@@ -265,6 +267,7 @@ return T.suite("Ui pop-ups (ADR 0020)", function(test)
 		local sizes = table.clone(SIZES)
 		table.insert(sizes, SMALLEST)
 		for _, size in sizes do
+			RobloxHarness.release()
 			local screens, popups, gui = start(size)
 			popups.message({ kind = "Waiting", text = "Teleport failed. Trying again…" })
 			settle(screens, gui)

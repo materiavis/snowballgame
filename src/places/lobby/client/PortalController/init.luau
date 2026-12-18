@@ -240,9 +240,16 @@ local function startState(player: Player)
 	local fadeToken = 0
 
 	-- Pop-ups keep off the ring and, while the status shows, off the places of the menu buttons.
+	local planned = 0 -- how many places of a ring at the top are handed over
 	local function updateAreas()
 		local ringRect = if runningTo and place and place.abovePlayer then place.rect else nil
 		PopupController.avoid(RING_AREA, ringRect)
+		-- A ring at the top stands over the pop-ups: they stay where it was placed over them.
+		local parts: { Layout.Rect } = if runningTo and place and place.popupParts then place.popupParts else {}
+		for index = 1, math.max(planned, #parts) do
+			PopupController.avoid(`{RING_AREA}{index}`, parts[index])
+		end
+		planned = #parts
 		PopupController.avoid(MENU_AREA, if keepsMenuClear and screen then menuArea(screen) else nil)
 	end
 

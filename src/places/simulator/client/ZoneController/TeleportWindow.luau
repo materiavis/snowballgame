@@ -236,7 +236,7 @@ function TeleportWindow.build(callbacks: Callbacks): TeleportWindow
 		elseif nextKind == "Empty" then
 			state.show("Empty", ZoneUi.Text.NoZones, "ZoneTeleport")
 		else
-			state.show("Loading", Ui.Text.PortalLocked) -- the one sentence for "still loading"
+			state.show("Loading", Ui.Text.StillLoading) -- the one sentence for "still loading"
 		end
 		if changed and screen then
 			layout(screen)

@@ -72,17 +72,18 @@ end
 -- `onEnd` runs when no reveal runs any more, not when another one took over.
 function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 	local token = 0
-	local stopCurrent: (() -> ())? = nil
+	-- `moves`: the same reveal starts again on the screen.
+	local stopCurrent: ((moves: boolean?) -> ())? = nil
 	local current: { station: Station?, play: () -> () }? = nil
 
 	local function interrupt()
 		if stopCurrent then
 			token += 1
 			stopCurrent()
-			-- The server's pop-up came while it was muted. The mute ends by itself within this time.
-			task.delay(Look.MuteSeconds, function()
+			-- The server's pop-up usually came while it was muted. If not, it shows when it comes.
+			if PopupController.unmute(HATCHED_POPUP) then
 				PopupController.show(HATCHED_POPUP)
-			end)
+			end
 			onEnd()
 		end
 	end
@@ -96,7 +97,7 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 		end
 		local point, isVisible = camera:WorldToScreenPoint(world)
 		local box = EggLayout.revealBox(Layout, scale, { x = point.X, y = point.Y }, Look)
-		return isVisible and EggLayout.stillSeen(Layout, screen, Ui, box)
+		return isVisible and EggLayout.stillSeen(Layout, screen, Ui, box, Look)
 	end
 
 	-- The host gui, and where the reveal's middle is on the screen.
@@ -142,12 +143,6 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 		if stopCurrent then
 			stopCurrent()
 		end
-		current = {
-			station = station,
-			play = function()
-				play(view, nil, screen, fewer, true) -- stop() has shown the banner
-			end,
-		}
 		local scale = Layout.scale(screen, Ui)
 		local big = Look.Effects[view.rarity].Big == true
 		local gui, box = host(station, screen, scale)
@@ -173,28 +168,41 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 
 		-- The banner of a replaced reveal still comes: the moment belongs to the player.
 		local bannerShown = not big or bannerDone == true
+		local petShown = false
 		local function banner()
 			if not bannerShown then
 				bannerShown = true
 				PopupController.banner(view.rarity)
 			end
 		end
-		local function stop()
+		local function stop(moves: boolean?)
 			stopCurrent = nil
 			for _, connection in connections do
 				connection:Disconnect()
 			end
 			table.clear(connections)
-			banner()
+			-- Before the egg has opened, a reveal that only moves must not give the rarity away.
+			if petShown or not moves then
+				banner()
+			end
 			gui:Destroy()
 			if tintGui then
 				tintGui:Destroy()
 			end
 		end
 		stopCurrent = stop
+		current = {
+			station = station,
+			play = function()
+				stop(true)
+				play(view, nil, screen, fewer, bannerShown)
+			end,
+		}
 		local function finish()
 			if mine == token and stopCurrent then
 				stop()
+				-- The next hatch may be answered behind a window right away.
+				PopupController.unmute(HATCHED_POPUP)
 				onEnd()
 			end
 		end
@@ -255,6 +263,7 @@ function EggReveal.new(playerGui: Instance, onEnd: () -> ()): EggReveal
 
 		at(Times.BurstAt, function()
 			gui:SetAttribute("Phase", "Burst")
+			petShown = true
 			egg.Visible = false
 			glow.Visible = false
 			local rest = Times.HoldAt - Times.BurstAt

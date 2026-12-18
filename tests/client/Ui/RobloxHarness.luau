@@ -7,12 +7,14 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox") :: any
+local TestKit = require("../../TestKit")
 local TextMetrics = require("./TextMetrics")
 
 type Signal = { Connect: (any, (...any) -> ()) -> any, fire: (...any) -> () }
 
 export type Harness = {
 	load: (path: string) -> any, -- e.g. "Client/Ui/Components"
+	own: (item: any) -> any, -- an Instance the test made itself: destroyed after the spec file
 	screen: (width: number, height: number) -> any, -- a ScreenGui of that size
 	fire: (item: any, signal: string, ...any) -> (), -- "Activated", "prop:AbsoluteSize" ...
 	advance: (seconds: number) -> (),
@@ -32,7 +34,24 @@ local Harness = {}
 local ID = "HarnessId"
 local signals: { [string]: Signal } = {}
 local screens: { [string]: { width: number, height: number } } = {}
+local trees: { () -> any } = {} -- the top Instance of everything a test built, or nil
 local nextId = 0
+
+-- Frees everything built so far. A signal holds its callbacks, and through them every module and
+-- Instance of a test, and Lune frees an Instance only when it is destroyed. Runs after every spec
+-- file; a sweep that builds a setup per screen calls it between two screens.
+function Harness.release()
+	for _, treeOf in trees do
+		local tree = treeOf()
+		if type(tree) == "userdata" then -- a test may use a plain table as the player
+			tree:Destroy()
+		end
+	end
+	table.clear(trees)
+	table.clear(signals)
+	table.clear(screens)
+end
+TestKit.afterFile(Harness.release)
 
 -- Lune hands out a new userdata on each access, so state hangs on an id attribute.
 local function idOf(item: any): string
@@ -71,18 +90,8 @@ local function signalOf(item: any, name: string): Signal
 	return signals[key]
 end
 
--- Position and size in the ScreenGui, from Size, Position, AnchorPoint and SizeConstraint.
-local function rect(item: any): (number, number, number, number)
-	local id = item:GetAttribute(ID)
-	local fixed = id and screens[id]
-	if fixed then
-		return 0, 0, fixed.width, fixed.height
-	end
-	local parent = item.Parent
-	if parent == nil or not item:IsA("GuiObject") then
-		return 0, 0, 0, 0
-	end
-	local px, py, pw, ph = rect(parent)
+-- The rect of an object in its parent's, from Size, Position, AnchorPoint and SizeConstraint.
+local function within(item: any, px: number, py: number, pw: number, ph: number): (number, number, number, number)
 	local size, position, anchor = item.Size, item.Position, item.AnchorPoint
 	local baseW = if item.SizeConstraint == roblox.Enum.SizeConstraint.RelativeYY then ph else pw
 	local baseH = if item.SizeConstraint == roblox.Enum.SizeConstraint.RelativeXX then pw else ph
@@ -94,6 +103,20 @@ local function rect(item: any): (number, number, number, number)
 		py + position.Y.Scale * ph + position.Y.Offset - anchor.Y * h,
 		w,
 		h
+end
+
+-- Position and size in the ScreenGui.
+local function rect(item: any): (number, number, number, number)
+	local id = item:GetAttribute(ID)
+	local fixed = id and screens[id]
+	if fixed then
+		return 0, 0, fixed.width, fixed.height
+	end
+	local parent = item.Parent
+	if parent == nil or not item:IsA("GuiObject") then
+		return 0, 0, 0, 0
+	end
+	return within(item, rect(parent))
 end
 
 local function install()
@@ -144,40 +167,73 @@ local function create(class: string, screenSize: { width: number, height: number
 	return item
 end
 
--- TextBounds of a label with TextScaled, from the font's real widths.
-local function measure(item: any, w: number, h: number)
+-- TextBounds from the font's real widths: with TextScaled as large as it fits, else on one line.
+-- Returns whether they changed.
+local function measure(item: any, w: number, h: number): boolean
 	local constraint = item:FindFirstChildOfClass("UITextSizeConstraint")
-	if constraint == nil or item.Text == "" then
-		return
+	if item.Text == "" or (constraint == nil and item.TextScaled) then
+		return false
 	end
 	local drawn = if item.RichText then string.gsub(item.Text, "<[^>]+>", "") else item.Text
-	local _, width, height = TextMetrics.fit(item.Font.Name, drawn, constraint.MaxTextSize, w, h)
+	local width, height, _
+	if item.TextScaled then
+		_, width, height = TextMetrics.fit(item.Font.Name, drawn, constraint.MaxTextSize, w, h)
+	else
+		width, height = TextMetrics.width(item.Font.Name, drawn, item.TextSize), item.TextSize
+	end
 	local bounds = roblox.Vector2.new(width, height)
 	if item.TextBounds ~= bounds then
 		item.TextBounds = bounds
 		signalOf(item, "prop:TextBounds").fire()
+		return true
 	end
+	return false
 end
 
--- Writes the absolute rects below `root` and fires the size signals, like Roblox's layout step.
--- Three times, because a handler may resize a child of an object already visited, and a measured
--- text moves the icon beside it.
+-- What the passes of layout() need to know about a class, asked once.
+local kinds: { [string]: { gui: boolean, text: boolean } } = {}
+local function kindOf(item: any): { gui: boolean, text: boolean }
+	local class = item.ClassName
+	local kind = kinds[class]
+	if kind == nil then
+		kind = { gui = item:IsA("GuiObject"), text = class == "TextLabel" or class == "TextButton" }
+		kinds[class] = kind
+	end
+	return kind
+end
+
+-- Writes the absolute rects below `root` and fires the size signals, like Roblox's layout step. From
+-- the top down, so every rect is computed once. Again, at most three times, while something
+-- changed, because a handler may resize an object already visited, and a measured text moves the
+-- icon beside it.
 local function layout(root: any)
-	for _ = 1, 3 do
-		for _, item in root:GetDescendants() do
-			if item:IsA("GuiObject") then
-				local x, y, w, h = rect(item)
+	local changed = false
+	local function visit(parent: any, px: number, py: number, pw: number, ph: number)
+		for _, item in parent:GetChildren() do
+			local kind = kindOf(item)
+			local x, y, w, h = 0, 0, 0, 0
+			if kind.gui then
+				x, y, w, h = within(item, px, py, pw, ph)
 				local size = roblox.Vector2.new(w, h)
-				local changed = item.AbsoluteSize ~= size
+				local resized = item.AbsoluteSize ~= size
 				item.AbsoluteSize = size
 				item.AbsolutePosition = roblox.Vector2.new(x, y)
-				if changed then
+				if resized then
+					changed = true
 					signalOf(item, "prop:AbsoluteSize").fire()
 				end
-				if item:IsA("TextLabel") or item:IsA("TextButton") then
-					measure(item, w, h)
+				if kind.text then
+					changed = measure(item, w, h) or changed
 				end
 			end
+			visit(item, x, y, w, h)
+		end
+	end
+	for _ = 1, 3 do
+		changed = false
+		visit(root, rect(root))
+		if not changed then
+			break
 		end
 	end
 end
@@ -187,6 +243,17 @@ local function resize(gui: any, width: number, height: number)
 	gui.AbsoluteSize = roblox.Vector2.new(width, height)
 	signalOf(gui, "prop:AbsoluteSize").fire()
 	layout(gui)
+end
+
+-- Compiled once per run: every test loads the same modules again.
+local bytecodes: { [string]: any } = {}
+local function bytecodeOf(source: string): any
+	local bytecode = bytecodes[source]
+	if bytecode == nil then
+		bytecode = luau.compile(fs.readFile(source))
+		bytecodes[source] = bytecode
+	end
+	return bytecode
 end
 
 -- A script or folder of src/, as the game tree the place files build.
@@ -302,10 +369,13 @@ function Harness.new(): Harness
 		end
 		function tween.finish()
 			if leave() then
-				for name, value in goal do
-					item[name] = value
-				end
-				if goal.Value and item:IsA("NumberValue") then
+				-- A tween of a destroyed instance ends like any other in Roblox.
+				local alive = pcall(function()
+					for name, value in goal do
+						item[name] = value
+					end
+				end)
+				if alive and goal.Value and item:IsA("NumberValue") then
 					signalOf(item, "Changed").fire(goal.Value)
 				end
 				tween.Completed.fire(roblox.Enum.PlaybackState.Completed)
@@ -381,7 +451,7 @@ function Harness.new(): Harness
 			return stubs[source]
 		end
 		if modules[source] == nil then
-			local chunk = luau.load(fs.readFile(source), {
+			local chunk = luau.load(bytecodeOf(source), {
 				debugName = source,
 				environment = environment(module) :: any,
 				injectGlobals = true,
@@ -390,6 +460,11 @@ function Harness.new(): Harness
 		end
 		return modules[source]
 	end
+
+	table.insert(trees, function()
+		local players = services.Players
+		return if players then players.LocalPlayer else nil
+	end)
 
 	return {
 		load = function(path: string): any
@@ -400,8 +475,18 @@ function Harness.new(): Harness
 			end
 			return requireNode(current)
 		end,
+		own = function(item: any): any
+			table.insert(trees, function()
+				return item
+			end)
+			return item
+		end,
 		screen = function(width: number, height: number): any
-			return create("ScreenGui", { width = width, height = height })
+			local gui = create("ScreenGui", { width = width, height = height })
+			table.insert(trees, function()
+				return gui
+			end)
+			return gui
 		end,
 		fire = function(item: any, name: string, ...: any)
 			signalOf(item, name).fire(...)

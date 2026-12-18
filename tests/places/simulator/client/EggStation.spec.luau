@@ -6,6 +6,7 @@
 local T = require("../../../TestKit")
 local roblox = require("@lune/roblox") :: any
 local TextMetrics = require("../../../client/Ui/TextMetrics")
+local RobloxHarness = require("../../../client/Ui/RobloxHarness")
 local ScreenHarness = require("../../../client/Ui/ScreenHarness")
 local EggsConfig = require("../../../../src/shared/Config/Eggs") :: any
 local MapConfig = require("../../../../src/shared/Config/Map") :: any
@@ -39,6 +40,7 @@ for _, size in
 		{ 780, 360 },
 		{ 800, 360 },
 		{ 800, 542 },
+		{ 667, 428 },
 		{ 812, 375 },
 		{ 844, 332 },
 		{ 844, 390 },
@@ -58,11 +60,11 @@ for _, size in
 do
 	table.insert(SIZES, { width = size[1], height = size[2], touch = true })
 end
-for _, size in { { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 } } do
+for _, size in { { 800, 540 }, { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 } } do
 	table.insert(SIZES, { width = size[1], height = size[2], touch = false })
 end
 -- Larger touch screens without room for the card under the events, like every phone.
-local EVENTS_YIELD = { "800x542", "960x540", "1024x744", "1080x752", "1133x686", "1180x762", "1280x742" }
+local EVENTS_YIELD = { "800x542", "800x540", "960x540", "1024x744", "1080x752", "1133x686", "1180x762", "1280x742" }
 
 local RICH = {
 	DataLoadStatus = "Loaded",
@@ -380,6 +382,25 @@ return T.suite("Egg station (ADR 0023)", function(test)
 		end
 	end)
 
+	test("enough coins: a check mark behind the price, inside the pill, not only the colour", function()
+		for _, size in SIZES do
+			for coins, enough in { [5] = false, [1e30] = true } :: { [any]: any } do
+				local values = table.clone(RICH)
+				values.Coins = coins
+				local e = start(size, values)
+				local pill = e.find("EggStationLabel").Pill
+				T.equal(pill.CheckSlot.Visible, enough, `{coins} coins`)
+				if enough then
+					local px, _, pw = e.s.h.rect(pill)
+					local x, _, w = e.s.h.rect(pill.CheckSlot)
+					local rx, _, rw = e.s.h.rect(pill.Price)
+					T.isTrue(x >= rx + rw and x + w <= px + pw, `{size.width}x{size.height}`)
+					T.isTrue(px >= 0, "the pill fits its label")
+				end
+			end
+		end
+	end)
+
 	test("walking away during a request keeps the card until it ends", function()
 		local e = start(PHONE, RICH)
 		e.near(true)
@@ -505,6 +526,38 @@ return T.suite("Egg station (ADR 0023)", function(test)
 		end
 	end)
 
+	test("the chance column has 14 px for 59.99%, the stars 12 px", function()
+		for _, size in SIZES do
+			local scale = Layout.scale(size, Ui)
+			local row = EggLayout.card(Layout, scale, 300, 5, true, false, false, Station.Card).rows[1]
+			for _, case in
+				{
+					{ row.chance, "59.99%", "FredokaOne", Station.Card.ChanceSize, 14 },
+					{ row.stars, "★★★★★", "BuilderSansBold", Station.Card.StarSize, 12 },
+				} :: { any }
+			do
+				local maximum = Layout.px(case[4], scale)
+				local fitted = TextMetrics.fit(case[3], case[2], maximum, case[1].width, case[1].height)
+				T.isTrue(fitted >= case[5], `{size.width}x{size.height} {case[2]}: {fitted} px`)
+			end
+		end
+	end)
+
+	test("a reveal is still seen while the HUD hides none of the pet", function()
+		local scale = Layout.scale(PHONE, Ui)
+		local Look = PetUi.EggReveal
+		local hud = EggLayout.hudParts(Layout, PHONE, Ui)[1]
+		local function seen(above: number): boolean
+			-- The circle's top edge this far above the lower edge of the HUD's top centre.
+			local box = EggLayout.revealBox(Layout, scale, { x = PHONE.width / 2, y = 0 }, Look)
+			box.y = hud.y + hud.height - above
+			return EggLayout.stillSeen(Layout, PHONE, Ui, box, Look)
+		end
+		T.equal(seen(0), true)
+		T.equal(seen(10), true, "the edge of the circle may slip behind it")
+		T.equal(seen(40), false, "the picture may not")
+	end)
+
 	test("the events step aside only while the card needs their place", function()
 		for _, size in { PHONE, PC } do
 			local e = start(size, RICH)
@@ -552,6 +605,7 @@ return T.suite("Egg station (ADR 0023)", function(test)
 
 	test("real text sizes on every screen: card with each message, station, reveal", function()
 		for _, size in SIZES do
+			RobloxHarness.release()
 			local what = `{size.width}x{size.height}`
 			local e = start(size, RICH)
 			for _, name in { "EggStationLabel", "EggStationChances" } do
@@ -727,6 +781,7 @@ return T.suite("Egg station (ADR 0023)", function(test)
 		local points = { { 0.5, 0.336 }, { 0.72, 0.5 }, { 3, 0.5 } }
 		local hosts: { [string]: number } = { Station = 0, Screen = 0 }
 		for _, size in SIZES do
+			RobloxHarness.release()
 			for index, share in points do
 				local point = roblox.Vector3.new(size.width * share[1], size.height * share[2], 20)
 				local what = `{size.width}x{size.height} point {index}`

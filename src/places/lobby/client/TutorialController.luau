@@ -15,7 +15,6 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
-local LobbyConfig = require(Config:WaitForChild("Lobby")) :: any
 local MapConfig = require(Config:WaitForChild("Map")) :: any
 local TutorialConfig = require(Config:WaitForChild("Tutorial")) :: any
 local UiConfig = require(Config:WaitForChild("Ui")) :: any
@@ -38,19 +37,6 @@ local RIM_NAME = "TutorialMultiRim"
 
 local TutorialController = {}
 
--- The first-join arrow's look (Config.Lobby.Display), so both Lobby arrows read alike.
-local function arrowStyle(): any
-	local d = LobbyConfig.Display
-	return {
-		colour = Color3.fromRGB(d.ArrowRGB[1], d.ArrowRGB[2], d.ArrowRGB[3]),
-		spacing = d.ArrowSpacing,
-		armSize = d.ArrowSize,
-		height = d.ArrowHeight,
-		gap = d.ArrowStartGap,
-		pulseSeconds = d.ArrowPulseSeconds,
-	}
-end
-
 function TutorialController.Start()
 	local player = Players.LocalPlayer
 	local display = TutorialConfig.Display
@@ -62,7 +48,7 @@ function TutorialController.Start()
 		getDevice = InputController.getDevice,
 		onDeviceChanged = InputController.onChanged,
 	})
-	local style = arrowStyle()
+	local style = GuideArrow.style()
 	local arrow: any = nil
 	local rims: { [Instance]: any } = {}
 	local windowOpen = false

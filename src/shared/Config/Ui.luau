@@ -71,8 +71,26 @@ local Ui = {
 		Height = 72,
 		LineHeight = 40, -- a pop-up with one line (PopupUi.Shape.MinHeight)
 		MinWidth = 90,
-		CentredMinWidth = 240, -- with less, the space may reach beside the middle of the screen
 		MinHeight = 28,
+		TallHeight = 130, -- beside a docked window on an upright phone, for more lines
+		-- What a text has around it in the pop-up: the paddings and the icon of PopupUi.Shape.
+		TextInsetX = 62,
+		TextInsetY = 10,
+		-- Where it stands: the first place in which these read at Size px (Layout.popup), else the one
+		-- where they read best. Words in characters: the longest message, "Load failed. Back to the
+		-- Lobby…", and the same 40 % longer. A worse place must be worth WorthMoving of the size.
+		References = table.freeze({
+			table.freeze({ Words = table.freeze({ 4, 7, 4, 2, 3, 7 }), Size = 14 }),
+			table.freeze({ Words = table.freeze({ 6, 10, 6, 3, 4, 10 }), Size = 14 }),
+		}),
+		FixedLinesWidth = 240, -- for a pop-up with two fixed lines: a rarity, two currencies
+		CharacterWidth = 0.51, -- of the display font on average, in text sizes
+		WorthMoving = 0.03,
+		-- Its lines (Layout.textLines): one line wins where it keeps KeepSize of the size.
+		TextLine = 1.21, -- line height of the display font, in text sizes
+		TextFloor = 14,
+		KeepSize = 0.85,
+		Slack = 1.12,
 		DurationSeconds = 1.5,
 		MaxQueued = 3,
 		-- How many numbers a pop-up may carry and how large they may be: Config.Net.Popup.
@@ -320,29 +338,22 @@ local Ui = {
 		PetsUnequip = "Unequip",
 		PetsSlotsFull = "Slots full",
 		PetsEmpty = "No pets yet. Hatch an egg at the Egg Station!",
-		PetsSlots = "Equipped {used}/{total}",
-		PetsMultiplier = "Coins ×{value}",
-		PetsCount = "{count}/{size} pets",
 		-- A pet's bonus as a multiplier, "×1.1" (concept 7.9 writes it this way).
 		PetsBonus = "×{value}",
 		-- Zones and barriers (#39, ADR 0014, concept 7.6). {zone}, {price} and {name} are filled
 		-- by the client (value labels, AutoLocalize off); {1} in pop-ups by PopupController.
 		BarrierLabel = "Zone {zone} · {price}",
-		-- A barrier that cannot open in this Place yet (map or Config.Zones.HighestOpenZone).
-		BarrierClosed = "Zone {zone} · Coming soon",
 		BarrierPromptAction = "Unlock",
 		BarrierPromptObject = "Barrier",
 		ZoneUnlockTitle = "Unlock zone",
-		ZoneUnlockQuestion = "Unlock Zone {zone} for {price}?",
 		ZoneUnlockYes = "Yes",
 		ZoneUnlockNo = "No",
 		ZoneTeleportTitle = "Zone teleport",
-		ZoneTeleportRow = "Zone {zone} · {name}",
 		-- Pop-ups. BarrierNeedMore is the missing amount, rounded up like a price (ADR 0014).
 		BarrierNeedMore = "Need {1} more",
 		ZoneUnlocked = "Zone {1} unlocked!",
 		ZoneTeleportWait = "Teleport ready in {1} s",
-		ZoneTeleportFailed = "Teleport failed",
+		ZoneTeleportFailed = "Zone teleport failed",
 		-- Finds (#40, concept 7.7 "Sehr seltene Funde lösen eine kurze Einblendung aus"). The
 		-- rarity is in words and stars, never colour alone (8.5).
 		FindRockCrystal = "★★★★ Epic: Rock Crystal!",
@@ -350,12 +361,9 @@ local Ui = {
 		FindYetiFootprint = "👑 Secret: Yeti Footprint!",
 		FindNewTitle = "New title: Yeti Tracker",
 		-- Lobby portals (#37, ADR 0015). Mode names from the concept's English names appendix.
-		-- {count} is the number of players in the mode, formatted with NumberFormat.number.
 		PortalSingleplayer = "Singleplayer",
 		PortalMultiplayer = "Multiplayer",
-		PortalPlayers = "{count} playing",
 		PortalClosed = "Coming soon",
-		PortalLocked = "Your progress is still loading…",
 		PortalTravelling = "Teleporting…",
 		-- Group chest prompt and pop-ups (#37). {1} Coins, {2} Snow Coins.
 		GroupChestAction = "Open",
@@ -366,11 +374,8 @@ local Ui = {
 		GroupChestNoGroup = "Opens soon",
 		GroupChestTryLater = "Try again in a moment",
 		GroupChestNotReady = "Still loading…",
-		-- News board (#37). {title} is Config.Lobby.News.LastUpdate, {time} the countdown.
+		-- News board (#37).
 		NewsTitle = "News",
-		NewsLastUpdate = "Latest update: {title}",
-		NewsNextUpdate = "Next update in {time}",
-		NewsNextUpdateSoon = "Next update: coming soon",
 		-- VIP corner sign (#37).
 		VipCornerSign = "VIP",
 	},

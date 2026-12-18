@@ -1,9 +1,10 @@
 --!strict
 -- How a button looks and whether it takes a press (ADR 0020). Pure: the component applies the
--- result. States: Normal, Selected (chosen, e.g. a filter), Waiting (the server has not
--- answered), Disabled (cannot be used now; the component says why).
+-- result. States: Normal, Selected (chosen, e.g. a filter), Behind (chosen, but not what shows now,
+-- e.g. a window under another one: the thin ring without the thick one), Waiting (the server has
+-- not answered), Disabled (cannot be used now; the component says why).
 
-export type State = "Normal" | "Selected" | "Waiting" | "Disabled"
+export type State = "Normal" | "Selected" | "Behind" | "Waiting" | "Disabled"
 export type Look = {
 	face: string, -- keys of Config.Ui.Colours
 	text: string,
@@ -17,7 +18,7 @@ local ButtonState = {}
 
 -- Only these states run the button's action.
 function ButtonState.accepts(state: State): boolean
-	return state == "Normal" or state == "Selected"
+	return state == "Normal" or state == "Selected" or state == "Behind"
 end
 
 function ButtonState.look(
@@ -36,7 +37,7 @@ function ButtonState.look(
 	return {
 		face = colours.Face,
 		text = colours.Text,
-		stroke = if selected then "Select" else colours.Stroke,
+		stroke = if selected or state == "Behind" then "Select" else colours.Stroke,
 		strong = selected,
 		lip = active and not pressed,
 		shade = if not active then nil elseif pressed then "Press" elseif hover then "Hover" else nil,

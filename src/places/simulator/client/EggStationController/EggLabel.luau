@@ -1,10 +1,11 @@
 --!strict
 -- What hangs at one egg station (concept 7.9, 8.5, ADR 0023): a pill with the egg's name and price,
 -- seen from far away, and the chances above it from closer by. Sizes are in pixels, so the text
--- stays readable at every distance. An egg that is not on sale shows a grey pill with a lock.
+-- stays readable at every distance. An egg that is not on sale shows a grey pill with a lock. A check
+-- mark behind the price says that the player has enough coins; without them the pill is grey too.
 -- Instances only; texts come from EggStationView, places from EggLayout.
 --
--- Playtest handles: PlayerGui.EggStationLabel (attribute EggIndex) with Pill.{Title, Price, Closed},
+-- Playtest handles: PlayerGui.EggStationLabel (attribute EggIndex) with Pill.{Title, Price, CheckSlot, Closed},
 -- and PlayerGui.EggStationChances (attribute EggIndex) with Card.Body.Odds.<Rarity>.{Pet, Stars or
 -- Crown, Rarity, Chance}.
 
@@ -93,6 +94,8 @@ function EggLabel.new(parent: Instance, adornee: Instance, egg: number, offset: 
 	end
 	local eggSlot = slot("EggSlot", "Egg")
 	local lockSlot = slot("LockSlot", "Lock")
+	local checkSlot = slot("CheckSlot", "Check")
+	checkSlot.Visible = false
 	local title = Style.label("Title", "", Config.Card.NameSize, 3, { display = true })
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.Parent = pill
@@ -126,6 +129,12 @@ function EggLabel.new(parent: Instance, adornee: Instance, egg: number, offset: 
 		if isOpen then
 			price.layout(x + price.width(), height / 2, scale)
 			x += price.width()
+			if checkSlot.Visible then
+				local check = Layout.px(Pill.CheckIcon, scale)
+				x += gap // 2
+				Style.place(checkSlot, { x = x, y = (height - check) / 2, width = check, height = check })
+				x += check
+			end
 		else
 			Style.place(lockSlot, { x = x, y = top, width = icon, height = icon })
 			x += icon + gap // 2
@@ -174,7 +183,9 @@ function EggLabel.new(parent: Instance, adornee: Instance, egg: number, offset: 
 
 	local function setPrice(text: string, canBuy: boolean)
 		price.set(text, canBuy)
+		checkSlot.Visible = isOpen and canBuy
 		pill.BackgroundColor3 = if isOpen and canBuy then Theme.Colours.Primary else Theme.SurfaceRaised
+		place()
 	end
 
 	return table.freeze({

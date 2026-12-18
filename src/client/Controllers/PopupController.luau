@@ -66,12 +66,16 @@ local fallbackGui: ScreenGui? = nil
 local timerToken = 0
 local messageToken = 0
 local messageEntry: Entry? = nil
+local messageKnown = false -- what the listeners heard last
+local messageListeners: { (hasMessage: boolean) -> () } = {}
 local started = false
 local mutedUntil: { [string]: number } = {}
+local heldBack: { [string]: boolean } = {} -- muted keys of which a pop-up was kept away
 
 -- The layout the HUD reported last, extra parts by name, and whether a window is open.
 local screen: Layout.Screen? = nil
 local hudParts: { Layout.Rect } = {}
+local gainParts: { Layout.Rect } = {}
 local extraParts: { [string]: Layout.Rect } = {}
 local windowOpen = false
 local area: Layout.PopupLayout? = nil
@@ -94,8 +98,14 @@ local function layout(entry: Entry?)
 	for _, part in extraParts do
 		table.insert(avoid, part)
 	end
+	if entry and entry.kind == "Gain" then
+		table.move(gainParts, 1, #gainParts, #avoid + 1, avoid)
+	end
 	local twoLines = entry and entry.text and (entry.rarity or entry.secondColour)
-	local needed = if twoLines then PopupUi.Shape.RarityHeight else nil
+	local needed = if twoLines
+		then PopupUi.Shape.RarityHeight
+		elseif entry and entry.rarity then PopupUi.Shape.BannerMinHeight
+		else nil
 	local space = Layout.popup(size, Ui, avoid, windowOpen, needed)
 	area = space
 	current.limit(space.rect.width, space.rect.height, Layout.scale(size, Ui))
@@ -123,6 +133,15 @@ local function render()
 				render()
 			end
 		end)
+	end
+	-- Last and in threads of their own: an error in a listener stops neither the timer above nor
+	-- the listeners after it.
+	local hasMessage = messageEntry ~= nil and queue.has(messageEntry)
+	if hasMessage ~= messageKnown then
+		messageKnown = hasMessage
+		for _, listener in table.clone(messageListeners) do
+			task.spawn(listener, hasMessage)
+		end
 	end
 end
 
@@ -174,6 +193,7 @@ function PopupController.show(key: string, numbers: { number }?, seconds: number
 	end
 	local mutedTo = mutedUntil[key]
 	if mutedTo and os.clock() < mutedTo then
+		heldBack[key] = true
 		return false
 	end
 	local list = numbers or {}
@@ -265,15 +285,33 @@ function PopupController.message(spec: MessageSpec): Message
 	})
 end
 
+-- Runs `callback` with true when a message comes, also while a timed pop-up shows in front of it, and
+-- with false when none is left. For a HUD text that must not say something else meanwhile.
+function PopupController.onMessageChanged(callback: (hasMessage: boolean) -> ())
+	table.insert(messageListeners, callback)
+	callback(messageKnown)
+end
+
 -- Keeps the pop-ups of one text key away for `seconds`, and takes away those that show or wait, for
 -- a feature that shows the same thing itself. It ends by itself.
 function PopupController.mute(key: string, seconds: number)
 	local now = os.clock()
 	mutedUntil[key] = math.max(mutedUntil[key] or 0, now + seconds)
 	queue.removeWhere(function(entry: Entry)
-		return entry.key == key
+		local isMuted = entry.key == key
+		heldBack[key] = heldBack[key] or isMuted
+		return isMuted
 	end, now)
 	render()
+end
+
+-- Ends that at once. Returns whether a pop-up was kept away since the last unmute, so the feature can
+-- show it after all.
+function PopupController.unmute(key: string): boolean
+	local held = heldBack[key] == true
+	mutedUntil[key] = nil
+	heldBack[key] = nil
+	return held
 end
 
 -- Builds the pop-up in a Place HUD's ScreenGui. One HUD per Place; a second attach moves the
@@ -288,10 +326,13 @@ function PopupController.attach(gui: ScreenGui)
 end
 
 -- Called by the HUD's relayout with the screen and every HUD part on it. The pop-up stays clear of
--- them, of the touch zones and of an open window (Layout.popup).
-function PopupController.place(size: Layout.Screen, parts: { Layout.Rect })
+-- them, of the touch zones and of an open window (Layout.popup). `gains` are the places of the "+X":
+-- only a pop-up of kind Gain keeps clear of them, because it comes together with one. Every other
+-- pop-up may use the place, and none moves while it shows because a "+X" comes or goes.
+function PopupController.place(size: Layout.Screen, parts: { Layout.Rect }, gains: { Layout.Rect }?)
 	screen = size
 	hudParts = parts
+	gainParts = gains or {}
 	layout(shown)
 end
 

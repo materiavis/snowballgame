@@ -157,6 +157,51 @@ return T.suite("Travel message (ADR 0025)", function(test)
 		T.equal(text(s, "simulator"), nil)
 	end)
 
+	test("in the Simulator the load hint is gone while a travel message is there, in either order", function()
+		for _, statusFirst in { true, false } do
+			local s = start("simulator", PHONE, if statusFirst then "Failed" else "Loaded")
+			local hint = s.gui("SimulatorHud").LoadHint
+			T.equal(hint.Visible, statusFirst)
+			s.notice("LoadFailedReturn")
+			s.set("DataLoadStatus", "Failed")
+			s.settle()
+			T.equal(hint.Visible, false, "only the travel message")
+			s.popup.show("PetInventoryFull")
+			s.settle()
+			T.equal(hint.Visible, false, "also while a pop-up shows in front of it")
+			s.h.advance(Travel.MessageMaxSeconds + 0.1)
+			s.h.advance(Ui.Popup.DurationSeconds)
+			s.settle()
+			T.equal(text(s, "simulator"), nil)
+			s.h.fire(s.gui("SimulatorHud").Popup, "prop:Visible")
+			T.equal(hint.Visible, true, "back when the message is over and the load still failed")
+		end
+	end)
+
+	test("a listener that fails does not stop the message from ending", function()
+		local s = start("simulator")
+		local popups = s.h.load("Client/Controllers/PopupController")
+		local seen = {}
+		local calls = 0
+		popups.onMessageChanged(function()
+			calls += 1
+			if calls == 2 then -- the first call only tells the state at the start
+				error("a listener fails")
+			end
+		end)
+		popups.onMessageChanged(function(hasMessage: boolean)
+			table.insert(seen, hasMessage)
+		end)
+		-- Roblox reports the error of a spawned thread and goes on; the harness hands it to the test.
+		local ok, problem = pcall(s.notice, "TeleportFailed")
+		T.equal(ok, false)
+		T.isTrue(string.find(tostring(problem), "a listener fails", 1, true) ~= nil)
+		T.equal(text(s, "simulator"), Travel.Messages.TeleportFailed)
+		s.h.advance(Travel.MessageSeconds + GRACE + 1)
+		T.equal(text(s, "simulator"), nil, "its time still ends")
+		T.equal(seen[#seen], false, "and the other listener hears the end")
+	end)
+
 	test("one message at a time: the portal's own, and a newer one stays when a travel ends", function()
 		local s = start()
 		s.set("PortalState", "Travelling")
@@ -206,8 +251,6 @@ return T.suite("Travel message (ADR 0025)", function(test)
 				local label = popup:FindFirstChild("Text", true)
 				local at = `{HudSetup.name(size)} {key}`
 				T.isTrue(HudSetup.drawn(s, label) >= 14, `{at}: {HudSetup.drawn(s, label)}`)
-				local long = HudSetup.drawn(s, label, HudSetup.longer(message))
-				T.isTrue(long >= 12, `{at} longer: {long}`)
 				local x, y, width, height = s.h.rect(popup)
 				local r = { x = x, y = y, width = width, height = height }
 				for name, zone in Layout.zones(size, Ui) :: any do
@@ -228,6 +271,11 @@ return T.suite("Travel message (ADR 0025)", function(test)
 						)
 					end
 				end
+				-- The pop-up follows its text, so a translation is another message and not another text in
+				-- the same box.
+				s.popup.message({ kind = "Waiting", text = HudSetup.longer(message) })
+				T.equal(text(s, "simulator"), HudSetup.longer(message))
+				T.isTrue(HudSetup.drawn(s, label) >= 12, `{at} longer: {HudSetup.drawn(s, label)}`)
 			end
 		end
 	end)

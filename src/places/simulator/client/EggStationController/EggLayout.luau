@@ -46,7 +46,9 @@ function EggLayout.card(
 	local rowHeight =
 		px(if wide then config.WideRowHeight elseif compact then config.CompactRowHeight else config.RowHeight)
 	local top = padY + if docked then px(config.HeaderHeight) else 0
-	local paw, starsWidth, chanceWidth = px(config.Paw), px(config.StarsWidth), px(config.ChanceWidth)
+	local paw = px(config.Paw)
+	local chanceWidth = math.max(px(config.ChanceWidth), config.ChanceLeast)
+	local starsWidth = math.max(px(config.StarsWidth), config.StarsLeast)
 
 	local list: { Row } = {}
 	local dividers: { Rect } = {}
@@ -112,9 +114,11 @@ function EggLayout.dock(Layout: any, screen: any, ui: any, fullHeight: number, c
 	local zones = Layout.zones(screen, ui)
 	local width =
 		math.min(Layout.px(if screen.touch then config.TouchWidth else config.Width, scale), screen.width - 2 * margin)
-	if screen.touch then
-		local room = math.floor(screen.width - margin - gap - zones.ball.x - zones.ball.width)
-		width = math.min(width, math.max(room, Layout.px(config.TouchMinWidth, scale)))
+	local room = math.floor(screen.width - margin - gap - zones.ball.x - zones.ball.width)
+	width = math.min(width, math.max(room, Layout.px(config.MinWidth, scale)))
+	-- Rather right up to the ball zone than over it.
+	if width > room + gap and room + gap >= Layout.px(config.LeastWidth, scale) then
+		width = room + gap
 	end
 	local right = screen.width - margin - width
 	local top = margin + Layout.button(screen, ui) + gap
@@ -190,11 +194,15 @@ function EggLayout.inSight(Layout: any, screen: any, ui: any, box: Rect): boolea
 end
 
 -- Whether a running reveal can still be seen. The player may walk and look round a little, so only
--- its middle counts: on the screen and not behind a part of the HUD.
-function EggLayout.stillSeen(Layout: any, screen: any, ui: any, box: Rect): boolean
+-- the pet's picture and the middle count: on the screen and not behind a part of the HUD.
+function EggLayout.stillSeen(Layout: any, screen: any, ui: any, box: Rect, config: any): boolean
 	local middle = rect(box.x + box.width / 2, box.y + box.height / 2, 1, 1)
+	local scale = Layout.scale(screen, ui)
+	local picture = config.Circle * config.Paw * scale
+	local circleY = box.y + config.Edge + config.Circle * scale / 2
+	local pet = rect(middle.x - picture / 2, circleY - picture / 2, picture, picture)
 	for _, part in EggLayout.hudParts(Layout, screen, ui) do
-		if Layout.overlaps(middle, part) then
+		if Layout.overlaps(middle, part) or Layout.overlaps(pet, part) then
 			return false
 		end
 	end
@@ -222,7 +230,7 @@ function EggLayout.bannerMeets(Layout: any, screen: any, ui: any, box: Rect, con
 	local scale = Layout.scale(screen, ui)
 	local gap = Layout.px(ui.Gap, scale)
 	local hud = Layout.hud(screen, ui, 0)
-	local area = Layout.popup(screen, ui, { hud.coins, hud.ballSize, hud.zoneName }).rect
+	local area = Layout.popup(screen, ui, { hud.coins, hud.ballSize, hud.zoneName }, false, config.BannerHeight).rect
 	local width = Layout.px(config.BannerWidth, scale)
 	local banner = rect(
 		(screen.width - width) / 2 - gap,

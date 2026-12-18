@@ -10,6 +10,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UiFolder = script.Parent.Parent
+local Layout = require(UiFolder:WaitForChild("Layout"))
 local PopupLook = require(UiFolder:WaitForChild("PopupLook"))
 local PopupShape = require(UiFolder:WaitForChild("PopupShape"))
 local Theme = require(UiFolder:WaitForChild("Theme"))
@@ -90,6 +91,10 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 		return created
 	end
 	local text = label("Text", Ui.TextSize.Popup, { display = true })
+	-- The same text on one line at full size, never seen: its TextBounds are what the text takes in
+	-- the player's language, so the pop-up can choose its lines.
+	local ruler = Style.ruler("Ruler")
+	ruler.Parent = body
 	local symbol = label("Symbol", Shape.DetailSize, { bold = true, autoLocalize = false })
 	local rarityName = label("Rarity", Shape.HeadSize, { display = true })
 	rarityName.TextXAlignment = Enum.TextXAlignment.Left
@@ -104,6 +109,21 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 
 	local function place(gui: GuiObject, r: PopupShape.Rect)
 		Style.place(gui, r)
+	end
+
+	-- The text's own room in the pop-up: one line high where that reads well, else no wider than its
+	-- lines need, so it breaks evenly. It depends on the ruler, never on how the text is drawn.
+	local function lines(entry: Entry, box: PopupShape.Rect): PopupShape.Rect
+		local natural = ruler.TextBounds.X
+		if natural <= 0 or string.find(entry.text or "", "\n", 1, true) then
+			return box
+		end
+		local fit = Layout.textLines(box, PopupShape.words(entry.text or ""), natural, ruler.TextSize, Ui.Popup)
+		if fit.lines > 1 then
+			return { x = box.x, y = box.y, width = math.ceil(fit.width), height = box.height }
+		end
+		local height = math.min(box.height, math.ceil(fit.size * Ui.Popup.TextLine) + 1)
+		return { x = box.x, y = box.y + (box.height - height) / 2, width = box.width, height = height }
 	end
 
 	local function arrange()
@@ -141,7 +161,7 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 			if result.second then
 				place(secondSlot, result.second)
 			end
-			place(text, result.text)
+			place(text, lines(entry, result.text))
 		end
 		if root.Size ~= UDim2.fromOffset(size.width, size.height) then
 			root.Size = UDim2.fromOffset(size.width, size.height)
@@ -150,7 +170,7 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 			resized(size.width, size.height)
 		end
 	end
-	for _, item in { text, symbol, rarityName } do
+	for _, item in { text, symbol, rarityName, ruler } do
 		item:GetPropertyChangedSignal("TextBounds"):Connect(arrange)
 	end
 
@@ -248,7 +268,10 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 			secondIcon.set(second)
 		end
 		text.Text = if second then PopupLook.rich(entry.text or "", Ui.Colours[second]) else entry.text or ""
+		ruler.AutoLocalize = text.AutoLocalize
+		ruler.Text = entry.text or ""
 		Style.scaleText(root, scale)
+		ruler.TextSize = Layout.px(text:GetAttribute("BaseTextSize") :: number, scale)
 		root:SetAttribute("Kind", if entry.rarity then entry.rarity else entry.kind) -- for playtests
 	end
 
@@ -324,6 +347,7 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 			local below = math.floor(Shape.Shadow * scale + 0.5) + Theme.Tokens.Stroke.Strong
 			shadow.Size = UDim2.new(1, 0, 1, below)
 			Style.scaleText(root, scale)
+			ruler.TextSize = Layout.px((text:GetAttribute("BaseTextSize") :: number?) or Ui.TextSize.Popup, scale)
 			arrange()
 		end,
 		freeze = function()

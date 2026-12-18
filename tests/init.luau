@@ -73,6 +73,10 @@ for _, specPath in specs do
 			fail(name, tostring(err))
 		end
 	end
+	local cleaned, problem = pcall(TestKit.cleanUp)
+	if not cleaned then
+		fail(specPath, `could not clean up: {problem}`)
+	end
 end
 
 for _, failure in failures do

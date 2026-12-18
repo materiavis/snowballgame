@@ -1,9 +1,12 @@
 --!strict
 -- Window stack (concept 10.2, ADR 0008). Pure: holds the order of open window ids and reports
 -- every change through onChange, so MenuController only shows and hides frames.
--- Opening an open window moves it to the top. closeTop() closes the most recent one first.
+-- Opening an open window moves it to the top, and so does toggling one that is not on top: only the
+-- top window is drawn (ADR 0028). closeTop() closes the most recent one first.
 
 export type OnChange = (id: string, isOpen: boolean) -> ()
+-- An open window came to the top without being opened again.
+export type OnRaise = (id: string) -> ()
 export type WindowStack = {
 	open: (id: string) -> boolean,
 	close: (id: string) -> boolean,
@@ -17,7 +20,7 @@ export type WindowStack = {
 
 local WindowStack = {}
 
-function WindowStack.new(onChange: OnChange?): WindowStack
+function WindowStack.new(onChange: OnChange?, onRaise: OnRaise?): WindowStack
 	local order: { string } = {}
 
 	local function notify(id: string, isOpen: boolean)
@@ -32,8 +35,13 @@ function WindowStack.new(onChange: OnChange?): WindowStack
 	function stack.open(id: string): boolean
 		local index = table.find(order, id)
 		if index then
-			table.remove(order, index)
-			table.insert(order, id)
+			if index ~= #order then
+				table.remove(order, index)
+				table.insert(order, id)
+				if onRaise then
+					onRaise(id)
+				end
+			end
 			return false
 		end
 		table.insert(order, id)
@@ -54,7 +62,7 @@ function WindowStack.new(onChange: OnChange?): WindowStack
 
 	-- Returns the new state: true if the window is now open.
 	function stack.toggle(id: string): boolean
-		if table.find(order, id) then
+		if order[#order] == id then
 			stack.close(id)
 			return false
 		end

@@ -47,8 +47,11 @@ local UpgradeUi = {
 		-- A narrow button gives way to the texts down to this: the widest price still has 18 px.
 		NarrowBuyLeast = 77, -- px, not scaled
 		LevelUnitEms = 9.45, -- "99/100" and "Coins per ball" on one line of narrow cards
+		LevelDigitEms = 0.62, -- one digit more: "100/100"
 		CaptionFloor = 12, -- px, not scaled
-		NarrowMaxWidth = 84, -- "MAX" with its check mark instead of the button
+		-- "MAX" with its check mark instead of the button, at least this much beside the check mark (px,
+		-- not scaled: the word has 18 px). What it leaves of the button's width goes to the unit.
+		NarrowMaxWord = 49,
 		LockedPictureTransparency = 0.5,
 
 		-- Line of the text fonts in text sizes, so no line is too low for its letters.
@@ -56,6 +59,7 @@ local UpgradeUi = {
 		-- From line to line in compact lists. The boxes keep LineHeight and overlap by their empty
 		-- edges, so the card is lower and no letter is cut.
 		LinePitch = 1.06,
+		MessageDrop = 2, -- a message on compact cards, below the line of the effect
 		TextGap = 3, -- between the effect now, after and its unit
 		Dot = 2, -- between level and unit in narrow lists
 

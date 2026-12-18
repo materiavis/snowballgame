@@ -208,6 +208,7 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 			rows = #Upgrades.Order,
 			config = CONFIG,
 			textSize = Ui.TextSize,
+			tag = UpgradeUi.Tag,
 			bar = UiTheme.Scroll.Thickness,
 		}),
 			width,
@@ -327,7 +328,7 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 			table.insert(prices, price)
 		end
 		local sentences = {
-			known(Ui.Text.PortalLocked),
+			known(Ui.Text.StillLoading),
 			known(UiTheme.Text.TimedOut),
 			known((string.gsub(Ui.Text.UpgradeNeedMore, "{amount}", "203.4Qa"))),
 		}
@@ -385,6 +386,19 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 							else 0
 						local box = { width = r.unit.width - level, height = r.unit.height }
 						check("unit", 12, medium, effect[3], caption, box)
+						-- Beside "MAX" the level is a digit longer, and the unit ends where "MAX" starts.
+						local full = if level > 0
+							then TextMetrics.width(medium, "100/100", r.captionSize) + 3 * r.dot
+							else 0
+						local free = r.unit.width + r.max.x - r.buy.x - full
+						check(
+							"unit beside MAX",
+							12,
+							medium,
+							effect[3],
+							caption,
+							{ width = free, height = r.unit.height }
+						)
 					end
 				end
 				-- The sign of the message stands before the sentence only on wide cards.
@@ -427,6 +441,21 @@ return T.suite("Upgrades window rows (7.8)", function(test)
 				T.isTrue(centres >= 0.94 * size, `{name}: {centres} px from line to line at {size} px`)
 			end
 		end
+	end)
+
+	test("compact cards with room to spare set the message 2 px or more below the effect's line", function()
+		for name, screen in SCREENS do
+			local r = list(screen)
+			if r.mode ~= "Compact" then
+				continue
+			end
+			local drop = r.message.y - r.effect.y
+			-- The card of a phone is exactly as high as its lines: nothing moves there.
+			local least = if name == "tablet" then 2 else 0
+			T.isTrue(drop >= least, `{name}: {drop} px`)
+			T.isTrue(r.message.y + r.message.height <= r.height, `{name}: the message ends on the card`)
+		end
+		T.equal(list(SCREENS.tablet).mode, "Compact")
 	end)
 
 	test("no line is lower than its letters need", function()

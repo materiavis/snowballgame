@@ -47,6 +47,7 @@ Concept 10.2 fixes where the Simulator shows Coins (top left), the ball size (to
 - toggle keys (U for Upgrades) are bound once the window is registered and sink the key,
 - open keys (D-pad right) open the window and pass while it is open or while any GUI object is selected, so gamepad navigation keeps working,
 - B is bound only while at least one window is open and is unbound when the stack is empty, so B is never taken from gameplay otherwise.
+- Only the window on top is drawn, and the key of a hidden one brings it to the top: [ADR 0028](0028-windows-popup-place-and-test-memory.md).
 
 With nothing registered, MenuController binds nothing and shows nothing, so Lobby and Arena are unaffected until #90/#91 register windows.
 
