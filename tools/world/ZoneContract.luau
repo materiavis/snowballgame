@@ -4,7 +4,11 @@
 -- rules in the spec). It works on an Instance tree from @lune/roblox and returns a list of
 -- problems; every problem names the path of the object, so a builder can find it.
 
+local roblox = require("@lune/roblox")
+
 local ZoneContract = {}
+
+local Vector3 = roblox.Vector3
 
 export type Range = { Min: number?, Max: number? }
 export type Share = { Tag: string, Attribute: string, Min: number?, Max: number? }
@@ -215,6 +219,141 @@ function ZoneContract.check(root: any, fileZone: number?, rules: Rules, limits: 
 	end
 
 	table.sort(problems)
+	return problems
+end
+
+-- Open sides (plan field bounds.open, #252, decision D6 in docs/kits/welt1-plan.md). A side is
+-- the edge of the zone rectangle: north +Z, south -Z, east +X, west -X.
+ZoneContract.SIDES = table.freeze({ "north", "south", "east", "west" })
+-- How far from the edge line a passage may stand: the zone's own barrier stands just inside
+-- the edge, the neighbour's just outside it.
+ZoneContract.OPEN_SIDE_REACH = 4
+-- Rounding room when a passage must cover the full edge width.
+local WIDTH_TOLERANCE = 0.01
+
+-- The open sides of a plan as a set, and the problems with the list. `value` may be nil.
+function ZoneContract.openSides(value: any): ({ [string]: boolean }, { string })
+	local open: { [string]: boolean } = {}
+	local problems: { string } = {}
+	if value == nil then
+		return open, problems
+	end
+	if type(value) ~= "table" then
+		return open, { "bounds.open must be a list of sides" }
+	end
+	for i, side in value do
+		if not table.find(ZoneContract.SIDES, side) then
+			table.insert(problems, `bounds.open[{i}] {side} is not a side (north, south, east, west)`)
+		elseif open[side] then
+			table.insert(problems, `bounds.open names {side} twice`)
+		else
+			open[side] = true
+		end
+	end
+	local count = 0
+	for _ in open do
+		count += 1
+	end
+	if count == #ZoneContract.SIDES then
+		table.insert(problems, "bounds.open leaves no wall; at least one side must stay closed")
+	end
+	return open, problems
+end
+
+-- The world-space box (min, max as {x, y, z}) around the colliding parts of a model, or nil.
+-- Only colliding parts count: they are what stops a player while a barrier is closed.
+local function collidingBox(model: any): ({ number }?, { number }?)
+	local low, high
+	for _, item in model:GetDescendants() do
+		if not item:IsA("BasePart") or not item.CanCollide then
+			continue
+		end
+		local half = item.Size / 2
+		for _, sx in { -1, 1 } do
+			for _, sy in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					local corner = item.CFrame * (half * Vector3.new(sx, sy, sz))
+					local p = { corner.X, corner.Y, corner.Z }
+					if not low then
+						low, high = table.clone(p), table.clone(p)
+					else
+						for axis = 1, 3 do
+							low[axis] = math.min(low[axis], p[axis])
+							high[axis] = math.max(high[axis], p[axis])
+						end
+					end
+				end
+			end
+		end
+	end
+	return low, high
+end
+
+-- Problems with the open sides of one zone. `bounds` is the plan's { min = [x, z], max = [x, z] };
+-- `roots` are all zone roots of the same world folder, this zone's included. A side may only be
+-- open where a Model tagged with a "Group" tag of the rules (in world1: Barrier, WorldGate)
+-- covers the full edge width with colliding parts and stands within OPEN_SIDE_REACH studs of the
+-- edge, in any zone of the world. So a closed barrier still blocks, and no zone opens onto an
+-- empty side.
+function ZoneContract.checkOpenSides(
+	zoneName: string,
+	bounds: any,
+	open: { [string]: boolean },
+	roots: { any },
+	rules: Rules
+): { string }
+	local problems: { string } = {}
+	if next(open) == nil then
+		return problems
+	end
+	local passages = {}
+	for _, root in roots do
+		for _, instance in root:GetDescendants() do
+			if instance:IsA("Model") then
+				for _, tag in instance:GetTags() do
+					if rules.TagKinds[tag] == "Group" then
+						table.insert(passages, instance)
+						break
+					end
+				end
+			end
+		end
+	end
+	local minX, minZ, maxX, maxZ = bounds.min[1], bounds.min[2], bounds.max[1], bounds.max[2]
+	-- Per side: the axis across the edge (1 = x, 3 = z), the edge line, and the span along it.
+	local edges = {
+		north = { across = 3, line = maxZ, along = 1, from = minX, to = maxX },
+		south = { across = 3, line = minZ, along = 1, from = minX, to = maxX },
+		east = { across = 1, line = maxX, along = 3, from = minZ, to = maxZ },
+		west = { across = 1, line = minX, along = 3, from = minZ, to = maxZ },
+	}
+	for _, side in ZoneContract.SIDES do
+		if not open[side] then
+			continue
+		end
+		local edge = edges[side]
+		local found = false
+		for _, model in passages do
+			local low, high = collidingBox(model)
+			if
+				low
+				and high
+				and low[edge.across] <= edge.line + ZoneContract.OPEN_SIDE_REACH
+				and high[edge.across] >= edge.line - ZoneContract.OPEN_SIDE_REACH
+				and low[edge.along] <= edge.from + WIDTH_TOLERANCE
+				and high[edge.along] >= edge.to - WIDTH_TOLERANCE
+			then
+				found = true
+				break
+			end
+		end
+		if not found then
+			table.insert(
+				problems,
+				`{zoneName}: open side {side} has no full-width barrier or gate within {ZoneContract.OPEN_SIDE_REACH} studs of its edge`
+			)
+		end
+	end
 	return problems
 end
 

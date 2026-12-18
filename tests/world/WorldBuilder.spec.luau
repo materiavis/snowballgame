@@ -31,7 +31,8 @@ local RULES: ZoneContract.Rules = {
 	Worlds = {},
 }
 
--- A kit with a block (scalable 0.5-2, one tagged part) and a group (a station-like Model).
+-- A kit with a block (scalable 0.5-2, one tagged part), a group (a station-like Model) and a
+-- gate: a group as wide as a test zone (100), standing for a barrier (#252).
 local function kitContents(): string
 	local folder = Instance.new("Folder")
 	folder.Name = "TestKit"
@@ -62,6 +63,19 @@ local function kitContents(): string
 	groupBase.Parent = groupModel
 	groupModel.PrimaryPart = groupBase
 	groupModel.Parent = folder
+	for _, entry in { { "Gate", 100, true }, { "HalfGate", 50, true }, { "GhostGate", 100, false } } do
+		local gate = Instance.new("Model")
+		gate.Name = entry[1]
+		gate:AddTag("TagGroup")
+		gate.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		local foot = Instance.new("Part")
+		foot.Name = "Foot"
+		foot.Size = Vector3.new(entry[2], 10, 2)
+		foot.CanCollide = entry[3]
+		foot.Parent = gate
+		gate.PrimaryPart = foot
+		gate.Parent = folder
+	end
 	return roblox.serializeModel({ folder }, true)
 end
 
@@ -77,6 +91,25 @@ local function plan(zone: number): { [string]: any }
 			{ template = "Group", position = { 0, 0, 20 }, name = "MainGroup" },
 		},
 	}
+end
+
+-- Zone 2 lies south of zone 1 and shares its edge at z = -50.
+local function southPlan(zone: number): { [string]: any }
+	local p = plan(zone)
+	p.ground[1].position = { 0, -1, -100 }
+	p.start = { 0, 1, -90 }
+	p.bounds = { min = { -50, -150 }, max = { 50, -50 }, height = 30 }
+	p.objects = { { template = "Block", position = { 10, 0, -100 } } }
+	return p
+end
+
+local function wallNames(root: any): string
+	local names = {}
+	for _, wall in root:FindFirstChild("Bounds"):GetChildren() do
+		table.insert(names, wall.Name)
+	end
+	table.sort(names)
+	return table.concat(names, ",")
 end
 
 local function templates(): { [string]: any }
@@ -157,6 +190,105 @@ return T.suite("tests/world/WorldBuilder", function(test)
 		badMaterial.ground[1].material = "Nope"
 		root, mistakes = Builder.buildZone(badMaterial :: any, templates(), RULES)
 		T.isTrue(root == nil and string.find(mistakes[1], "not a Roblox material", 1, true) ~= nil)
+	end)
+
+	test("open sides (#252): a plan without bounds.open builds the same bytes as before", function()
+		local without = roblox.serializeModel({ (Builder.buildZone(plan(1) :: any, templates(), RULES)) }, true)
+		local empty = plan(1)
+		empty.bounds.open = {}
+		local withEmpty = roblox.serializeModel({ (Builder.buildZone(empty :: any, templates(), RULES)) }, true)
+		T.isTrue(without == withEmpty, "an empty open list changes the file")
+		T.equal(
+			wallNames((Builder.buildZone(plan(1) :: any, templates(), RULES))),
+			"WallEast,WallNorth,WallSouth,WallWest"
+		)
+	end)
+
+	test("open sides (#252): an open side along the zone's own barrier has no wall", function()
+		local own = plan(1)
+		own.bounds.open = { "south" }
+		table.insert(own.objects, { template = "Gate", position = { 0, 0, -48 } })
+		setUp({ own })
+		local report = Builder.run(TMP, "test", nil, RULES)
+		T.isTrue(report.ok, table.concat(report.lines, " | "))
+		local root = roblox.deserializeModel(fs.readFile(`{TMP}/world/test/Zone01.rbxmx`))[1]
+		T.equal(wallNames(root), "WallEast,WallNorth,WallWest")
+		T.equal(#ZoneContract.check(root, 1, RULES, {}), 0)
+		tearDown()
+	end)
+
+	test("open sides (#252): an open side along the neighbour's barrier has no wall", function()
+		local north = plan(1)
+		north.bounds.open = { "south" }
+		table.insert(north.objects, { template = "Gate", position = { 0, 0, -48 } })
+		local south = southPlan(2)
+		south.bounds.open = { "north" }
+		setUp({ north, south })
+		local report = Builder.run(TMP, "test", nil, RULES)
+		T.isTrue(report.ok, table.concat(report.lines, " | "))
+		local root = roblox.deserializeModel(fs.readFile(`{TMP}/world/test/Zone02.rbxmx`))[1]
+		T.equal(wallNames(root), "WallEast,WallSouth,WallWest")
+		-- Building only zone 2 finds zone 1's barrier in zone 1's file.
+		report = Builder.run(TMP, "test", 2, RULES)
+		T.isTrue(report.ok, table.concat(report.lines, " | "))
+		-- Rebuilding zone 1 without its barrier is refused: zone 2 would open onto nothing.
+		north.objects[#north.objects] = nil
+		north.bounds.open = nil
+		fs.writeFile(`{TMP}/tools/world/test/Zone01.plan.json`, serde.encode("json", north))
+		local before = fs.readFile(`{TMP}/world/test/Zone01.rbxmx`)
+		report = Builder.run(TMP, "test", 1, RULES)
+		T.isTrue(not report.ok)
+		T.isTrue(string.find(table.concat(report.lines, " "), "Zone02.plan.json: open side north", 1, true) ~= nil)
+		T.isTrue(fs.readFile(`{TMP}/world/test/Zone01.rbxmx`) == before, "nothing is written")
+		tearDown()
+	end)
+
+	test("open sides (#252): an open side without a full-width colliding barrier is refused", function()
+		for _, case in { { nil, "no barrier" }, { "HalfGate", "half width" }, { "GhostGate", "not colliding" } } do
+			local p = plan(1)
+			p.bounds.open = { "south" }
+			if case[1] then
+				table.insert(p.objects, { template = case[1], position = { 0, 0, -48 } })
+			end
+			setUp({ p })
+			local report = Builder.run(TMP, "test", nil, RULES)
+			T.isTrue(not report.ok, case[2])
+			T.isTrue(
+				string.find(table.concat(report.lines, " "), "open side south has no full-width barrier", 1, true)
+					~= nil,
+				case[2]
+			)
+			T.isTrue(not fs.isFile(`{TMP}/world/test/Zone01.rbxmx`), `{case[2]}: nothing is written`)
+		end
+		-- A barrier further than 4 studs from the edge does not count either.
+		local far = plan(1)
+		far.bounds.open = { "south" }
+		table.insert(far.objects, { template = "Gate", position = { 0, 0, -40 } })
+		setUp({ far })
+		T.isTrue(not Builder.run(TMP, "test", nil, RULES).ok, "a barrier 9 studs away")
+		tearDown()
+	end)
+
+	test("open sides (#252): an unknown side and a zone with no wall left are refused", function()
+		local unknown = plan(1)
+		unknown.bounds.open = { "up" }
+		local root, mistakes = Builder.buildZone(unknown :: any, templates(), RULES)
+		T.isTrue(root == nil and string.find(mistakes[1], "up is not a side", 1, true) ~= nil, mistakes[1])
+
+		local twice = plan(1)
+		twice.bounds.open = { "south", "south" }
+		root, mistakes = Builder.buildZone(twice :: any, templates(), RULES)
+		T.isTrue(root == nil and string.find(mistakes[1], "names south twice", 1, true) ~= nil, mistakes[1])
+
+		local notList = plan(1)
+		notList.bounds.open = "south"
+		root, mistakes = Builder.buildZone(notList :: any, templates(), RULES)
+		T.isTrue(root == nil and string.find(mistakes[1], "must be a list", 1, true) ~= nil, mistakes[1])
+
+		local allOpen = plan(1)
+		allOpen.bounds.open = { "north", "south", "east", "west" }
+		root, mistakes = Builder.buildZone(allOpen :: any, templates(), RULES)
+		T.isTrue(root == nil and string.find(mistakes[1], "leaves no wall", 1, true) ~= nil, mistakes[1])
 	end)
 
 	test("run writes the zone files and one fingerprint file per zone", function()
