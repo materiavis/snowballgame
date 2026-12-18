@@ -1,0 +1,76 @@
+{
+  "zone": 5,
+  "kit": "world/kits/world1.rbxmx",
+  "ground": [
+    {
+      "name": "Ground",
+      "size": [150, 2, 300],
+      "position": [-1300, -1, -1200],
+      "material": "Snow",
+      "color": [235, 240, 245],
+      "tags": ["Snow"]
+    },
+    {
+      "name": "DeepSnow1",
+      "size": [30, 0.2, 40],
+      "position": [-1340, -0.05, -1140],
+      "material": "Snow",
+      "color": [250, 252, 255],
+      "tags": ["DeepSnow"]
+    },
+    {
+      "name": "DeepSnow2",
+      "size": [30, 0.2, 40],
+      "position": [-1258, -0.05, -1270],
+      "material": "Snow",
+      "color": [250, 252, 255],
+      "tags": ["DeepSnow"]
+    }
+  ],
+  "start": [-1300, 0.5, -1080],
+  "bounds": { "min": [-1375, -1350], "max": [-1225, -1050], "bottom": -2, "height": 62, "open": ["south"] },
+  "objects": [
+    { "template": "Scale_1", "position": [-1300, 0, -1228], "rotation": 0, "scale": 1 },
+    { "template": "UpgradeStand_1", "position": [-1324, 0, -1186], "rotation": 120, "scale": 1 },
+    { "template": "EggStation_1", "position": [-1276, 0, -1186], "rotation": 240, "scale": 1 },
+    { "template": "Barrier_1", "position": [-1300, 0, -1348], "rotation": 0, "scale": 1 },
+
+    { "template": "RockNeedle_1", "position": [-1352, 0, -1075], "rotation": 0, "scale": 1.2 },
+    { "template": "RockGroup_1", "position": [-1250, 0, -1085], "rotation": 270, "scale": 1.1 },
+    { "template": "RockGroup_2", "position": [-1332, 0, -1100], "rotation": 0, "scale": 1 },
+    { "template": "RockNeedle_2", "position": [-1262, 0, -1130], "rotation": 315, "scale": 1.1 },
+    { "template": "RockGroup_1", "position": [-1365, 0, -1150], "rotation": 45, "scale": 1.2 },
+    { "template": "RockNeedle_1", "position": [-1352, 0, -1200], "rotation": 90, "scale": 1.3 },
+    { "template": "RockGroup_2", "position": [-1250, 0, -1200], "rotation": 270, "scale": 1.2 },
+    { "template": "RockGroup_1", "position": [-1338, 0, -1240], "rotation": 15, "scale": 1.3 },
+    { "template": "RockNeedle_2", "position": [-1262, 0, -1162], "rotation": 0, "scale": 1.1 },
+    { "template": "RockGroup_2", "position": [-1350, 0, -1285], "rotation": 0, "scale": 1.2 },
+    { "template": "RockNeedle_1", "position": [-1335, 0, -1325], "rotation": 90, "scale": 1.3 },
+    { "template": "RockGroup_1", "position": [-1245, 0, -1328], "rotation": 0, "scale": 1 },
+    { "template": "RockNeedle_2", "position": [-1268, 0, -1305], "rotation": 270, "scale": 1 },
+    { "template": "RockNeedle_2", "position": [-1365, 0, -1338], "rotation": 0, "scale": 1 },
+
+    { "template": "EdelweissTuft_Z05_1", "position": [-1309, 0, -1105], "rotation": 0, "scale": 1 },
+    { "template": "ScreePile_Z05_1", "position": [-1290, 0, -1128], "rotation": 0, "scale": 1 },
+    { "template": "RockSpike_Z05_1", "position": [-1308, 0, -1145], "rotation": 30, "scale": 1 },
+    { "template": "ScreePile_Z05_2", "position": [-1292, 0, -1265], "rotation": 0, "scale": 1 },
+    { "template": "RockSpike_Z05_2", "position": [-1307, 0, -1295], "rotation": 15, "scale": 1 },
+    { "template": "EdelweissTuft_Z05_2", "position": [-1291, 0, -1325], "rotation": 0, "scale": 1 },
+    { "template": "ScreePile_Z05_1", "position": [-1340, 0, -1065], "rotation": 0, "scale": 1 },
+    { "template": "ScreePile_Z05_2", "position": [-1235, 0, -1155], "rotation": 90, "scale": 1 },
+    { "template": "RockSpike_Z05_1", "position": [-1368, 0, -1230], "rotation": 45, "scale": 1 },
+    { "template": "RockSpike_Z05_2", "position": [-1240, 0, -1240], "rotation": 45, "scale": 1 },
+    { "template": "EdelweissTuft_Z05_1", "position": [-1322, 0, -1335], "rotation": 30, "scale": 1 },
+
+    { "template": "FindPointMarker_1", "position": [-1340, 0.05, -1140], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1258, 0.05, -1270], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1288, 0, -1100], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1366, 0, -1072], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1236, 0, -1085], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1296, 0, -1150], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1366, 0, -1200], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1234, 0, -1200], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1305, 0, -1315], "rotation": 0, "scale": 1 },
+    { "template": "FindPointMarker_1", "position": [-1245, 0, -1340], "rotation": 0, "scale": 1 }
+  ]
+}
