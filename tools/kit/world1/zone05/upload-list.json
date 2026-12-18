@@ -1,0 +1,42 @@
+{
+  "ScreePile_Z05_1": {
+    "meshId": 134751902799983,
+    "textureId": 100698422265621
+  },
+  "ScreePile_Z05_2": {
+    "meshId": 83263081172769,
+    "textureId": 100698422265621
+  },
+  "RockSpike_Z05_1": {
+    "meshId": 132837901304929,
+    "textureId": 100698422265621
+  },
+  "RockSpike_Z05_2": {
+    "meshId": 134122301590419,
+    "textureId": 100698422265621
+  },
+  "EdelweissTuft_Z05_1": {
+    "meshId": 129929367644307,
+    "textureId": 100698422265621
+  },
+  "EdelweissTuft_Z05_2": {
+    "meshId": 78108271945834,
+    "textureId": 100698422265621
+  },
+  "RockGroup_1": {
+    "meshId": 83319591142042,
+    "textureId": 100698422265621
+  },
+  "RockGroup_2": {
+    "meshId": 131994013577569,
+    "textureId": 100698422265621
+  },
+  "RockNeedle_1": {
+    "meshId": 114848673184345,
+    "textureId": 100698422265621
+  },
+  "RockNeedle_2": {
+    "meshId": 140488697322651,
+    "textureId": 100698422265621
+  }
+}

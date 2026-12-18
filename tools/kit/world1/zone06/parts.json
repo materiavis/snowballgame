@@ -1,0 +1,691 @@
+{
+  "kit": "world1",
+  "set": "zone06",
+  "issues": [
+    146
+  ],
+  "units": "1 unit = 1 stud, Y up, front +Z, origin at the bottom centre",
+  "zone": 6,
+  "character": 5.0,
+  "ballMaxD": 8.7,
+  "texture": {
+    "file": "world1_palette.png",
+    "size": [
+      256,
+      128
+    ],
+    "sha256": "cb779d00a9062072a7f61a790661f6c5222a4bf2048cb644a532b14c0853a4da",
+    "bands": [
+      "snow",
+      "fir",
+      "trunk",
+      "rock",
+      "wood",
+      "red"
+    ]
+  },
+  "templates": [
+    {
+      "template": "SkiPole_Z06_1",
+      "part": "SkiPole",
+      "role": "knock-over obstacle (slope marker pole)",
+      "kind": "knock-over",
+      "zone": 6,
+      "variant": 1,
+      "seed": 14601,
+      "mesh": "glb/SkiPole_Z06_1.glb",
+      "glbSha256": "143b8321c0cc4bc039f3a7365a9a856d5de05fc44d578f171bdb04633917b5ea",
+      "triangles": 212,
+      "budget": 400,
+      "height": 2.8,
+      "meshSize": [
+        2.0096,
+        2.8,
+        1.301
+      ],
+      "meshCentre": [
+        0.0,
+        1.4,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.8393,
+            2.8,
+            0.5922
+          ],
+          "position": [
+            0.0852,
+            1.4,
+            -0.0481
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 2.8
+          }
+        }
+      ],
+      "look": "gate flag to the side"
+    },
+    {
+      "template": "SkiPole_Z06_2",
+      "part": "SkiPole",
+      "role": "knock-over obstacle (slope marker pole)",
+      "kind": "knock-over",
+      "zone": 6,
+      "variant": 2,
+      "seed": 14603,
+      "mesh": "glb/SkiPole_Z06_2.glb",
+      "glbSha256": "c3ff8d7083a4c80dced5214123f9b71994338816044923dec4b5520e3c105437",
+      "triangles": 292,
+      "budget": 400,
+      "height": 2.8,
+      "meshSize": [
+        1.2976,
+        2.8,
+        1.2572
+      ],
+      "meshCentre": [
+        0.0,
+        1.4,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            1.0152,
+            2.8,
+            0.7509
+          ],
+          "position": [
+            -0.0893,
+            1.4,
+            -0.0479
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 2.8
+          }
+        }
+      ],
+      "look": "round marker disc on the front"
+    },
+    {
+      "template": "SnowHeap_Z06_1",
+      "part": "SnowHeap",
+      "role": "knock-over obstacle (heap of snow pushed up by a groomer)",
+      "kind": "knock-over",
+      "zone": 6,
+      "variant": 1,
+      "seed": 14611,
+      "mesh": "glb/SnowHeap_Z06_1.glb",
+      "glbSha256": "256460693ddd6609cf4d1cd082e5470a857a84e322fd99744e5d8cc5ea7af040",
+      "triangles": 360,
+      "budget": 400,
+      "height": 2.0,
+      "meshSize": [
+        5.1649,
+        2.0,
+        3.8352
+      ],
+      "meshCentre": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            4.3586,
+            2.0,
+            2.7733
+          ],
+          "position": [
+            -0.0186,
+            1.0,
+            0.0282
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 2.0
+          }
+        }
+      ],
+      "look": "steep side to the front, small heap at the right end"
+    },
+    {
+      "template": "SnowHeap_Z06_2",
+      "part": "SnowHeap",
+      "role": "knock-over obstacle (heap of snow pushed up by a groomer)",
+      "kind": "knock-over",
+      "zone": 6,
+      "variant": 2,
+      "seed": 14612,
+      "mesh": "glb/SnowHeap_Z06_2.glb",
+      "glbSha256": "c14ce02f22e3800ab40f4d125f19b9bb4a9e0eef73707b63fdc70c3c6080de46",
+      "triangles": 360,
+      "budget": 400,
+      "height": 2.0,
+      "meshSize": [
+        5.1347,
+        2.0,
+        3.7783
+      ],
+      "meshCentre": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            4.3645,
+            2.0,
+            2.7586
+          ],
+          "position": [
+            0.0,
+            1.0,
+            0.1714
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {
+            "KnockOverSize": 2.0
+          }
+        }
+      ],
+      "look": "steep side to the front, small heap at the left end"
+    },
+    {
+      "template": "SkisInSnow_1",
+      "part": "SkisInSnow",
+      "role": "obstacle, fixed (pair of skis stuck crossed in the snow)",
+      "kind": "fixed",
+      "zone": 6,
+      "variant": 1,
+      "seed": 14621,
+      "mesh": "glb/SkisInSnow_1.glb",
+      "glbSha256": "242b38404735195b9a0233b12a9eeb1d74687bb70efaeb41389141ff66fca71b",
+      "triangles": 252,
+      "budget": 400,
+      "height": 4.5,
+      "meshSize": [
+        3.0159,
+        4.5,
+        2.3367
+      ],
+      "meshCentre": [
+        0.0,
+        2.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.2595,
+            4.5,
+            1.5018
+          ],
+          "position": [
+            0.1461,
+            2.25,
+            0.3099
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ],
+      "look": "green skis, the right one in front"
+    },
+    {
+      "template": "SkisInSnow_2",
+      "part": "SkisInSnow",
+      "role": "obstacle, fixed (pair of skis stuck crossed in the snow)",
+      "kind": "fixed",
+      "zone": 6,
+      "variant": 2,
+      "seed": 14622,
+      "mesh": "glb/SkisInSnow_2.glb",
+      "glbSha256": "49aee3dc3b8a86fb2eef5959f386442c6b83e9c3177012d904ffe4e9f3e8d697",
+      "triangles": 252,
+      "budget": 400,
+      "height": 4.5,
+      "meshSize": [
+        2.8353,
+        4.5,
+        2.1461
+      ],
+      "meshCentre": [
+        0.0,
+        2.25,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.1641,
+            4.5,
+            1.5256
+          ],
+          "position": [
+            0.0368,
+            2.25,
+            0.3095
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ],
+      "look": "red skis, the left one in front"
+    },
+    {
+      "template": "SnowCannon_1",
+      "part": "SnowCannon",
+      "role": "obstacle, fixed (snow cannon on a stand)",
+      "kind": "fixed",
+      "zone": 6,
+      "variant": 1,
+      "seed": 14631,
+      "mesh": "glb/SnowCannon_1.glb",
+      "glbSha256": "5c71128c26bb3d90c3472ec7be5f36b8edba457c9cb23f8d66cacb2d6c3d8531",
+      "triangles": 908,
+      "budget": 1200,
+      "height": 10.0,
+      "meshSize": [
+        6.5328,
+        10.0,
+        6.2776
+      ],
+      "meshCentre": [
+        0.0,
+        5.0,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            3.4,
+            4.5762,
+            3.4
+          ],
+          "position": [
+            -0.0418,
+            2.2881,
+            0.1908
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Barrel",
+          "primaryPart": false,
+          "size": [
+            3.6723,
+            5.4238,
+            5.6857
+          ],
+          "position": [
+            -0.0395,
+            7.2881,
+            0.2959
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ],
+      "look": "red barrel with a grey ring on a tube tower, barrel 25 deg up",
+      "mouth": [
+        0.0013,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "template": "SnowCannon_2",
+      "part": "SnowCannon",
+      "role": "obstacle, fixed (snow cannon on a stand)",
+      "kind": "fixed",
+      "zone": 6,
+      "variant": 2,
+      "seed": 14633,
+      "mesh": "glb/SnowCannon_2.glb",
+      "glbSha256": "8326c08d262dd21e48266f838f5ba829cecbd294962dc73a7f9060cda40630ec",
+      "triangles": 1000,
+      "budget": 1200,
+      "height": 10.0,
+      "meshSize": [
+        6.6636,
+        10.0,
+        6.3057
+      ],
+      "meshCentre": [
+        0.0,
+        5.0,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            4.264,
+            4.5921,
+            3.731
+          ],
+          "position": [
+            0.2014,
+            2.296,
+            -0.1193
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Barrel",
+          "primaryPart": false,
+          "size": [
+            4.0879,
+            5.4079,
+            5.7144
+          ],
+          "position": [
+            0.2685,
+            7.296,
+            0.2956
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ],
+      "look": "grey barrel with a red ring on a tripod, barrel 24 deg up",
+      "mouth": [
+        0.1291,
+        0.0,
+        0.9916
+      ]
+    },
+    {
+      "template": "SnowGroomer_1",
+      "part": "SnowGroomer",
+      "role": "obstacle, fixed (snow groomer vehicle, no real brand)",
+      "kind": "fixed",
+      "zone": 6,
+      "variant": 1,
+      "seed": 14641,
+      "mesh": "glb/SnowGroomer_1.glb",
+      "glbSha256": "4e1741620c67e9f9a79f54ada1fc60aa37591f4c776fd4fd15243a311d2e44be",
+      "triangles": 1144,
+      "budget": 1200,
+      "height": 7.5,
+      "meshSize": [
+        8.8,
+        7.5,
+        13.0
+      ],
+      "meshCentre": [
+        0.0,
+        3.75,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            7.8,
+            2.6,
+            11.85
+          ],
+          "position": [
+            0.0,
+            1.3,
+            -0.575
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Cab",
+          "primaryPart": false,
+          "size": [
+            5.5,
+            4.4936,
+            4.5
+          ],
+          "position": [
+            0.0,
+            4.8468,
+            2.3
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Blade",
+          "primaryPart": false,
+          "size": [
+            8.8,
+            3.5582,
+            1.15
+          ],
+          "position": [
+            0.0,
+            1.7791,
+            5.925
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ],
+      "look": "blade and tiller raised, light bar with one warning light",
+      "blade": {
+        "fromZ": 5.35,
+        "toZ": 6.5
+      },
+      "cab": {
+        "fromZ": 0.05,
+        "toZ": 4.55
+      }
+    },
+    {
+      "template": "SnowGroomer_2",
+      "part": "SnowGroomer",
+      "role": "obstacle, fixed (snow groomer vehicle, no real brand)",
+      "kind": "fixed",
+      "zone": 6,
+      "variant": 2,
+      "seed": 14642,
+      "mesh": "glb/SnowGroomer_2.glb",
+      "glbSha256": "969f315c1cc4542daf9111313591a99b7db60a00157bd9d0f989c9a2a6866b48",
+      "triangles": 1168,
+      "budget": 1200,
+      "height": 7.5,
+      "meshSize": [
+        8.8,
+        7.5,
+        13.0
+      ],
+      "meshCentre": [
+        0.0,
+        3.75,
+        0.0
+      ],
+      "scaleMin": 1.0,
+      "scaleMax": 1.3,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            7.8,
+            2.6,
+            11.85
+          ],
+          "position": [
+            0.0,
+            1.3,
+            -0.575
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Cab",
+          "primaryPart": false,
+          "size": [
+            5.5,
+            4.495,
+            4.5
+          ],
+          "position": [
+            0.0,
+            4.8475,
+            2.3
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        },
+        {
+          "name": "Blade",
+          "primaryPart": false,
+          "size": [
+            8.8,
+            2.67,
+            1.15
+          ],
+          "position": [
+            0.0,
+            1.335,
+            5.925
+          ],
+          "tags": [
+            "Obstacle"
+          ],
+          "attributes": {}
+        }
+      ],
+      "look": "blade and tiller low, two warning lights",
+      "blade": {
+        "fromZ": 5.35,
+        "toZ": 6.5
+      },
+      "cab": {
+        "fromZ": 0.05,
+        "toZ": 4.55
+      }
+    },
+    {
+      "template": "LiftMast_1",
+      "part": "LiftMast",
+      "role": "decoration at the zone edge (F7); one colliding box without tag",
+      "kind": "decoration",
+      "zone": 6,
+      "variant": 1,
+      "seed": 14651,
+      "mesh": "glb/LiftMast_1.glb",
+      "glbSha256": "48a8e7206ab59ea0c1cdd66b51519c8ebf75d2f5544609bdc2207978eb5a0885",
+      "triangles": 1016,
+      "budget": 1200,
+      "height": 20.0,
+      "meshSize": [
+        9.2789,
+        20.0,
+        6.0788
+      ],
+      "meshCentre": [
+        0.0,
+        10.0,
+        0.0
+      ],
+      "scaleMin": null,
+      "scaleMax": null,
+      "boxes": [
+        {
+          "name": "Foot",
+          "primaryPart": true,
+          "size": [
+            2.5214,
+            20.0,
+            2.5214
+          ],
+          "position": [
+            0.0,
+            10.0,
+            0.4171
+          ],
+          "tags": [],
+          "attributes": {}
+        }
+      ],
+      "look": "tube mast, cross arm with two rockers of four rope wheels, ladder on the front",
+      "ladder": {
+        "from": 3.9334,
+        "to": 17.2466,
+        "z": 1.4761
+      }
+    }
+  ]
+}
