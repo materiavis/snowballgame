@@ -77,6 +77,12 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 	slot.Parent = body
 	local icon = Icon.new("Info", zIndex + 2)
 	icon.root.Parent = slot
+	-- In front of the second line, for an entry with two currencies.
+	local secondSlot = Style.frame("SecondIconSlot", nil, zIndex + 2)
+	secondSlot.Visible = false
+	secondSlot.Parent = body
+	local secondIcon = Icon.new("Info", zIndex + 2)
+	secondIcon.root.Parent = secondSlot
 
 	local function label(labelName: string, size: number, options: Style.LabelOptions): TextLabel
 		local created = Style.label(labelName, "", size, zIndex + 2, options)
@@ -128,9 +134,13 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 			place(rarityName, result.name)
 			place(text, result.detail)
 		else
-			local result = PopupShape.line(limit, { width = bounds.X, height = bounds.Y }, Shape, scale)
+			local result =
+				PopupShape.line(limit, { width = bounds.X, height = bounds.Y }, Shape, scale, secondSlot.Visible)
 			size = result.panel
 			place(slot, result.icon)
+			if result.second then
+				place(secondSlot, result.second)
+			end
 			place(text, result.text)
 		end
 		if root.Size ~= UDim2.fromOffset(size.width, size.height) then
@@ -169,6 +179,8 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 			{ item = rarityName, property = "TextTransparency", rest = 0 },
 			{ item = icon.root:FindFirstChild("Image") :: Instance, property = "ImageTransparency", rest = 0 },
 			{ item = icon.root:FindFirstChild("Glyph") :: Instance, property = "TextTransparency", rest = 0 },
+			{ item = secondIcon.root:FindFirstChild("Image") :: Instance, property = "ImageTransparency", rest = 0 },
+			{ item = secondIcon.root:FindFirstChild("Glyph") :: Instance, property = "TextTransparency", rest = 0 },
 		}
 	end
 
@@ -229,6 +241,12 @@ function Popup.new(name: string, zIndex: number, resized: ((width: number, heigh
 		text.AutoLocalize = entry.autoLocalize ~= false
 		local second = entry.secondColour
 		text.RichText = second ~= nil
+		-- A currency's colour and icon have the same name (Config.Ui.Colours, Config.Images).
+		secondSlot.Visible = false
+		if second and string.find(entry.text or "", "\n", 1, true) then
+			secondSlot.Visible = true
+			secondIcon.set(second)
+		end
 		text.Text = if second then PopupLook.rich(entry.text or "", Ui.Colours[second]) else entry.text or ""
 		Style.scaleText(root, scale)
 		root:SetAttribute("Kind", if entry.rarity then entry.rarity else entry.kind) -- for playtests

@@ -32,6 +32,7 @@ local WindowFrame = require(script:WaitForChild("Window"))
 type Rect = Layout.Rect
 
 export type Window = WindowFrame.Window
+export type CurrencyDisplay = CurrencyDisplay.CurrencyDisplay
 export type IconButton = IconButton.IconButton
 export type ProgressBar = Progress.ProgressBar
 export type ValuePanel = { frame: Frame, caption: TextLabel, value: TextLabel }
@@ -53,6 +54,8 @@ local function button(name: string, text: string, zIndex: number, brand: boolean
 	return result
 end
 
+-- Only for the event rows of #46 (EventHudController, PR #165). valuePanel, placeValuePanel and
+-- Config.Ui.Hud.CaptionFraction can go once those use the new components.
 -- A HUD panel with a small caption over a value, e.g. "Coins" over "1.2K". The value label is
 -- not auto-translated (ADR 0008 "Text").
 local function valuePanel(name: string, caption: string): ValuePanel
